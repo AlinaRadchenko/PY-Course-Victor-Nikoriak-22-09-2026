@@ -1,5 +1,7 @@
+import os
 import sys
 import numpy as np
+import requests
 import pandas as pd
 import matplotlib.pyplot as plt
 
@@ -21,7 +23,27 @@ STATIONS = {
 }
 
 
-API_URL = "http://127.0.0.1:8000/filter_telegrams/"
+# Сервер — ogimet-main (FastAPI + MongoDB): `docker compose up --build` у теці ogimet-main.
+# Якщо порт 8000 уже зайнятий іншою програмою, підніми ogimet на іншому порту і задай:
+#   $env:METEO_API_URL = "http://127.0.0.1:8001/filter_telegrams/"     # PowerShell
+API_URL = os.environ.get("METEO_API_URL", "http://127.0.0.1:8000/filter_telegrams/")
+
+
+def check_api(url: str) -> None:
+    """Перед роботою переконатися, що на цьому порту відповідає саме ogimet, а не хтось інший."""
+    root = url.split("/filter_telegrams")[0]
+    try:
+        response = requests.get(f"{root}/openapi.json", timeout=3)
+    except requests.ConnectionError:
+        print(f"\nНа {root} ніхто не слухає. Запусти сервер: cd ogimet-main; docker compose up --build")
+        sys.exit(1)
+    paths = response.json().get("paths", {}) if response.ok and "json" in response.headers.get("Content-Type", "") else {}
+    if "/filter_telegrams/" not in paths:
+        server = response.headers.get("Server", "невідомий сервер")
+        print(f"\nНа {root} відповідає НЕ ogimet ({server}, /openapi.json → {response.status_code}).")
+        print("Порт зайнятий іншою програмою: зупини її або запусти ogimet на іншому порту")
+        print("і задай METEO_API_URL, напр. http://127.0.0.1:8001/filter_telegrams/")
+        sys.exit(1)
 
 
 def choose_station(stations: dict[int, tuple[str, str]]) -> tuple[str, str]:
@@ -225,6 +247,8 @@ def main():
     print("=" * 80)
     print("WEATHER API DATA VIEWER")
     print("=" * 80)
+
+    check_api(API_URL)
 
     station_name, station_id, time_series, data_series, n, df = load_station_data(STATIONS)
 
