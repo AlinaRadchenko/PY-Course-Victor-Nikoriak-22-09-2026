@@ -49,6 +49,7 @@ extra_css:
 
 extra_javascript:
   - javascripts/sidebars.js
+  - javascripts/api_labs.js
 
 hooks:
   - tools/mkdocs_hooks/uk_search.py   # український стемер для пошуку
