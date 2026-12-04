@@ -9,7 +9,7 @@ Streamlit перетворює звичайний Python-скрипт на ве�
 | [8. Функції](../modules/m1/lesson_08.md) | `restaurant_dashboard` — Bistro Analytics | фільтри в бічній панелі, `session_state`, `cache_data`, KPI, графіки Plotly |
 | [9](../modules/m1/lesson_09.md), [12](../modules/m1/lesson_12.md), [17](../modules/m1/lesson_17.md). Практикуми | `taxi_lab` | вкладки, прогрес довгих дослідів, порівняння алгоритмів |
 | 13. Модулі | `calculator_project/streamlit_calculator.py` | той самий модуль-калькулятор з новим інтерфейсом |
-| [33. REST API](../modules/m4/lesson_33.md) | `weather_map` | інтерфейс — лише клієнт API, карта погоди |
+| [33. REST API](../modules/m4/lesson_33_deep.md) | `weather_map` | інтерфейс — лише клієнт API, карта погоди |
 | 38. FastAPI | `fastapi_demo/streamlit_demo.py` | Streamlit ходить у власний FastAPI |
 | [43. AI-інструменти](../modules/m4/lesson_43.md) | `depression_dashboard` | багатосторінковий застосунок, тести через `AppTest` |
 

@@ -140,7 +140,9 @@ nav:
     - "М4. Web (+ Web Advanced)":
       - Огляд модуля: modules/m4_web.md
       - "32. HTTP: requests, httpx, aiohttp": modules/m4/lesson_32.md
-      - "33. REST: принципи дизайну API": modules/m4/lesson_33.md
+      - "33. REST: принципи дизайну API":
+          - "Урок": modules/m4/lesson_33.md
+          - "Поглиблення: як проєктувати API": modules/m4/lesson_33_deep.md
       - "34. Django intro: MVT, ORM, admin": modules/m4/lesson_34.md
       - "35. Django: forms, HTML practice": modules/m4/lesson_35.md
       - "36. DRF overview + Django vs FastAPI": modules/m4/lesson_36.md

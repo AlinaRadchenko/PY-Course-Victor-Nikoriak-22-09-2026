@@ -499,7 +499,7 @@ flowchart LR
 Що це дає:
 
 - **Логіку можна перевірити без Streamlit і без інтернету**: `python test_pipeline.py`.
-- **Інтерфейс можна замінити**: той самий `run_pipeline()` працює в ноутбуці, Telegram-боті чи FastAPI ([урок 38](../modules/m4/lesson_38.md)). Так зроблено й у [уроці 33](../modules/m4/lesson_33.md): Streamlit-карта — лише один із клієнтів Meteo API.
+- **Інтерфейс можна замінити**: той самий `run_pipeline()` працює в ноутбуці, Telegram-боті чи FastAPI ([урок 38](../modules/m4/lesson_38.md)). Так зроблено й у [уроці 33](../modules/m4/lesson_33_deep.md): Streamlit-карта — лише один із клієнтів Meteo API.
 - **Нове джерело даних не ламає логіку**: у кроці 9 CSV від користувача пройшов через той самий `orders_from_rows()`.
 
 Детальніше — [довідник, розділ 18](streamlit.md#architecture).
