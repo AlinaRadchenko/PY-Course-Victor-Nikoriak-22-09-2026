@@ -19,7 +19,7 @@
 
 **Задача розділу.** Сайт нотаток `hello_project` з адмін-панеллю, а в практиці — «закріплені» нотатки. Повний приклад — у розділі [«Практика»](#practice).
 
-**Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_34_django_intro/note_lesson_34_django_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_34_django_intro/note_lesson_34_django.ipynb){ .solutions-link } — Django, ORM і адмінка прямо в ноутбуці.
+**Як усе запустити:** [`hello_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_34_django_intro/hello_project/README.md) — покроково з нуля: venv, `startproject`, `startapp`, view і маршрути, адмінка, модель `Note`, міграції, ORM, шаблон, Debug Toolbar. **Презентація уроку:** файл `Як працює Django.html` у папці уроку (відкрий у браузері) — уся картина Django: навіщо він, шлях запиту, MVT, URL, ORM, міграції, шаблони, middleware, сесії, адмінка, продакшн. Там само — схема `Django_ORM_Architecture_Board.html`. **Книга:** маршрут [Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/).
 
 !!! info "Книга Django"
     Цей урок — стислий вхід у тему. Кожен розділ має посилання **«Поглиблено»** на [Django-книгу викладача](https://nikoriakviktor.github.io/notes_chat_app/): там той самий проєкт розібрано детальніше, а маршрут [Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/) веде від цього уроку до готового застосунку з чатом. Урок 34 — це кроки 1–2 цього маршруту.
@@ -914,7 +914,8 @@ print(Note.objects.first().get_priority_display())
 
 ### Що далі
 
-- Ноутбук заняття: [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_34_django_intro/note_lesson_34_django_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_34_django_intro/note_lesson_34_django.ipynb){ .solutions-link } — ORM, view, шаблон і адмінка з перевірками.
+- Покроковий запуск і пояснення кожного кроку — [`hello_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_34_django_intro/hello_project/README.md).
+- Презентація уроку — `Як працює Django.html` у папці уроку: 25 інтерактивних екранів, працює без інтернету.
 - Готовий проєкт уроку — [`hello_project`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_34_django_intro/hello_project) у папці уроку.
 - Наступний урок — 35, «Django: forms, HTML practice»: base-шаблон, Bootstrap, `ModelForm` і повний CRUD нотаток — крок 4 маршруту Zero to Hero.
 - Книга: контрольні точки [кроку 1](https://nikoriakviktor.github.io/notes_chat_app/tutorials/01_hello_django/checkpoint/) і [кроку 2](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/checkpoint/) — чеклисти й типові помилки.
