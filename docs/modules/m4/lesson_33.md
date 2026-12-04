@@ -23,6 +23,7 @@
 - пояснити, яку проблему розв'язує API і чому парсити HTML-сторінку — погана ідея;
 - прочитати документацію чужого API і звернутися до нього з `requests`: погода, фінанси (НБУ, ПриватБанк, Frankfurter, CoinGecko), свята, книжки, GitHub, Вікіпедія;
 - пояснити, що спільного між API бібліотеки Python (`json.dumps`) і веб-API, і написати власну міні-бібліотеку над чужим API;
+- зібрати з кількох API аналіз із графіками й картою (житло в Європі: Eurostat + НБУ);
 - пояснити, що таке REST API, **не згадуючи жодного фреймворку**: ресурси, методи, коди, контракт;
 - спроєктувати API на папері: метод, адреса, що відбувається в базі, коди успіху й помилок;
 - написати ендпоінт для кожного методу (`GET`, `POST`, `PATCH`, `DELETE`), який робить SQL-запит до бази;
@@ -40,6 +41,7 @@
 | **Проблема** | нам потрібні чужі дані, а нашим даним — чужі програми | 1 |
 | **Ми — клієнт** | звертаємось до чужих безкоштовних API: погода (Open-Meteo, Sunrise-Sunset), фінанси (НБУ, ПриватБанк, Frankfurter, CoinGecko), свята, книжки, GitHub, Вікіпедія | 2.1–2.6 |
 | **API бібліотек Python** | `json`, `requests`, власна міні-бібліотека `NbuClient`; `yfinance`, `PyGithub` та інші обгортки | 2.7 |
+| **Міні-дослідження** | житло в Європі очима українця: індекс цін Eurostat + курси НБУ → таблиця, два графіки й карта | 2.8 |
 | **Наші дані** | справжні телеграми 12 метеостанцій України в базі SQLite | 3 |
 | **Ідея і дизайн REST API** | адреси, методи, коди; проєктуємо на папері; API як звичайна функція — **без фреймворку** | 4 |
 | **Від дизайну до коду** | запускаємо сервер FastAPI | 5 |
@@ -256,7 +258,7 @@ print(data["current_units"])   # одиниці: завжди перевіряй
 ```
 
 ```
-{'time': '2026-12-04T06:15', 'interval': 900, 'temperature_2m': 0.1, 'relative_humidity_2m': 97, 'wind_speed_10m': 2.5}
+{'time': '2026-12-04T07:30', 'interval': 900, 'temperature_2m': 0.5, 'relative_humidity_2m': 95, 'wind_speed_10m': 2.6}
 {'time': 'iso8601', 'interval': 'seconds', 'temperature_2m': '°C', 'relative_humidity_2m': '%', 'wind_speed_10m': 'm/s'}
 ```
 
@@ -280,7 +282,7 @@ print(current_weather(49.84, 24.02))
 ```
 
 ```
-{'time': '2026-12-04T06:15', 'temperature': 0.1, 'humidity': 97, 'wind_speed': 2.5}
+{'time': '2026-12-04T07:30', 'temperature': 0.5, 'humidity': 95, 'wind_speed': 2.6}
 ```
 
 ### 2.4 Sunrise-Sunset: світловий день
@@ -330,7 +332,7 @@ for key, value in card.items():
 ```
 city          Львів
 location      {'latitude': 49.83826, 'longitude': 24.02324, 'region': 'Львівська Область', 'population': 717273}
-forecast_now  {'time': '2026-12-04T06:15', 'temperature': 0.1, 'humidity': 97, 'wind_speed': 2.5}
+forecast_now  {'time': '2026-12-04T07:30', 'temperature': 0.5, 'humidity': 95, 'wind_speed': 2.6}
 sun           {'sunrise': '08:03', 'sunset': '16:24', 'day_length_hours': 8.3}
 ```
 
@@ -452,8 +454,8 @@ else:
 
 ```
 200 https://api.coingecko.com/api/v3/simple/price?ids=bitcoin%2Cethereum&vs_currencies=usd%2Cuah
-bitcoin: 51,974 USD = 2,357,197 грн
-ethereum: 1,585.71 USD = 71,918 грн
+bitcoin: 51,666 USD = 2,343,230 грн
+ethereum: 1,566.67 USD = 71,054 грн
 ```
 
 #### 🧩 Збагачення: три джерела — одна відповідь
@@ -539,7 +541,7 @@ print("лишилось запитів цієї години:", response.headers
 ```
 200 https://api.github.com/repos/fastapi/fastapi
 fastapi/fastapi · Python · 105,238 зірок
-лишилось запитів цієї години: 57
+лишилось запитів цієї години: 58
 ```
 
 #### 📖 Вікіпедія: короткий зміст статті
@@ -760,6 +762,355 @@ except ValueError as error:
 ```
 
 На кожній стрілці є контракт: що надіслати і що прийде у відповідь. Далі в уроці ми будуємо **праву** частину цієї схеми: веб-API з базою даних. Почнемо з даних.
+
+### 2.8 Міні-дослідження: житло в Європі очима українця
+
+Досі кожен API відповідав на одне маленьке питання. Тепер зберемо з кількох API **справжній аналіз** з графіками й картою.
+
+**Питання.** Мільйони українців живуть у країнах Європи під тимчасовим захистом. Як із початку 2022 року змінилися ціни на житло там, де їх найбільше? І що це означає для людини, чиї заощадження — у гривні?
+
+Жоден API окремо на це не відповідає. Потрібні три джерела:
+
+| Що потрібно | Звідки | Документація |
+|---|---|---|
+| індекс цін на житло по країнах | **Eurostat**, набір `prc_hpi_q` | [опис набору](https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table), [опис API](https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-detailed-guidelines/api-statistics) |
+| скільки українців у кожній країні | **Eurostat**, набір `migr_asytpsm` | [опис набору](https://ec.europa.eu/eurostat/databrowser/view/migr_asytpsm/default/table) |
+| курси валют до гривні на дві дати | **НБУ** (вже знаємо з 2.6) | [bank.gov.ua/ua/open-data/api-dev](https://bank.gov.ua/ua/open-data/api-dev) |
+
+> **Що таке індекс цін.** Це не ціна квадратного метра, а число, яке показує **зміну**: 2015 рік = 100. Індекс 229 означає «на 129 % дорожче, ніж у 2015-му». Порівнювати індекси різних країн між собою не можна, а от **зміну** індексу — можна.
+
+Графіки потребують двох бібліотек. У Colab вони вже є; на своєму комп'ютері клітинка поставить їх сама.
+
+```python
+import importlib.util, subprocess, sys
+
+for package in ["pandas", "matplotlib", "plotly"]:
+    if importlib.util.find_spec(package) is None:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", package], check=True)
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import plotly.express as px
+```
+
+#### Крок 1. Читаємо відповідь Eurostat
+
+Спершу один маленький запит, щоб побачити форму відповіді: індекс для Польщі за останні чотири квартали.
+
+Адреса: `…/data/{код набору}`. Параметри — це **фільтри**: `geo` — країна, `unit=I15_Q` — індекс «2015 = 100», `purchase=TOTAL` — усе житло, `lastTimePeriod=4` — чотири останні періоди.
+
+```python
+EUROSTAT = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"
+
+raw = ask(EUROSTAT + "prc_hpi_q", {"format": "JSON", "geo": "PL", "unit": "I15_Q", "purchase": "TOTAL", "lastTimePeriod": 4})
+
+print("назва:   ", raw["label"])
+print("оновлено:", raw["updated"])
+print("виміри:  ", raw["id"], "розміри:", raw["size"])
+print("значення:", raw["value"])
+print("час:     ", raw["dimension"]["time"]["category"]["index"])
+```
+
+```
+200 https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hpi_q?format=JSON&geo=PL&unit=I15_Q&purchase=TOTAL&lastTimePeriod=4
+назва:    House price index - quarterly data
+оновлено: 2026-10-01T11:00:00+0200
+виміри:   ['freq', 'purchase', 'unit', 'geo', 'time'] розміри: [1, 1, 1, 1, 4]
+значення: {'0': 217.54, '1': 220.82, '2': 225.89, '3': 229.22}
+час:      {'2025-Q3': 0, '2025-Q4': 1, '2026-Q1': 2, '2026-Q2': 3}
+```
+
+Це формат **JSON-stat**, і він не схожий на жоден із попередніх. Значення лежать окремо (`value`: номер → число), а підписи до них окремо (`dimension`). Значення №0 відповідає першому кварталу зі словника `time`, №1 — другому.
+
+Коли вимірів кілька (країна × час), номер рахується як у таблиці, розгорнутій у рядок: спершу всі квартали першої країни, потім усі квартали другої. Це перебирає `itertools.product`.
+
+Напишемо функцію, яка ховає цю незручність і повертає звичний **список словників**. Це та сама ідея, що з `NbuClient` у 2.7: незручний чужий формат один раз загортаємо у зручний свій.
+
+```python
+from itertools import product
+
+
+def eurostat(dataset, **filters):
+    """Набір даних Eurostat → список словників: [{"geo": "PL", "time": "2026-Q2", "value": 229.22}, ...]."""
+    response = requests.get(EUROSTAT + dataset, params={"format": "JSON", **filters}, timeout=40)
+    response.raise_for_status()
+    data = response.json()
+
+    # для кожного виміру — його коди в правильному порядку: [["PL", "DE"], ["2026-Q1", "2026-Q2"]]
+    codes = [sorted(data["dimension"][name]["category"]["index"], key=data["dimension"][name]["category"]["index"].get)
+             for name in data["id"]]
+
+    rows = []
+    for number, combination in enumerate(product(*codes)):       # усі поєднання: (PL, 2026-Q1), (PL, 2026-Q2), (DE, …)
+        value = data["value"].get(str(number))                    # пропуски у відповіді просто відсутні
+        if value is not None:
+            rows.append({**dict(zip(data["id"], combination)), "value": value})
+    return rows
+
+
+for row in eurostat("prc_hpi_q", geo=["PL", "DE"], unit="I15_Q", purchase="TOTAL", lastTimePeriod=2):
+    print(row)
+```
+
+```
+{'freq': 'Q', 'purchase': 'TOTAL', 'unit': 'I15_Q', 'geo': 'DE', 'time': '2026-Q1', 'value': 153.1}
+{'freq': 'Q', 'purchase': 'TOTAL', 'unit': 'I15_Q', 'geo': 'DE', 'time': '2026-Q2', 'value': 153.5}
+{'freq': 'Q', 'purchase': 'TOTAL', 'unit': 'I15_Q', 'geo': 'PL', 'time': '2026-Q1', 'value': 225.89}
+{'freq': 'Q', 'purchase': 'TOTAL', 'unit': 'I15_Q', 'geo': 'PL', 'time': '2026-Q2', 'value': 229.22}
+```
+
+#### Крок 2. Індекс цін на житло для всієї Європи
+
+Довідник країн: код Eurostat → українська назва, трилітерний код для карти і валюта. Хорватія й Болгарія перейшли на євро за фіксованим курсом, тому рахуємо їх через євро.
+
+```python
+COUNTRIES = {
+    "DE": ("Німеччина", "DEU", "EUR"), "PL": ("Польща", "POL", "PLN"), "CZ": ("Чехія", "CZE", "CZK"),
+    "ES": ("Іспанія", "ESP", "EUR"), "IT": ("Італія", "ITA", "EUR"), "NL": ("Нідерланди", "NLD", "EUR"),
+    "IE": ("Ірландія", "IRL", "EUR"), "AT": ("Австрія", "AUT", "EUR"), "BG": ("Болгарія", "BGR", "EUR"),
+    "RO": ("Румунія", "ROU", "RON"), "SK": ("Словаччина", "SVK", "EUR"), "HU": ("Угорщина", "HUN", "HUF"),
+    "PT": ("Португалія", "PRT", "EUR"), "FR": ("Франція", "FRA", "EUR"), "BE": ("Бельгія", "BEL", "EUR"),
+    "LT": ("Литва", "LTU", "EUR"), "LV": ("Латвія", "LVA", "EUR"), "EE": ("Естонія", "EST", "EUR"),
+    "FI": ("Фінляндія", "FIN", "EUR"), "SE": ("Швеція", "SWE", "SEK"), "DK": ("Данія", "DNK", "DKK"),
+    "NO": ("Норвегія", "NOR", "NOK"), "HR": ("Хорватія", "HRV", "EUR"), "SI": ("Словенія", "SVN", "EUR"),
+    "LU": ("Люксембург", "LUX", "EUR"), "CY": ("Кіпр", "CYP", "EUR"), "MT": ("Мальта", "MLT", "EUR"),
+}
+
+rows = eurostat("prc_hpi_q", geo=list(COUNTRIES), unit="I15_Q", purchase="TOTAL", sinceTimePeriod="2022-Q1")
+hpi = pd.DataFrame(rows).pivot(index="time", columns="geo", values="value")     # рядки — квартали, стовпчики — країни
+hpi = hpi.dropna(axis=1)                                                         # лише країни з повним рядом
+
+FIRST, LAST = hpi.index[0], hpi.index[-1]
+print(f"кварталів: {len(hpi)} ({FIRST} … {LAST}), країн: {hpi.shape[1]}")
+hpi[["PL", "DE", "CZ", "ES"]].tail(4)
+```
+
+```
+кварталів: 18 (2022-Q1 … 2026-Q2), країн: 27
+geo          PL     DE     CZ      ES
+time                                 
+2025-Q3  217.54  153.7  249.0  184.06
+2025-Q4  220.82  153.0  254.1  187.45
+2026-Q1  225.89  153.1  259.3  194.06
+2026-Q2  229.22  153.5  263.9  200.60
+```
+
+#### Крок 3. Де живуть українці
+
+Другий набір Eurostat: кількість людей під тимчасовим захистом на кінець місяця. Фільтр `citizen="UA"` — громадяни України. Функція `eurostat` та сама: формат у всіх наборів однаковий.
+
+Не всі країни встигли подати дані за останній місяць. Тому беремо три останні місяці і для кожної країни лишаємо найсвіжіше значення.
+
+```python
+rows = eurostat("migr_asytpsm", citizen="UA", sex="T", age="TOTAL", unit="PER", lastTimePeriod=3)
+
+ukrainians = {}
+for row in sorted(rows, key=lambda row: row["time"]):          # від старішого місяця до новішого:
+    if row["geo"] in COUNTRIES:                                 # новіше значення перезаписує старіше
+        ukrainians[row["geo"]] = row["value"]
+MONTH = max(row["time"] for row in rows)
+
+print(f"останній місяць: {MONTH}, країн: {len(ukrainians)}, разом: {sum(ukrainians.values()):,}")
+for geo, count in sorted(ukrainians.items(), key=lambda item: -item[1])[:6]:
+    print(f"{COUNTRIES[geo][0]:12} {count:>10,}")
+```
+
+```
+останній місяць: 2026-10, країн: 27, разом: 4,352,930
+Німеччина     1,271,510
+Польща          846,095
+Чехія           391,010
+Іспанія         270,035
+Румунія         223,745
+Словаччина      150,640
+```
+
+#### Крок 4. Курси валют на дві дати
+
+Індекс рахується в **місцевій** валюті: у Польщі — у злотих, у Чехії — у кронах. Гривня за цей час подешевшала, тож для людини з гривневими заощадженнями житло подорожчало сильніше, ніж каже індекс.
+
+Беремо в НБУ курси на кінець першого й останнього кварталу. Запит без `valcode` повертає **всі валюти одразу** — два запити замість двадцяти.
+
+```python
+def quarter_end(quarter):
+    """'2022-Q1' → '20220331' (формат дати НБУ)."""
+    year, number = quarter.split("-Q")
+    return year + {"1": "0331", "2": "0630", "3": "0930", "4": "1231"}[number]
+
+
+def nbu_rates(day):
+    """Курси всіх валют до гривні на дату: {"EUR": 32.59, "PLN": 6.98, ...}."""
+    return {row["cc"]: row["rate"] for row in ask(NBU, {"date": day, "json": ""})}
+
+
+rates_first = nbu_rates(quarter_end(FIRST))
+rates_last = nbu_rates(quarter_end(LAST))
+
+for currency in ["EUR", "PLN", "CZK", "HUF"]:
+    change = rates_last[currency] / rates_first[currency] - 1
+    print(f"{currency}: {rates_first[currency]:.4f} → {rates_last[currency]:.4f} грн ({change:+.0%})")
+```
+
+```
+200 https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?date=20220331&json=
+200 https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?date=20260630&json=
+EUR: 32.5856 → 51.1669 грн (+57%)
+PLN: 6.9806 → 11.9340 грн (+71%)
+CZK: 1.3324 → 2.1094 грн (+58%)
+HUF: 0.0884 → 0.1444 грн (+63%)
+```
+
+#### Крок 5. Зводимо три джерела в одну таблицю
+
+Для кожної країни рахуємо:
+
+- **`local`** — наскільки подорожчало житло в місцевій валюті: `індекс_останній / індекс_перший − 1`;
+- **`currency`** — наскільки подорожчала сама валюта до гривні;
+- **`uah`** — подорожчання в гривні. Це два множники разом: `(1 + local) × (1 + currency) − 1`.
+
+```python
+table = []
+for geo in hpi.columns:
+    name, iso3, currency = COUNTRIES[geo]
+    local = hpi[geo].iloc[-1] / hpi[geo].iloc[0] - 1
+    money = rates_last[currency] / rates_first[currency] - 1
+    table.append({"geo": geo, "country": name, "iso3": iso3, "currency": currency,
+                  "ukrainians": ukrainians.get(geo),
+                  "local": round(local * 100, 1), "currency_change": round(money * 100, 1),
+                  "uah": round(((1 + local) * (1 + money) - 1) * 100, 1)})
+
+housing = pd.DataFrame(table).sort_values("ukrainians", ascending=False).reset_index(drop=True)
+housing[["country", "ukrainians", "currency", "local", "currency_change", "uah"]].head(10)
+```
+
+```
+      country  ukrainians currency  local  currency_change    uah
+0   Німеччина     1271510      EUR   -6.5             57.0   46.9
+1      Польща      846095      PLN   43.0             71.0  144.5
+2       Чехія      391010      CZK   25.7             58.3   99.0
+3     Іспанія      270035      EUR   44.3             57.0  126.5
+4     Румунія      223745      RON   30.2             48.2   93.0
+5  Словаччина      150640      EUR   35.7             57.0  113.2
+6  Нідерланди      143145      EUR   21.7             57.0   91.1
+7    Ірландія      120560      EUR   29.5             57.0  103.3
+8     Бельгія       95640      EUR   12.3             57.0   76.3
+9     Австрія       93195      EUR    6.6             57.0   67.3
+```
+
+#### Графік 1. Як рухалися ціни там, де українців найбільше
+
+Щоб лінії різних країн можна було порівняти, перераховуємо кожну так, щоб перший квартал дорівнював 100.
+
+```python
+top = housing.dropna(subset=["ukrainians"]).head(6)
+
+figure, axis = plt.subplots(figsize=(10, 5))
+STYLES = [("#0072B2", "o"), ("#D55E00", "s"), ("#009E73", "^"), ("#000000", "D"), ("#CC79A7", "v"), ("#6A3E8F", "P")]
+for (_, row), (color, marker) in zip(top.iterrows(), STYLES):       # колір І форма маркера: розрізнити можна й без кольору
+    series = hpi[row["geo"]] / hpi[row["geo"]].iloc[0] * 100
+    axis.plot(series.index, series.values, color=color, marker=marker, markersize=4,
+              label=f"{row['country']} ({row['ukrainians']:,.0f} українців)")
+    axis.annotate(row["country"], (len(series) - 1, series.iloc[-1]), xytext=(6, 0), textcoords="offset points",
+                  va="center", color=color, fontsize=9)       # підпис просто біля кінця лінії
+axis.axhline(100, color="gray", linewidth=1, linestyle="--")
+axis.set_title(f"Індекс цін на житло, {FIRST} = 100 (місцева валюта)")
+axis.set_ylabel("індекс")
+axis.set_xticks(range(0, len(hpi), 2))
+axis.set_xticklabels(hpi.index[::2], rotation=45)
+axis.set_xlim(right=len(hpi) + 1.2)                              # місце для підписів праворуч
+axis.grid(alpha=0.3)
+axis.legend()
+plt.tight_layout()
+plt.show()
+```
+
+![Лінійний графік: індекс цін на житло з першого кварталу 2022 року в шести країнах, де найбільше українців](img/lesson_33_chart_1.png)
+
+#### Графік 2. Те саме подорожчання — у місцевій валюті і в гривні
+
+Сірий стовпчик — що бачить місцевий житель. Помаранчевий — що бачить людина, яка копить у гривні.
+
+```python
+bars = housing.dropna(subset=["ukrainians"]).head(12).sort_values("uah")
+
+figure, axis = plt.subplots(figsize=(10, 6))
+positions = range(len(bars))
+axis.barh([p + 0.2 for p in positions], bars["local"], height=0.4, color="#5F6B85", label="у місцевій валюті")
+axis.barh([p - 0.2 for p in positions], bars["uah"], height=0.4, color="#C9581C", label="у гривні")
+axis.set_yticks(list(positions))
+axis.set_yticklabels(bars["country"])
+for position, (local, uah) in enumerate(zip(bars["local"], bars["uah"])):
+    axis.text(max(local, 0) + 1, position + 0.2, f"{local:+.0f}%", va="center", fontsize=9)
+    axis.text(max(uah, 0) + 1, position - 0.2, f"{uah:+.0f}%", va="center", fontsize=9)
+axis.axvline(0, color="black", linewidth=1)
+axis.set_xlim(right=bars["uah"].max() * 1.12)
+axis.set_title(f"Подорожчання житла, {FIRST} → {LAST}: 12 країн, де найбільше українців")
+axis.set_xlabel("%")
+axis.grid(axis="x", alpha=0.3)
+axis.legend(loc="lower right")
+plt.tight_layout()
+plt.show()
+```
+
+![Стовпчикова діаграма: подорожчання житла у місцевій валюті і в гривні для дванадцяти країн](img/lesson_33_chart_2.png)
+
+#### Карта. Європа: подорожчання житла в гривні
+
+Колір — подорожчання в гривні. Наведи курсор на країну, щоб побачити всі числа. Карту будує `plotly`: йому досить трилітерного коду країни, межі він знає сам.
+
+```python
+figure = px.choropleth(
+    housing, locations="iso3", color="uah", scope="europe",
+    hover_name="country",
+    hover_data={"iso3": False, "ukrainians": ":,.0f", "local": True, "currency_change": True, "uah": True},
+    labels={"uah": "у гривні, %", "local": "у місцевій валюті, %", "currency_change": "валюта до гривні, %",
+            "ukrainians": "українців під захистом"},
+    color_continuous_scale="YlOrRd",
+    title=f"Подорожчання житла в гривні, {FIRST} → {LAST}",
+)
+figure.update_geos(fitbounds="locations", visible=False)
+figure.update_layout(margin={"l": 0, "r": 0, "t": 50, "b": 0}, height=560)
+figure.show()
+```
+
+<iframe src="../img/lesson_33_housing_map.html" title="Карта Європи: подорожчання житла в гривні" width="100%" height="600" style="border:1px solid #ddd;border-radius:8px" loading="lazy"></iframe>
+
+Карта інтерактивна: наведи курсор на країну. Якщо вона не завантажилась, відкрий [карту окремо](img/lesson_33_housing_map.html).
+
+#### Що показав аналіз
+
+```python
+with_people = housing.dropna(subset=["ukrainians"])
+total = with_people["ukrainians"].sum()
+weighted = (with_people["uah"] * with_people["ukrainians"]).sum() / total       # середнє, зважене на кількість людей
+
+leader, cheapest, dearest = with_people.iloc[0], with_people.sort_values("uah").iloc[0], with_people.sort_values("uah").iloc[-1]
+print(f"Період: {FIRST} → {LAST}. Українців у цих країнах: {total:,.0f} (останні дані — {MONTH}).")
+print(f"Найбільше українців: {leader['country']} — житло {leader['local']:+.0f}% у місцевій валюті, {leader['uah']:+.0f}% у гривні.")
+print(f"Найменше подорожчало в гривні: {cheapest['country']} ({cheapest['uah']:+.0f}%).")
+print(f"Найбільше подорожчало в гривні: {dearest['country']} ({dearest['uah']:+.0f}%).")
+print(f"Для «середнього» українця під захистом житло навколо подорожчало на {weighted:+.0f}% у гривні.")
+```
+
+```
+Період: 2022-Q1 → 2026-Q2. Українців у цих країнах: 4,352,930 (останні дані — 2026-10).
+Найбільше українців: Німеччина — житло -6% у місцевій валюті, +47% у гривні.
+Найменше подорожчало в гривні: Фінляндія (+37%).
+Найбільше подорожчало в гривні: Болгарія (+175%).
+Для «середнього» українця під захистом житло навколо подорожчало на +94% у гривні.
+```
+
+**Як це читати і де межі висновків:**
+
+- Індекс — це **зміна**, а не ціна. Він не каже, де житло дешевше, лише де воно дорожчало швидше.
+- Індекс — середній по **країні**. У Варшаві чи Празі картина інша, ніж у малому місті.
+- Стовпчик «у гривні» має сенс для того, хто заробляє або зберігає в гривні. Для того, хто отримує зарплату в злотих, важить лише «місцева валюта».
+- Українців рахуємо лише під **тимчасовим захистом** і лише в країнах, які подавали дані за останні три місяці.
+- України в наборі `prc_hpi_q` немає: Eurostat збирає його для країн ЄС і кількох сусідів.
+
+**Що ми зробили з погляду API.** Три запити до двох організацій, одна функція-обгортка над незручним форматом, одна таблиця — і відповідь, якої не дає жоден API окремо. Саме такий «збагачений результат» ми згодом віддаватимемо зі **свого** API (розділ 13).
+
+🔧 **Спробуй сам:** заміни `purchase="TOTAL"` на `"DW_NEW"` (лише нове житло) або `"DW_EXST"` (вторинний ринок) у кроці 2 і виконай клітинки знову. Чи змінилася трійка лідерів?
 
 ## 3. Наші дані: база SQLite { #data }
 
@@ -1690,10 +2041,10 @@ print(json.dumps(response.json(), indent=2, ensure_ascii=False))
         "population": 717273
       },
       "forecast_now": {
-        "time": "2026-12-04T06:15",
-        "temperature": 0.1,
-        "humidity": 97,
-        "wind_speed": 2.5
+        "time": "2026-12-04T07:30",
+        "temperature": 0.5,
+        "humidity": 95,
+        "wind_speed": 2.6
       },
       "sun": {
         "sunrise": "08:03",
@@ -1786,17 +2137,17 @@ report
 ??? success "Результат"
     ```
              станція  виміряно, °C  модель зараз, °C   схід  захід  день, год  \
-    0       Чернігів           1.0               0.5  07:42  15:47        8.1   
-    1           Суми          -3.7              -4.1  07:25  15:36        8.2   
-    2          Рівне           0.3               0.3  07:58  16:12        8.2   
-    3        Житомир           0.8               0.2  07:46  16:04        8.3   
-    4           Київ           1.0               0.4  07:40  15:55        8.3   
-    5          Львів          -0.1               0.1  08:03  16:24        8.3   
-    6      Тернопіль           0.7              -0.2  07:56  16:19        8.4   
+    0       Чернігів           1.0               0.3  07:42  15:47        8.1   
+    1           Суми          -3.7              -3.5  07:25  15:36        8.2   
+    2          Рівне           0.3               0.2  07:58  16:12        8.2   
+    3        Житомир           0.8              -0.2  07:46  16:04        8.3   
+    4           Київ           1.0               0.1  07:40  15:55        8.3   
+    5          Львів          -0.1               0.5  08:03  16:24        8.3   
+    6      Тернопіль           0.7              -0.0  07:56  16:19        8.4   
     7   Хмельницький           0.2              -0.1  07:50  16:14        8.4   
     8        Полтава          -3.6              -3.6  07:20  15:43        8.4   
-    9          Одеса          -0.1              -0.9  07:23  16:10        8.8   
-    10        Харків          -4.4              -4.1  07:15  15:34        8.3   
+    9          Одеса          -0.1              -0.4  07:23  16:10        8.8   
+    10        Харків          -4.4              -4.2  07:15  15:34        8.3   
     11        Дніпро          -3.5              -2.9  07:13  15:46        8.5   
 
         населення  
@@ -2092,10 +2443,11 @@ server.should_exit = True   # зупинити сервер наприкінці
 - [FastAPI: Handling Errors](https://fastapi.tiangolo.com/tutorial/handling-errors/) — `HTTPException`.
 - [Requests: Quickstart](https://requests.readthedocs.io/en/latest/user/quickstart/) — `params=`, `json=`, `response.json()`.
 - [MDN: HTTP response status codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status).
-- Презентація уроку — `Від проблеми до API.html` у папці уроку (відкрий у браузері): 17 інтерактивних екранів, працює без інтернету.
+- Презентація уроку — `Від проблеми до API.html` у папці уроку (відкрий у браузері): 18 інтерактивних екранів, працює без інтернету.
 - Докладна інструкція із запуску — [`README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_33_rest_api_design/README.md) у папці уроку.
 - Чужі API, погода: [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api), [Open-Meteo Forecast](https://open-meteo.com/en/docs), [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api), [Sunrise-Sunset](https://sunrise-sunset.org/api).
 - Чужі API, фінанси: [НБУ — відкриті дані](https://bank.gov.ua/ua/open-data/api-dev), [ПриватБанк](https://api.privatbank.ua/#p24/exchange), [Frankfurter](https://frankfurter.dev/), [CoinGecko](https://docs.coingecko.com/reference/simple-price).
+- Чужі API, нерухомість і міграція: Eurostat — [індекс цін на житло `prc_hpi_q`](https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table), [українці під тимчасовим захистом `migr_asytpsm`](https://ec.europa.eu/eurostat/databrowser/view/migr_asytpsm/default/table), [опис API](https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-detailed-guidelines/api-statistics).
 - Чужі API, інше: [Nager.Date — свята](https://date.nager.at/Api), [Open Library](https://openlibrary.org/dev/docs/api/search), [GitHub REST API](https://docs.github.com/en/rest), [Вікіпедія REST API](https://uk.wikipedia.org/api/rest_v1/).
 - Бібліотеки Python: [`sqlite3`](https://docs.python.org/uk/3/library/sqlite3.html), [`json`](https://docs.python.org/uk/3/library/json.html), [`urllib.request`](https://docs.python.org/uk/3/library/urllib.request.html); обгортки над веб-API: [yfinance](https://ranaroussi.github.io/yfinance/), [PyGithub](https://pygithub.readthedocs.io/), [python-telegram-bot](https://docs.python-telegram-bot.org/), [boto3](https://boto3.amazonaws.com/v1/documentation/api/latest/index.html).
 - [ogimet.com](https://www.ogimet.com/) — джерело телеграм SYNOP.

@@ -344,7 +344,7 @@ add('anatomy', 'Чужі API', el => {
 add('gallery', 'Чужі API', el => {
   el.classList.add('wide');
   el.innerHTML = `
-  <div class="text"><p class="eyebrow">Одинадцять сервісів, усі без ключа</p><h2>Різні теми — той самий шаблон</h2></div>
+  <div class="text"><p class="eyebrow">Дванадцять сервісів, усі без ключа</p><h2>Різні теми — той самий шаблон</h2></div>
   <div class="widget">
     <span class="wlabel">Натисни на рядок</span>
     <div class="split"><table class="tbl compact"><thead><tr><th>API</th><th>Тема</th><th>Питання, на яке відповідає</th></tr></thead><tbody id="rows"></tbody></table>
@@ -362,6 +362,7 @@ add('gallery', 'Чужі API', el => {
     ['Nager.Date', '📅 календар', 'Коли найближче державне свято?', 'date.nager.at/api/v3/NextPublicHolidays/UA', '[{"date": "2026-12-25", "localName": "Різдво Христове"}, ...]', 'Параметр <b>у шляху</b>: <code>/UA</code>. Так само буде в нас: <code>/stations/33345</code>.'],
     ['Open Library', '📚 книжки', 'Які є книжки про Python?', 'openlibrary.org/search.json?q=python+programming&limit=3', '{"numFound": 2559, "docs": [{"title": "Black Hat Python", "first_publish_year": 2014}, ...]}', 'Знайдено 2559, а віддано 3: <code>limit</code> — щоб не тягнути все одразу.'],
     ['GitHub', '🐙 код', 'Скільки зірок у FastAPI?', 'api.github.com/repos/fastapi/fastapi', '{"full_name": "fastapi/fastapi", "language": "Python", "stargazers_count": 105238}', 'Ліміт видно в <b>заголовках</b> відповіді: <code>X-RateLimit-Remaining: 58</code>.'],
+    ['Eurostat', '🏠 житло', 'Як дорожчає житло в країнах ЄС?', 'ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hpi_q?format=JSON&geo=PL&unit=I15_Q&purchase=TOTAL&lastTimePeriod=4', '{"value": {"0": 217.54, "1": 220.82, "2": 225.89, "3": 229.22}, "dimension": {"time": {"category": {"index": {"2025-Q3": 0, ...}}}}}', 'Формат JSON-stat: значення окремо, підписи окремо. Незручний формат один раз загортаємо у свою функцію.'],
     ['Вікіпедія', '📖 знання', 'Що таке Львів одним абзацом?', 'uk.wikipedia.org/api/rest_v1/page/summary/Львів', '{"title": "Львів", "description": "місто на заході України", "extract": "Львів — місто на заході України, ..."}', 'Просить клієнта представитись заголовком <code>User-Agent</code>.'],
   ];
   $('#rows', el).innerHTML = G.map((g, i) => `<tr class="click" data-i="${i}"><td><b>${g[0]}</b></td><td>${g[1]}</td><td>${g[2]}</td></tr>`).join('');
@@ -399,6 +400,41 @@ add('pattern', 'Чужі API', el => {
       ? '<span class="pill ok">так</span> Це <b>пошук</b>: «усі курси з таким кодом» — їх нуль. Порожній список — чесна відповідь. <code>404</code> був би для «дай <b>одну</b> конкретну річ, якої немає». Так само наш <code>/observations?hour=5</code> поверне <code>200 []</code>.'
       : '<span class="pill bad">ні</span> Подумай: клієнт просить <b>список</b> курсів за умовою. Скільки їх знайшлося?';
   });
+});
+
+
+/* 5б. Міні-дослідження: житло */
+add('housing', 'Чужі API', el => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Три джерела — один аналіз</p>
+    <h2>Житло в Європі очима українця</h2>
+    <p><span class="key">Eurostat</span> дає індекс цін на житло і кількість українців під захистом. <span class="key">НБУ</span> — курси валют на дві дати.</p>
+    <p>Індекс рахують у місцевій валюті. Гривня за цей час подешевшала, тож для гривневих заощаджень житло подорожчало сильніше. Перемкни праворуч.</p>
+    <p class="tip">У Німеччині житло <span class="key">подешевшало</span> на 6 %. У гривні воно <span class="key">подорожчало</span> на 47 %. Жоден API окремо цього не каже.</p>
+    <p class="note">2022-Q1 → 2026-Q2. Індекс показує зміну, а не ціну квадратного метра, і він середній по країні.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Десять країн, де найбільше українців</span>
+    <div class="tabs"><button type="button" class="btn ghost" data-k="1">у місцевій валюті</button><button type="button" class="btn ghost" data-k="2">у гривні</button><button type="button" class="btn ghost" data-k="0">українців</button></div>
+    <div id="bars" style="display:flex;flex-direction:column;gap:6px"></div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const D = [['Німеччина', 1271510, -6.5, 46.9], ['Польща', 846095, 43.0, 144.5], ['Чехія', 391010, 25.7, 99.0], ['Іспанія', 270035, 44.3, 126.5], ['Румунія', 223745, 30.2, 93.0], ['Словаччина', 150640, 35.7, 113.2], ['Нідерланди', 143145, 21.7, 91.1], ['Ірландія', 120560, 29.5, 103.3], ['Бельгія', 95640, 12.3, 76.3], ['Австрія', 93195, 6.6, 67.3]];
+  const CAP = ['Дані Eurostat, набір <code>migr_asytpsm</code>: люди під тимчасовим захистом, жовтень 2026. Усього в 27 країнах — 4,35 млн.', 'Дані Eurostat, набір <code>prc_hpi_q</code>. Так подорожчання бачить місцевий житель.', '<code>(1 + місцева зміна) × (1 + зміна курсу НБУ) − 1</code>. Євро до гривні за цей час: +57 %, злотий: +71 %.'];
+  const paint = k => {
+    $$('.tabs .btn', el).forEach(b => b.classList.toggle('sel', +b.dataset.k === k));
+    const max = k === 0 ? 1271510 : 150;
+    $('#bars', el).innerHTML = D.map(d => {
+      const v = d[k + 1], w = Math.max(1.5, Math.abs(v) / max * 100);
+      const label = k === 0 ? v.toLocaleString('uk-UA') : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(0) + ' %';
+      const color = k === 0 ? 'var(--signal)' : v < 0 ? 'var(--ok)' : k === 2 ? 'var(--hot)' : '#5F6B85';
+      return `<div style="display:grid;grid-template-columns:110px 1fr 90px;gap:10px;align-items:center;font-size:15px"><span>${d[0]}</span><span style="background:var(--paper);border-radius:6px;height:20px;display:block"><span style="display:block;height:20px;border-radius:6px;width:${w}%;background:${color};transition:width .5s"></span></span><b class="mono" style="text-align:right">${label}</b></div>`;
+    }).join('');
+    $('#cap', el).innerHTML = CAP[k];
+  };
+  $$('.tabs .btn', el).forEach(b => b.onclick = () => paint(+b.dataset.k));
+  paint(1);
 });
 
 /* 6. API бібліотек */
