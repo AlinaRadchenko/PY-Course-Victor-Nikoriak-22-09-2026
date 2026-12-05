@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Як працює Bootstrap</title>
+<style>
+/* «Машинний зал», як у «Як працюють форми» (урок 35): пояснення ліворуч, жива модель праворуч. Працює офлайн. */
+:root {
+  --paper: #F3F0E7; --card: #FBF9F3; --ink: #15213B; --muted: #4D5872; --line: #D8D1BF;
+  --tape: #EFE3A8; --tape-edge: #CDBB6E;
+  --signal: #2F6FB5; --signal-soft: #DCE7F5;
+  --hot: #C9581C; --hot-ink: #A4440F; --hot-soft: #FBE6D6;
+  --ok: #2E7D4F; --ok-soft: #DDEFE3; --bad: #B3261E; --bad-soft: #F8DEDC;
+  --warn: #8A6A00; --warn-soft: #F6EDC8;
+  --display: 'Rubik', 'Segoe UI', Arial, sans-serif;
+  --body: 'Nunito', 'Segoe UI', Verdana, sans-serif;
+  --mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.5; }
+button { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+code, .mono { font-family: var(--mono); }
+code { font-size: .9em; background: rgba(21,33,59,.07); padding: 1px 6px; border-radius: 6px; }
+
+.app { height: 100%; display: grid; grid-template-rows: auto 1fr auto; }
+header.top { display: flex; align-items: center; gap: 16px; padding: 14px 28px; border-bottom: 1px solid var(--line); background: var(--card); flex-wrap: wrap; }
+.brand { font-family: var(--display); font-weight: 600; font-size: 18px; }
+.sect { font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--hot-ink); }
+.counter { margin-left: auto; font-family: var(--mono); font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+main { overflow: auto; }
+.stage { max-width: 1240px; margin: 0 auto; padding: 40px 28px 48px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start; }
+.stage.wide { grid-template-columns: 1fr; }
+.text { display: flex; flex-direction: column; gap: 16px; }
+.eyebrow { font-size: 14px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--hot-ink); margin: 0; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(44px, 6vw, 76px); line-height: 1.02; font-weight: 600; }
+h2 { font-size: clamp(30px, 3.4vw, 42px); line-height: 1.12; font-weight: 600; }
+h3 { font-size: 20px; font-weight: 600; line-height: 1.25; }
+p { margin: 0; max-width: 62ch; }
+.lead { font-size: 20px; color: var(--muted); }
+.note { font-size: 15px; color: var(--muted); }
+.key { font-weight: 800; }
+.tip { border-left: 4px solid var(--hot); background: var(--hot-soft); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16px; }
+.tip.blue { border-color: var(--signal); background: var(--signal-soft); }
+.tip.green { border-color: var(--ok); background: var(--ok-soft); }
+
+.widget { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 1px 0 rgba(21,33,59,.04), 0 12px 30px -18px rgba(21,33,59,.25); min-width: 0; }
+.wlabel { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--signal); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { border: 2px solid var(--ink); background: var(--ink); color: #F8F6EF; padding: 9px 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; transition: transform .12s, background .12s; }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(1px); }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.sel { background: var(--signal); border-color: var(--signal); color: #fff; }
+.btn:disabled { opacity: .45; cursor: default; transform: none; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; font-size: 14px; font-weight: 800; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.info { background: var(--signal-soft); color: var(--signal); }
+.pill.wait { background: #ECE8DC; color: var(--muted); }
+.pill.hot { background: var(--hot-soft); color: var(--hot-ink); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+
+.log, .raw { font-family: var(--mono); font-size: 14px; background: var(--ink); color: #E9EDF5; border-radius: 12px; padding: 12px 14px; white-space: pre-wrap; word-break: break-word; margin: 0; }
+.log { min-height: 110px; white-space: pre; overflow-x: auto; word-break: normal; }
+.raw .dim, .log .dim { color: #9AA6BF; }
+.raw .ok, .log .ok { color: #8FD3A7; }
+.raw .warn, .log .warn { color: #F4B183; }
+.raw .bad, .log .bad { color: #FF9C94; }
+.raw .hl { background: rgba(244,177,131,.25); border-radius: 4px; }
+.raw .ln { display: block; padding: 0 4px; border-radius: 4px; cursor: default; }
+.raw .ln.pick { background: rgba(143,211,167,.22); }
+
+.caption { background: var(--paper); border-radius: 12px; padding: 14px 16px; font-size: 17px; min-height: 84px; }
+.caption b { color: var(--hot-ink); }
+.steps { display: flex; gap: 6px; }
+.steps i { flex: 1; height: 6px; border-radius: 3px; background: #E3DDCC; }
+.steps i.on { background: var(--hot); }
+.field { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.field input, .field select { font: inherit; font-size: 18px; font-family: var(--mono); padding: 8px 12px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: var(--ink); min-width: 0; }
+.field input.wide { flex: 1; min-width: 240px; }
+.range { display: grid; grid-template-columns: 170px 1fr 80px; gap: 10px; align-items: center; font-size: 15px; }
+.range input { width: 100%; }
+.range b { font-family: var(--mono); text-align: right; }
+.big { font-family: var(--display); font-size: 44px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.stats { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-end; }
+.stat { display: flex; flex-direction: column; gap: 4px; }
+.stat .sl { font-size: 13px; color: var(--muted); font-weight: 700; }
+
+/* journey */
+.chain { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+.node { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px 8px; text-align: center; display: flex; flex-direction: column; gap: 4px; align-items: center; transition: border-color .25s, background .25s, transform .25s; min-height: 118px; }
+.node .ic { font-size: 26px; line-height: 1; }
+.node .nt { font-family: var(--display); font-weight: 600; font-size: 15px; line-height: 1.2; }
+.node .nd { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.node.on { border-color: var(--hot); background: var(--hot-soft); transform: translateY(-4px); }
+.node.done { border-color: var(--ok); }
+
+/* wire: client — server with a flying packet */
+.wire { position: relative; height: 150px; background: var(--paper); border-radius: 14px; display: grid; grid-template-columns: 120px 1fr 120px; align-items: center; padding: 0 12px; }
+.box { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 10px 6px; text-align: center; font-weight: 800; font-size: 14px; z-index: 1; }
+.box .ic { font-size: 28px; display: block; }
+.lane-line { height: 2px; background: repeating-linear-gradient(90deg, var(--line) 0 8px, transparent 8px 14px); margin: 0 6px; }
+.packet { position: absolute; top: 40px; left: 130px; padding: 4px 10px; border-radius: 8px; font-family: var(--mono); font-size: 13px; background: var(--signal); color: #fff; white-space: nowrap; opacity: 0; transition: left 1.1s cubic-bezier(.5,.1,.3,1), opacity .2s; z-index: 2; }
+.packet.back { background: var(--ok); top: 92px; }
+.packet.err { background: var(--bad); }
+
+/* tables */
+.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tbl th { text-align: left; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 2px solid var(--line); }
+.tbl td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl tr.click { cursor: pointer; }
+.tbl tr.click:hover td { background: var(--signal-soft); }
+.tbl tr.sel td { background: var(--hot-soft); }
+.m { font-family: var(--mono); font-weight: 700; font-size: 13px; padding: 1px 7px; border-radius: 6px; }
+.m.GET { background: var(--signal-soft); color: var(--signal); }
+.m.POST { background: var(--ok-soft); color: var(--ok); }
+.m.PATCH { background: var(--warn-soft); color: var(--warn); }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.card { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.card h3 { font-size: 19px; }
+.card.pickable { cursor: pointer; text-align: left; }
+.card.pickable:hover { border-color: var(--signal); }
+.card.sel { border-color: var(--hot); background: var(--hot-soft); }
+
+/* URL parts */
+.urlparts { display: flex; flex-wrap: wrap; font-family: var(--mono); font-size: 19px; gap: 2px; }
+.urlparts span { padding: 6px 4px 22px; border-radius: 8px; position: relative; }
+.urlparts span::after { content: attr(data-l); position: absolute; left: 4px; bottom: 2px; font-family: var(--body); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.u-scheme { background: var(--signal-soft); } .u-scheme::after { color: var(--signal); }
+.u-host { background: var(--hot-soft); } .u-host::after { color: var(--hot-ink); }
+.u-port { background: var(--warn-soft); } .u-port::after { color: var(--warn); }
+.u-path { background: var(--ok-soft); } .u-path::after { color: var(--ok); }
+.u-query { background: #EDE3F5; } .u-query::after { color: #6A3E8F; }
+
+/* timeline */
+.tl { display: flex; flex-direction: column; gap: 3px; }
+.tl-row { display: grid; grid-template-columns: 36px 1fr; gap: 8px; align-items: center; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.tl-track { position: relative; height: 12px; background: #ECE8DC; border-radius: 4px; }
+.tl-bar { position: absolute; top: 0; height: 12px; border-radius: 4px; background: var(--signal); }
+.tl-bar.hs { background: var(--hot); }
+.tl-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--muted); padding-left: 44px; }
+
+/* clock */
+.clock { display: flex; align-items: center; gap: 18px; }
+.dial { width: 110px; height: 110px; border-radius: 50%; border: 4px solid var(--ink); position: relative; background: #fff; flex: none; }
+.dial .hand { position: absolute; left: 50%; top: 50%; width: 4px; height: 44px; background: var(--hot); transform-origin: 50% 0; border-radius: 2px; margin-left: -2px; }
+.dial .cap { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--ink); }
+
+/* quiz */
+.q { font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.25; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opt { text-align: left; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--line); background: #fff; cursor: pointer; font-weight: 700; }
+.opt:hover { border-color: var(--signal); }
+.opt.right { border-color: var(--ok); background: var(--ok-soft); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.fb { min-height: 60px; font-size: 17px; }
+details.reveal { background: var(--signal-soft); border-radius: 12px; padding: 10px 14px; }
+details.reveal summary { cursor: pointer; font-weight: 800; color: var(--signal); }
+details.reveal[open] summary { margin-bottom: 8px; }
+
+/* summary */
+.sumlist { display: flex; flex-direction: column; gap: 14px; }
+.sumrow { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start; font-size: 22px; font-family: var(--display); font-weight: 500; line-height: 1.3; }
+.sumrow .sn { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #F8F6EF; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+
+/* footer nav */
+footer.nav { display: flex; align-items: center; gap: 14px; padding: 12px 28px; border-top: 1px solid var(--line); background: var(--card); }
+.dots { display: flex; gap: 6px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--tape-edge); background: var(--tape); cursor: pointer; padding: 0; }
+.dot.on { background: var(--ink); border-color: var(--ink); }
+.dot.sec { margin-left: 10px; }
+.hint { font-size: 13px; color: var(--muted); }
+
+.scene-enter { animation: enter .35s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.pop { animation: pop .3s ease-out; }
+@media (max-width: 900px) {
+  .stage { grid-template-columns: 1fr; gap: 28px; padding: 24px 16px 32px; }
+  .chain { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .opts { grid-template-columns: 1fr; }
+  .range { grid-template-columns: 1fr 1fr 60px; }
+  footer.nav .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* --- додатки для «Як працює Django» --- */
+.tree { font-family: var(--mono); font-size: 15px; display: flex; flex-direction: column; gap: 2px; }
+.tree button { text-align: left; background: transparent; border: 0; padding: 3px 8px; border-radius: 6px; cursor: pointer; white-space: pre; }
+.tree button:hover { background: var(--signal-soft); }
+.tree button.sel { background: var(--hot-soft); font-weight: 700; }
+.tree .dirn { color: var(--muted); padding: 3px 8px; white-space: pre; }
+.flow { display: flex; flex-direction: column; gap: 6px; }
+.flow .node { min-height: 0; flex-direction: row; text-align: left; gap: 12px; padding: 8px 12px; }
+.flow .node .ic { font-size: 22px; width: 30px; text-align: center; }
+.flow .node .nd { font-size: 13px; }
+.onion { display: flex; flex-direction: column; gap: 4px; }
+.layer { font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 2px solid var(--line); background: #fff; display: flex; justify-content: space-between; gap: 8px; transition: background .2s, border-color .2s; }
+.layer.in { border-color: var(--signal); background: var(--signal-soft); }
+.layer.out { border-color: var(--ok); background: var(--ok-soft); }
+.layer.core { border-color: var(--hot); background: var(--hot-soft); justify-content: center; font-weight: 700; }
+.mvt { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.mvt .card { text-align: center; align-items: center; }
+.mvt .letter { font-family: var(--display); font-size: 54px; font-weight: 600; line-height: 1; color: var(--hot); }
+.code { font-family: var(--mono); font-size: 14px; background: var(--ink); color: #E9EDF5; border-radius: 12px; padding: 12px 14px; white-space: pre; overflow-x: auto; margin: 0; }
+.code .ln { display: block; padding: 0 4px; border-radius: 4px; cursor: pointer; }
+.code .ln:hover { background: rgba(255,255,255,.07); }
+.code .ln.pick { background: rgba(244,177,131,.28); }
+.code .dim { color: #9AA6BF; } .code .ok { color: #8FD3A7; } .code .warn { color: #F4B183; } .code .bad { color: #FF9C94; }
+.queries { display: flex; flex-wrap: wrap; gap: 3px; min-height: 30px; }
+.queries i { width: 12px; height: 18px; border-radius: 3px; background: var(--bad); display: inline-block; }
+.queries i.one { background: var(--ok); }
+.preview { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 14px 18px; font-family: Georgia, serif; }
+.preview h4 { margin: 0 0 8px; font-size: 22px; }
+.preview ul { margin: 0; padding-left: 20px; }
+.route { display: grid; grid-template-columns: 70px 1fr; gap: 8px 14px; align-items: start; }
+.route .ls { font-family: var(--mono); font-weight: 700; color: var(--hot-ink); }
+a { color: var(--signal); }
+@media (max-width: 900px) { .mvt { grid-template-columns: 1fr; } }
+
+/* схема флову форми (урок 35) */
+.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fn { display: flex; gap: 10px; align-items: center; text-align: left; background: #fff; border: 2px solid var(--line); border-left-width: 6px; border-radius: 12px; padding: 8px 10px; cursor: pointer; transition: opacity .2s, border-color .2s, background .2s, transform .2s; font-size: 14px; line-height: 1.25; }
+.fn .ic { font-size: 22px; line-height: 1; }
+.fn .nd { font-size: 12px; color: var(--muted); }
+.fn.c-m { border-left-color: var(--signal); }
+.fn.c-g { border-left-color: #2693ad; }
+.fn.c-s { border-left-color: var(--ok); }
+.fn.c-e { border-left-color: var(--bad); }
+.fn.off { opacity: .3; }
+.fn.done { background: var(--ok-soft); }
+.fn.on { border-color: var(--hot); background: var(--hot-soft); transform: translateX(4px); opacity: 1; }
+@media (max-width: 900px) { .fgrid { grid-template-columns: 1fr; } }
+
+/* --- додатки для «Як працює Bootstrap» (урок 35) --- */
+/* «вікно браузера» — модель екрана заданої ширини */
+.vpwrap { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.vp { background: #fff; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; transition: width .25s; font-family: 'Segoe UI', Arial, sans-serif; color: #212529; font-size: 11px; line-height: 1.3; }
+.vp .bar { background: #E9E5D8; padding: 4px 8px; font-family: var(--mono); font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; }
+.vp .nav { background: #212529; color: #fff; padding: 6px 0; }
+.vp .navin { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.vp .brandm { font-weight: 700; white-space: nowrap; }
+.vp .links { display: flex; gap: 8px; color: rgba(255,255,255,.65); white-space: nowrap; overflow: hidden; }
+.vp .burger { border: 1px solid rgba(255,255,255,.4); border-radius: 4px; padding: 0 6px; font-size: 12px; }
+.vp .cont { margin: 0 auto; }
+.vp .hdr { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; gap: 6px; }
+.vp .hdr b { font-size: 14px; }
+.vp .bbtn { background: #0d6efd; color: #fff; border-radius: 4px; padding: 2px 6px; white-space: nowrap; font-size: 10px; }
+.vp .bbtn.out { background: #fff; color: #6c757d; border: 1px solid #6c757d; }
+.vp .bbtn.red { background: #fff; color: #dc3545; border: 1px solid #dc3545; }
+.vp .rowm { display: flex; flex-wrap: wrap; }
+.vp .colm { transition: width .25s; }
+.vp .cardm { border: 1px solid #dee2e6; border-radius: 6px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08); height: 100%; display: flex; flex-direction: column; }
+.vp .cb { padding: 6px 8px; flex: 1; }
+.vp .cb b { color: #212529; display: block; }
+.vp .cb span { color: #6c757d; font-size: 10px; }
+.vp .cf { border-top: 1px solid #dee2e6; padding: 4px 8px; display: flex; justify-content: space-between; align-items: center; color: #6c757d; font-size: 9px; gap: 4px; }
+.vp .foot { background: #212529; color: rgba(255,255,255,.5); text-align: center; padding: 4px; font-size: 9px; margin-top: 8px; }
+.vp .empty { text-align: center; padding: 18px 4px; color: #6c757d; }
+.vp .empty .big { font-size: 26px; display: block; }
+.vp .plain { all: unset; display: block; font-family: 'Times New Roman', serif; font-size: 13px; padding: 8px; color: #000; }
+.vp .plain a { color: #00e; text-decoration: underline; }
+.vp .formc { border: 1px solid #dee2e6; border-radius: 6px; }
+.vp .formc .fh { background: #f8f9fa; border-bottom: 1px solid #dee2e6; padding: 5px 8px; font-weight: 700; }
+.vp .formc .fb2 { padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+.vp .inp { border: 1px solid #ced4da; border-radius: 4px; padding: 3px 6px; color: #6c757d; background: #fff; }
+.vp .inp.bad { border-color: #dc3545; }
+.vp .ifb { color: #dc3545; font-size: 9px; }
+.vp .lbl { font-weight: 600; }
+/* підсвітка коробок */
+.vp.boxes [data-r] { outline: 2px dashed var(--signal); outline-offset: -2px; position: relative; cursor: pointer; }
+.vp.boxes [data-r]::before { display: none; content: attr(data-lbl); position: absolute; top: 0; left: 0; background: var(--signal); color: #fff; font: 700 8px/1.4 var(--mono); padding: 0 3px; z-index: 2; white-space: nowrap; }
+.vp.boxes [data-r].hit { outline: 3px solid var(--hot); background-color: rgba(201,88,28,.08); }
+.vp.boxes [data-r].hit::before { display: block; background: var(--hot); font-size: 10px; padding: 1px 5px; }
+.vp [data-r].hit2 { outline: 3px solid var(--hot); outline-offset: -2px; background-color: rgba(201,88,28,.10); }
+
+/* лінійка 12 колонок */
+.ruler { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+.ruler i { height: 26px; border-radius: 5px; background: #ECE8DC; font: 700 11px/26px var(--mono); text-align: center; color: var(--muted); font-style: normal; }
+.blocks { display: flex; flex-wrap: wrap; row-gap: 6px; margin: 0 -2px; }
+.blocks div { padding: 0 2px; transition: width .3s; }
+.blocks span { display: flex; align-items: center; justify-content: center; height: 54px; border-radius: 8px; font: 700 14px var(--mono); color: #fff; background: var(--signal); }
+.blocks div:nth-child(2) span { background: var(--hot); }
+.blocks div:nth-child(3) span { background: var(--ok); }
+.blocks div:nth-child(4) span { background: #6A3E8F; }
+.sum { font-family: var(--mono); font-size: 16px; }
+
+/* вкладені коробки ієрархії */
+.nest { font-family: var(--mono); font-size: 12px; position: relative; }
+.nest .lvl { border: 2px solid; border-radius: 8px; padding: 18px 0 8px; position: relative; transition: padding .3s, margin .3s; }
+.nest .lvl > .tag { position: absolute; top: 2px; left: 6px; font-weight: 700; font-size: 11px; }
+.nest .L0 { border-color: #8A93A8; background: #F4F2EA; }
+.nest .L1 { border-color: var(--signal); background: var(--signal-soft); }
+.nest .L2 { border-color: var(--hot); background: var(--hot-soft); }
+.nest .L3 { border-color: var(--ok); background: var(--ok-soft); }
+.nest .L3 > .tag { color: var(--ok); } .nest .L2 > .tag { color: var(--hot-ink); } .nest .L1 > .tag { color: var(--signal); } .nest .L0 > .tag { color: var(--muted); }
+.nest .content { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-family: var(--body); font-size: 13px; }
+.nest .edge { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--bad); z-index: 3; }
+.cols2 { display: flex; }
+.measure { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+/* шкала ширини */
+.bpscale { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.bpscale div { border-radius: 8px; padding: 6px; text-align: center; background: #ECE8DC; font-size: 12px; line-height: 1.2; transition: background .2s; }
+.bpscale div b { display: block; font-family: var(--mono); font-size: 14px; }
+.bpscale div.on { background: var(--hot); color: #fff; }
+.bpscale div.past { background: var(--hot-soft); }
+.tok { display: inline-block; font-family: var(--mono); font-size: 17px; padding: 4px 10px; border-radius: 8px; margin: 2px; border: 2px solid var(--line); background: #fff; transition: all .2s; }
+.tok.on { border-color: var(--ok); background: var(--ok-soft); font-weight: 700; }
+.tok.shadow { color: var(--muted); text-decoration: line-through; }
+.tok.off { color: #B0AA98; }
+
+/* граматика класу */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--mono); font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 2px solid var(--line); background: #fff; cursor: pointer; }
+.chip:hover { border-color: var(--signal); }
+.chip.sel { border-color: var(--hot); background: var(--hot-soft); }
+.formula { display: flex; flex-wrap: wrap; gap: 4px; font-family: var(--mono); font-size: 26px; align-items: flex-end; }
+.formula span { padding: 4px 10px 22px; border-radius: 8px; position: relative; }
+.formula span::after { content: attr(data-l); position: absolute; left: 8px; bottom: 2px; font-family: var(--body); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+.f-what { background: var(--signal-soft); } .f-what::after { color: var(--signal); }
+.f-bp { background: var(--hot-soft); } .f-bp::after { color: var(--hot-ink); }
+.f-val { background: var(--ok-soft); } .f-val::after { color: var(--ok); }
+.f-sep { padding: 4px 0 22px !important; color: var(--muted); }
+
+/* хто за що відповідає */
+.who { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 10px; border-radius: 999px; }
+.who.dj { background: #DDEFE3; color: #0C4B33; }
+.who.br { background: var(--signal-soft); color: var(--signal); }
+.who.bs { background: #EDE3F5; color: #6A3E8F; }
+.fn.c-b { border-left-color: #6A3E8F; }
+.sketch { font-family: var(--mono); font-size: 13px; background: #fff; border: 2px dashed var(--line); border-radius: 12px; padding: 10px 14px; white-space: pre; overflow-x: auto; margin: 0; line-height: 1.35; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand">Як працює Bootstrap</span>
+    <span class="sect" id="sect"></span>
+    <span class="counter" id="counter"></span>
+  </header>
+  <main id="main"></main>
+  <footer class="nav">
+    <button class="btn ghost" id="prev" type="button">← Назад</button>
+    <div class="dots" id="dots"></div>
+    <span class="hint">клавіші ← →</span>
+    <button class="btn" id="next" type="button">Далі →</button>
+  </footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#x27;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const BOOK = 'https://nikoriakviktor.github.io/notes_chat_app/';
+const book = (path, text) => `<a href="${BOOK}${path}" target="_blank" rel="noopener">${text}</a>`;
+const CH = '05_frontend_and_templates/bootstrap_5_full/';
+
+/* ---------- модель Bootstrap 5.3: ті самі пороги й ширини, що в bootstrap.css ---------- */
+const BPS = [['xs', 0], ['sm', 576], ['md', 768], ['lg', 992], ['xl', 1200], ['xxl', 1400]];
+const CMAX = { xs: 0, sm: 540, md: 720, lg: 960, xl: 1140, xxl: 1320 };
+const DEV = { xs: '📱 телефон', sm: '📱 телефон боком', md: '📟 планшет', lg: '💻 ноутбук', xl: '🖥️ монітор', xxl: '🖥️ великий монітор' };
+const bpOf = w => BPS.filter(b => w >= b[1]).pop()[0];
+const contW = w => CMAX[bpOf(w)] || w;
+/* який клас із рядка класів діє на ширині w (prefix: 'col' або 'row-cols') */
+function activeTok(cls, w, prefix) {
+  let r = null;
+  for (const [b, min] of BPS) {
+    if (w < min) break;
+    const re = new RegExp('^' + prefix + (b === 'xs' ? '' : '-' + b) + '(?:-(\\d+|auto))?$');
+    for (const t of cls.trim().split(/\s+/)) { const m = t.match(re); if (m) r = { tok: t, val: m[1] || 'eq', bp: b }; }
+  }
+  return r;
+}
+
+const NOTES = [
+  ['Купити молоко', '2 л, 2.5%', '5 хв'],
+  ['Урок 35: форми', 'Повторити ModelForm і PRG', '2 год'],
+  ['Ідеї для проєкту', 'Сітка карток, пошук, теги', '1 день'],
+  ['Подзвонити мамі', '', '3 дні'],
+  ['Розділ про Bootstrap', 'Сітка: container → row → col', '5 днів'],
+];
+
+/* міні-сайт «Bootstrap Notes» шириною w пікселів — розкладка рахується за правилами Bootstrap */
+const dispW = w => Math.round(200 + (Math.min(w, 1440) - 320) * (440 / 1120));
+function site(w, o = {}) {
+  const disp = o.disp || dispW(w), sc = disp / w, px = v => (v * sc).toFixed(1) + 'px';
+  const cpct = (contW(w) / w * 100).toFixed(2) + '%';
+  const R = (r, l) => ` data-r="${r}" data-lbl="${esc(l)}"`;
+  const n = o.notes ?? 3, list = NOTES.slice(0, n);
+  let inner;
+  if (o.mode === 'raw') {
+    inner = `<div class="plain"><div style="font-size:22px;font-weight:bold;margin:4px 0 8px">Мої нотатки</div><a>Нова нотатка</a><ul style="padding-left:20px;margin:8px 0">${list.map(x => `<li><a>${esc(x[0])}</a> — ${esc(x[1] || 'Зміст відсутній.')}</li>`).join('')}</ul></div>`;
+  } else {
+    const nav = `<div class="nav"${R('nav', 'navbar navbar-expand-lg')}><div class="cont navin" style="width:${cpct};padding:0 ${px(12)}"><span class="brandm">📓 Bootstrap Notes</span>${w >= 992 ? '<span class="links"><span>Всі нотатки</span><span>Нова нотатка</span><span>Адмін</span></span>' : '<span class="burger">☰</span>'}</div></div>`;
+    let body;
+    if (o.page === 'form') {
+      const fc = 'col-12 col-md-8 col-lg-6', a = activeTok(fc, w, 'col'), span = +a.val;
+      body = `<div class="rowm" style="margin:${px(20)} ${px(-12)} 0;justify-content:center"${R('frow', 'row justify-content-center')}><div style="width:${(span / 12 * 100).toFixed(3)}%;padding:0 ${px(12)}"${R('fcol', fc)}><div class="formc"${R('fcard', 'card shadow-sm')}><div class="fh">➕ Нова нотатка</div><div class="fb2"><span class="lbl">Заголовок <span style="color:#dc3545">*</span></span><span class="inp"${R('inp', 'form-control')}>${o.formErr ? '&nbsp;' : 'Введіть назву нотатки...'}</span>${o.formErr ? `<span class="ifb"${R('ifb', 'invalid-feedback d-block')}>⚠ Це поле обовʼязкове.</span>` : ''}<span class="lbl">Зміст</span><span class="inp" style="height:${px(80)}">Текст нотатки...</span><div style="display:flex;justify-content:space-between;margin-top:4px"><span class="bbtn out">✕ Скасувати</span><span class="bbtn">✓ Створити</span></div></div></div></div></div>`;
+    } else {
+      const hdr = `<div class="hdr"${R('hdr', 'd-flex justify-content-between')}><div><b>📓 Мої нотатки</b><br><span style="color:#6c757d">${n} нотаток</span></div><span class="bbtn">+ Нова нотатка</span></div>`;
+      if (!n) body = hdr + `<div class="empty"${R('empty', 'text-center py-5')}><span class="big">🗒️</span><b>Ще немає нотаток</b><br>Створіть першу нотатку<br><span class="bbtn" style="display:inline-block;margin-top:6px">+ Створити нотатку</span></div>`;
+      else {
+        const rc = o.rowCols || 'row-cols-1 row-cols-md-2 row-cols-lg-3', a = activeTok(rc, w, 'row-cols'), per = a ? +a.val : 1;
+        body = hdr + `<div class="rowm" style="margin:0 ${px(-12)}"${R('row', 'row ' + rc + ' g-4')}>${list.map((x, i) => {
+          const f = i === 0, r = (k, l) => f ? R(k, l) : '';
+          return `<div class="colm" style="width:${(100 / per).toFixed(3)}%;padding:0 ${px(12)};margin-top:${i >= per ? px(24) : '0'}"${R('col', 'col')}><div class="cardm"${r('card', 'card h-100')}><div class="cb"${r('body', 'card-body')}><b${r('title', 'card-title')}>${esc(x[0])}</b><span${r('text', 'card-text')}>${x[1] ? esc(x[1]) : '<i>Зміст відсутній.</i>'}</span></div><div class="cf"${r('footer', 'card-footer d-flex')}><span>🕒 ${esc(x[2])} тому</span><span${r('btns', 'btn-group')}><span class="bbtn out">✎</span> <span class="bbtn red">🗑</span></span></div></div></div>`;
+        }).join('')}</div>`;
+      }
+    }
+    inner = nav + `<div class="cont" style="width:${cpct};padding:${px(2)} ${px(12)} ${px(6)}"${R('container', 'container')}>${body}</div><div class="foot">Bootstrap Notes © 2026</div>`;
+  }
+  return `<div class="vp${o.boxes ? ' boxes' : ''}" style="width:${disp}px"><div class="bar"><span>127.0.0.1:8000${o.page === 'form' ? '/notes/new/' : '/notes/'}</span><span>${w}px · ${bpOf(w)}</span></div>${inner}</div>`;
+}
+const codeLines = (lines, id) => `<pre class="code"${id ? ` id="${id}"` : ''}>${lines.map((l, i) => `<span class="ln" data-i="${i}">${l[1] ? `<span class="${l[1]}">${esc(l[0])}</span>` : esc(l[0])}</span>`).join('')}</pre>`;
+
+/* ---------- сцени ---------- */
+const S = [];
+const add = (id, section, render) => S.push({ id, section, render });
+
+/* 1. Титул: та сама сторінка без Bootstrap і з ним */
+add('start', 'Навіщо Bootstrap', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Урок 35 · django_bootstrap_project</p>
+    <h1>Як працює Bootstrap</h1>
+    <p class="lead">Ті самі нотатки, той самий view, та сама база. Різниця — лише в <span class="key">class="…"</span> у шаблонах.</p>
+    <p>Bootstrap — це <b>готовий CSS-файл</b> (і трохи JS), який браузер завантажує з CDN. У ньому тисячі правил на кшталт <code>.btn</code>, <code>.card</code>, <code>.col-md-6</code>. Ти не пишеш CSS — ти <b>вибираєш класи</b>.</p>
+    <p class="tip">Головне речення уроку: <span class="key">Django повертає HTML-текст із класами, а розкладає сторінку браузер</span>. Python ніколи не рахує колонки.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Перемикай: одна сторінка — два вигляди</span>
+    <div class="tabs"><button class="btn ghost sc" data-m="raw" type="button">Голий HTML (урок 34)</button><button class="btn ghost sc" data-m="bs" type="button">+ Bootstrap (урок 35)</button></div>
+    <div class="vpwrap" id="v"></div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const C = {
+    raw: 'Браузер показує HTML <b>своїми стилями за замовчуванням</b>: шрифт Times, сині підкреслені посилання, список на всю ширину. Дані є — дизайну немає.',
+    bs: 'Той самий список <code>notes</code> з view. Додано один рядок <code>&lt;link … bootstrap.min.css&gt;</code> у <code>base.html</code> і класи: <code>navbar</code>, <code>container</code>, <code>row</code>, <code>col</code>, <code>card</code>, <code>btn</code>. Більше нічого.',
+  };
+  const show = m => { $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.m === m)); $('#v', el).innerHTML = site(1100, { mode: m, disp: 560 }); $('#cap', el).innerHTML = C[m]; };
+  $$('.sc', el).forEach(b => b.onclick = () => show(b.dataset.m));
+  show('raw');
+});
+
+/* 2. Дизайнер бачить коробки */
+add('boxes', 'Думай коробками', (el) => {
+  const INFO = {
+    nav: ['Навігація', 'navbar navbar-expand-lg', 'Смуга на всю ширину. Усередині — свій <code>.container</code>, тому логотип стоїть на одній лінії з контентом.'],
+    container: ['Сторінка з полями', 'container', 'Обмежує ширину контенту (на ноутбуці — 960px) і ставить його по центру. Без нього текст розтягнувся б від краю до краю монітора.'],
+    hdr: ['Заголовок сторінки', 'd-flex justify-content-between', 'Дві коробки в один рядок: заголовок ліворуч, кнопка праворуч. Це не сітка, а flex-утиліта — для «розсунути по краях».'],
+    row: ['Полиця для колонок', 'row row-cols-… g-4', 'Рядок сітки. Каже: «мої діти — колонки, став їх поруч і переноси, коли не влазять». <code>g-4</code> — проміжок між ними.'],
+    col: ['Колонка', 'col', 'Комірка сітки. Її ширину задає сітка (тут — <code>row-cols-*</code> на рядку). У колонку кладемо вміст — тут картку.'],
+    card: ['Картка', 'card h-100', 'Готовий компонент: рамка, заокруглення, тінь. <code>h-100</code> — картка на всю висоту колонки, тому в рядку всі однакові.'],
+    body: ['Тіло картки', 'card-body', 'Внутрішні відступи картки. Сюди — заголовок і текст.'],
+    title: ['Заголовок картки', 'card-title', '<code>{{ note.title }}</code> — дані з бази, класи — з Bootstrap.'],
+    text: ['Текст картки', 'card-text text-muted small', '<code>{{ note.content|truncatechars:100 }}</code> — сірим і дрібніше.'],
+    footer: ['Низ картки', 'card-footer d-flex', 'Дата ліворуч, кнопки праворуч — знову flex «розсунути по краях».'],
+    btns: ['Кнопки', 'btn-group btn-group-sm', 'Дві кнопки склеєні в групу: редагувати / видалити.'],
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Як думає дизайнер</p>
+    <h2>Будь-яка сторінка — це коробки в коробках</h2>
+    <p class="lead">Перш ніж писати класи, дизайнер малює <b>прямокутники</b>: де смуга меню, де поля сторінки, скільки карток у ряд.</p>
+    <p>Bootstrap дає цим коробкам <b>імена</b>. Твоя робота — побачити коробку і назвати її правильним класом.</p>
+    <pre class="sketch">┌───────── navbar ─────────┐
+│ ┌────── container ─────┐ │
+│ │ заголовок    [кнопка]│ │
+│ │ ┌──── row ─────────┐ │ │
+│ │ │ [col] [col] [col]│ │ │
+│ │ └──────────────────┘ │ │
+│ └──────────────────────┘ │
+└──────────────────────────┘</pre>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Натисни на будь-яку коробку</span>
+    <div class="vpwrap" id="v">${site(1100, { boxes: true, disp: 560 })}</div>
+    <div class="caption" id="cap">Пунктир — межі коробок (так їх видно у DevTools браузера). Почни з найбільшої — <b>container</b>.</div>
+  </div>`;
+  $$('[data-r]', el).forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    const k = b.dataset.r, i = INFO[k]; if (!i) return;
+    $$('[data-r]', el).forEach(x => x.classList.toggle('hit', x.dataset.r === k));
+    $('#cap', el).innerHTML = `<b>${i[0]}</b> · <code>class="${esc(i[1])}"</code><br>${i[2]}`;
+  });
+});
+
+/* 3. Лінійка 12 колонок */
+add('ruler', 'Сітка', (el) => {
+  const P = [['12', [12]], ['6 + 6', [6, 6]], ['4 + 4 + 4', [4, 4, 4]], ['8 + 4', [8, 4]], ['3 + 9', [3, 9]], ['3 × 4', [3, 3, 3, 3]], ['7 + 7 ⚠', [7, 7]]];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Сітка · крок 1</p>
+    <h2>12 колонок — це лінійка, а не 12 коробок</h2>
+    <p class="lead">Рядок ділять на <b>12 рівних частин</b>. Колонка каже, <b>скільки частин</b> вона займає: <code>col-4</code> = 4 з 12 = третина.</p>
+    <p>Чому 12? Бо 12 ділиться на 1, 2, 3, 4 і 6 — половини, третини й чверті виходять цілими числами.</p>
+    <p class="tip blue">Сума в рядку більша за 12 → зайва колонка <b>переїжджає на новий рядок</b> (flex-wrap). Це не помилка, а основа адаптивності.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Обери розкладку</span>
+    <div class="tabs">${P.map((p, i) => `<button class="btn ghost sc" data-i="${i}" type="button">${p[0]}</button>`).join('')}</div>
+    <div class="ruler">${Array.from({ length: 12 }, (_, i) => `<i>${i + 1}</i>`).join('')}</div>
+    <div class="blocks" id="bl"></div>
+    <pre class="log" id="code" style="min-height:0"></pre>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = i => {
+    const p = P[i][1], sum = p.reduce((a, b) => a + b, 0);
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', +b.dataset.i === i));
+    $('#bl', el).innerHTML = p.map(s => `<div style="width:${s / 12 * 100}%"><span>col-${s}</span></div>`).join('');
+    $('#code', el).textContent = `<div class="row">\n${p.map(s => `    <div class="col-${s}">…</div>`).join('\n')}\n</div>`;
+    $('#cap', el).innerHTML = sum <= 12
+      ? `Сума: <b>${p.join(' + ')} = ${sum}</b>${sum === 12 ? ' — рядок заповнено рівно.' : ' — справа лишилось місце.'} Ширина <code>col-${p[0]}</code> = ${p[0]}/12 = <b>${(p[0] / 12 * 100).toFixed(1)}%</b> рядка.`
+      : `Сума: <b>${p.join(' + ')} = ${sum} &gt; 12</b> — друга колонка не влазить і <b>переноситься</b> вниз. Так телефонна версія сайту робить «все в стовпчик».`;
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => show(+b.dataset.i));
+  show(2);
+});
+
+/* 4. Ієрархія і відступи */
+add('nest', 'Сітка', (el) => {
+  const M = {
+    ok: ['✅ Правильно', 'container → row → col → вміст', 'Поле контейнера (12px) «з’їдає» від’ємний margin рядка (−12px), а колонка повертає свої 12px. Підсумок: <b>текст колонок стоїть рівно на лінії заголовка</b> — червона пунктирна лінія.'],
+    norow: ['❌ Вміст прямо в row', 'container → row → вміст', 'Рядок має margin −12px, а колонки, яка повернула б відступ, немає. Текст <b>вилазить за лінію</b> на 12px ліворуч.'],
+    double: ['❌ container у container', 'container → container → row → col', 'Два контейнери — два поля по 12px. Вміст <b>зсувається всередину</b> і не збігається з navbar та іншими сторінками.'],
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Сітка · крок 2</p>
+    <h2>container → row → col → вміст</h2>
+    <p class="lead">Чотири поверхи, завжди в цьому порядку. Кожен має одну роботу:</p>
+    <table class="tbl"><tbody>
+      <tr><td><code>.container</code></td><td>обмежує ширину і дає поле 12px з боків</td></tr>
+      <tr><td><code>.row</code></td><td>ставить дітей у рядок; margin <b>−12px</b> з боків</td></tr>
+      <tr><td><code>.col-*</code></td><td>ширина з 12 частин; padding <b>12px</b> = половина проміжку (gutter)</td></tr>
+      <tr><td>вміст</td><td>картка, текст, форма — <b>тільки всередині col</b></td></tr>
+    </tbody></table>
+    <p class="note">−12 і +12 — не магія: так крайні колонки стають рівно на краї контейнера, а між сусідніми лишається 24px.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Перемикай варіанти — дивись на червону лінію</span>
+    <div class="tabs">${Object.entries(M).map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v[0]}</button>`).join('')}</div>
+    <div id="box"></div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const PAD = 24; /* 12px у масштабі ×2 */
+  const lvl = (cls, tag, style, inner) => `<div class="lvl ${cls}" style="${style}"><span class="tag">${tag}</span>${inner}</div>`;
+  const content = t => `<div class="content">${t}</div>`;
+  const show = k => {
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k));
+    let html;
+    const cols = `<div class="cols2">${['Картка 1', 'Картка 2'].map(t => lvl('L3', '.col-6', `width:50%;padding-left:${PAD}px;padding-right:${PAD}px;border-radius:6px`, content(t))).join('')}</div>`;
+    if (k === 'ok') html = lvl('L1', '.container', `padding-left:${PAD}px;padding-right:${PAD}px`, content('Мої нотатки — заголовок') + `<div style="height:8px"></div>` + lvl('L2', '.row', `margin:0 -${PAD}px;padding-left:0;padding-right:0`, cols));
+    else if (k === 'norow') html = lvl('L1', '.container', `padding-left:${PAD}px;padding-right:${PAD}px`, content('Мої нотатки — заголовок') + `<div style="height:8px"></div>` + lvl('L2', '.row', `margin:0 -${PAD}px`, content('Текст прямо в row — вилазить за лінію')));
+    else html = lvl('L1', '.container', `padding-left:${PAD}px;padding-right:${PAD}px`, content('Мої нотатки — заголовок') + `<div style="height:8px"></div>` + lvl('L0', '.container (зайвий)', `padding-left:${PAD}px;padding-right:${PAD}px`, lvl('L2', '.row', `margin:0 -${PAD}px`, cols)));
+    $('#box', el).innerHTML = `<div class="nest">${html}<div class="edge" style="left:${PAD + 2}px"></div></div><p class="measure">${esc(M[k][1])}</p>`;
+    $('#cap', el).innerHTML = M[k][2];
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => show(b.dataset.k));
+  show('ok');
+});
+
+/* 5. Breakpoints: ширина екрана вирішує */
+add('bp', 'Ширина екрана', (el) => {
+  const CL = 'row-cols-1 row-cols-md-2 row-cols-lg-3';
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Адаптивність</p>
+    <h2>Один HTML — різна розкладка на різних екранах</h2>
+    <p class="lead">Літери в класі — це <b>поріг ширини</b>: <code>md</code> означає «<b>від 768px і ширше</b>».</p>
+    <p>Bootstrap — <b>mobile first</b>: клас без літер діє завжди (телефон), а кожен наступний <b>перекриває</b> його, щойно екран стає достатньо широким. Читай класи зліва направо, як сходинки.</p>
+    <p class="tip">Пастка: <code>col-md-6</code> — це <b>не</b> «лише на планшеті». Це «від планшета і більше», поки щось ширше (<code>lg</code>) не перекриє.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Тягни ширину вікна</span>
+    <div class="range"><span>Ширина екрана</span><input type="range" id="w" min="320" max="1440" step="10" value="1100"><b id="wv"></b></div>
+    <div class="bpscale" id="sc">${BPS.map(([b, m]) => `<div data-b="${b}"><b>${b === 'xs' ? '—' : b}</b>від ${m}px</div>`).join('')}</div>
+    <div>${CL.split(' ').map(t => `<span class="tok" data-t="${t}">${t}</span>`).join('')}</div>
+    <div class="vpwrap" id="v"></div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = () => {
+    const w = +$('#w', el).value, b = bpOf(w), a = activeTok(CL, w, 'row-cols'), bi = BPS.findIndex(x => x[0] === b);
+    $('#wv', el).textContent = w + 'px';
+    $$('#sc div', el).forEach((d, i) => { d.classList.toggle('on', i === bi); d.classList.toggle('past', i < bi); });
+    $$('.tok', el).forEach(t => {
+      const tb = (t.dataset.t.match(/-(sm|md|lg|xl|xxl)-/) || [, 'xs'])[1], ti = BPS.findIndex(x => x[0] === tb);
+      t.className = 'tok ' + (t.dataset.t === a.tok ? 'on' : ti <= bi ? 'shadow' : 'off');
+    });
+    $('#v', el).innerHTML = site(w, { notes: 5 });
+    $('#cap', el).innerHTML = `${DEV[b]} · <b>${w}px</b> → діє <code>${a.tok}</code> → <b>${a.val} ${a.val === '1' ? 'картка' : 'картки'} в ряд</b>. Контейнер: ${CMAX[b] ? `<b>${CMAX[b]}px</b> по центру` : '<b>на всю ширину</b>'}. Меню: ${w >= 992 ? 'посилання в рядок' : '<b>☰ гамбургер</b> (<code>navbar-expand-lg</code>: розгорнуте лише від 992px)'}.`;
+  };
+  $('#w', el).oninput = show;
+  show();
+});
+
+/* 6. Граматика класу */
+add('grammar', 'Граматика класів', (el) => {
+  const C = [
+    ['col-12', 'col', '', '12', 'ширина колонки 12/12 = 100% — на будь-якому екрані', '.col-12 { flex: 0 0 auto; width: 100%; }'],
+    ['col-md-8', 'col', 'md', '8', 'від 768px колонка займає 8/12 = 66.7%', '@media (min-width: 768px) {\n  .col-md-8 { flex: 0 0 auto; width: 66.666667%; }\n}'],
+    ['row-cols-lg-3', 'row-cols', 'lg', '3', 'від 992px рядок ділить місце на 3 колонки (ставиться на .row, не на col)', '@media (min-width: 992px) {\n  .row-cols-lg-3 > * { flex: 0 0 auto; width: 33.333333%; }\n}'],
+    ['g-4', 'g', '', '4', 'gutter — проміжок між колонками, крок 4 = 1.5rem = 24px', '.g-4 { --bs-gutter-x: 1.5rem; --bs-gutter-y: 1.5rem; }'],
+    ['mb-3', 'mb', '', '3', 'margin-bottom, крок 3 = 1rem = 16px (кроки: 0, 1=4px, 2=8px, 3=16px, 4=24px, 5=48px)', '.mb-3 { margin-bottom: 1rem !important; }'],
+    ['my-4', 'my', '', '4', 'margin по осі y (зверху й знизу), 24px', '.my-4 { margin-top: 1.5rem !important;\n        margin-bottom: 1.5rem !important; }'],
+    ['d-none', 'd', '', 'none', 'display: none — сховати', '.d-none { display: none !important; }'],
+    ['d-md-block', 'd', 'md', 'block', 'від 768px — показати. Разом з d-none: «сховано на телефоні, видно від планшета»', '@media (min-width: 768px) {\n  .d-md-block { display: block !important; }\n}'],
+    ['justify-content-between', 'justify-content', '', 'between', 'flex: розсунути дітей по краях (заголовок ↔ кнопка)', '.justify-content-between {\n  justify-content: space-between !important; }'],
+    ['btn-primary', 'btn', '', 'primary', 'компонент «кнопка» в кольорі теми primary (синій). Завжди разом з базовим btn', '.btn-primary { --bs-btn-bg: #0d6efd; … }'],
+    ['text-muted', 'text', '', 'muted', 'приглушений сірий текст', '.text-muted { color: var(--bs-secondary-color) !important; }'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Читати класи, а не зубрити</p>
+    <h2>Майже кожен клас — це речення з трьох слів</h2>
+    <div class="formula"><span class="f-what" data-l="що">col</span><span class="f-sep">-</span><span class="f-bp" data-l="від якого екрана">md</span><span class="f-sep">-</span><span class="f-val" data-l="скільки / яке">6</span></div>
+    <p class="lead">«Колонка, <b>від планшета</b>, шириною <b>6 з 12</b>». Середнього слова може не бути — тоді правило діє на всіх екранах.</p>
+    <p class="note">Справжній CSS праворуч — скорочений фрагмент із <code>bootstrap.css</code> 5.3. Утиліти (<code>mb-3</code>, <code>d-none</code>) мають <code>!important</code>: вони навмисно перемагають інші стилі.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Класи з нашого проєкту — натисни</span>
+    <div class="chips">${C.map((c, i) => `<button class="chip" data-i="${i}" type="button">${c[0]}</button>`).join('')}</div>
+    <div class="formula" id="f"></div>
+    <div class="caption" id="cap"></div>
+    <pre class="log" id="css" style="min-height:0"></pre>
+  </div>`;
+  const show = i => {
+    const c = C[i];
+    $$('.chip', el).forEach(b => b.classList.toggle('sel', +b.dataset.i === i));
+    $('#f', el).innerHTML = `<span class="f-what" data-l="що">${c[1]}</span><span class="f-sep">-</span>${c[2] ? `<span class="f-bp" data-l="від ${BPS.find(b => b[0] === c[2])[1]}px">${c[2]}</span><span class="f-sep">-</span>` : ''}<span class="f-val" data-l="значення">${c[3]}</span>`;
+    $('#cap', el).innerHTML = `<code>${c[0]}</code> — ${c[4]}.`;
+    $('#css', el).textContent = c[5];
+  };
+  $$('.chip', el).forEach(b => b.onclick = () => show(+b.dataset.i));
+  show(1);
+});
+
+/* 7. ФЛОВ — серце уроку: від view до пікселів */
+add('flow', 'Від view до пікселів', (el, ctx) => {
+  const N = {
+    req: ['🌐', 'Браузер → GET', 'просить сторінку', 'br', 'Користувач відкриває список. Браузер надсилає запит — він ще нічого не знає ні про Bootstrap, ні про картки.', ['GET /notes/ HTTP/1.1', 'Host: 127.0.0.1:8000'], 'Ширина екрана <b>не надсилається</b> на сервер. Django не знає, телефон це чи монітор.'],
+    url: ['🗺️', 'urls.py', 'шукає view', 'dj', 'Django знаходить маршрут і викликає функцію.', ["path('notes/', views.note_list, name='note_list')"], 'Звичайна маршрутизація з уроку 34.'],
+    view: ['🧭', 'view · note_list()', 'бере дані з бази', 'dj', 'View робить запит до бази і кладе результат у <b>context</b>. Тут немає жодного слова про колонки чи кольори.', ['notes = Note.objects.all()', "context = {'notes': notes}", "return render(request, 'hello_app/note_list.html', context)"], 'View відповідає за <b>дані</b>, не за вигляд. Той самий view працював і з голим HTML.'],
+    ctx: ['📦', 'context', 'дані для шаблону', 'dj', 'Словник, який отримує шаблон.', ["{'notes': <QuerySet [<Note: Купити молоко>,", "                    <Note: Урок 35: форми>,", "                    <Note: Ідеї для проєкту>]>}"], 'Скільки нотаток — стільки буде карток.'],
+    ctx0: ['📦', 'context', 'порожній список', 'dj', 'У базі ще немає нотаток — QuerySet порожній.', ["{'notes': <QuerySet []>}"], 'Порожній QuerySet у шаблоні — це <b>False</b> для <code>{% if notes %}</code>.'],
+    base: ['🧱', "{% extends 'base.html' %}", 'каркас сторінки', 'dj', 'Шаблонізатор бере <b>base.html</b>: там <code>&lt;head&gt;</code> з посиланням на Bootstrap, navbar, повідомлення, footer. Сторінка заповнює лише <code>{% block content %}</code>.', ['<link rel="stylesheet" href="…/bootstrap@5.3.3/dist/css/bootstrap.min.css">', '<nav class="navbar navbar-expand-lg navbar-dark bg-dark">', '<main class="container my-4 flex-grow-1">', '    {% block content %}{% endblock %}'], 'Bootstrap підключено <b>один раз</b> — у base.html — і він діє на всіх сторінках.'],
+    loop: ['🔁', '{% for note in notes %}', 'одна колонка на нотатку', 'dj', 'Цикл <b>друкує</b> шматок HTML стільки разів, скільки нотаток. Класи — просто текст, який Django копіює.', ['<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">', '  {% for note in notes %}', '  <div class="col"><div class="card h-100 shadow-sm">', '      <h5 class="card-title">{{ note.title }}</h5> …', '  {% endfor %}'], 'Django підставляє <b>дані</b> (<code>{{ note.title }}</code>), а класи лишає як є.'],
+    empty: ['🗒️', '{% else %} — Empty State', 'немає даних', 'dj', 'Гілка <code>{% else %}</code> друкує заглушку з кнопкою «Створити нотатку».', ['<div class="text-center py-5">', '    <h4 class="text-muted">Ще немає нотаток</h4>', '    <a class="btn btn-primary mt-2" href="/notes/new/">…'], 'Порожній стан — теж дизайн: користувач бачить, що робити далі.'],
+    html: ['📄', 'HTML-відповідь 200', 'просто текст', 'dj', 'Django віддає браузеру <b>рядок HTML</b>. На цьому робота Python закінчена.', ['HTTP/1.1 200 OK', 'Content-Type: text/html; charset=utf-8', '', '<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">', '  <div class="col"><div class="card h-100 shadow-sm">…', '  <div class="col"><div class="card h-100 shadow-sm">…', '  <div class="col"><div class="card h-100 shadow-sm">…'], 'Відкрий <b>Ctrl+U</b> (вихідний код сторінки) — побачиш саме це. Ніяких «колонок» тут ще немає, лише класи.'],
+    css: ['🎨', 'bootstrap.min.css', 'браузер вантажить CSS', 'bs', 'Браузер бачить <code>&lt;link&gt;</code> і завантажує Bootstrap із CDN (jsdelivr). Тепер у нього є правила для кожного класу.', ['.row  { display: flex; flex-wrap: wrap; … }', '.card { border: 1px solid …; border-radius: .375rem; }', '@media (min-width: 768px) { .row-cols-md-2 > * { width: 50%; } }', '@media (min-width: 992px) { .row-cols-lg-3 > * { width: 33.33%; } }'], 'Цей файл не з твого сервера — Django його навіть не бачить.'],
+    mq: ['📏', '@media: яка ширина?', 'браузер міряє екран', 'br', '', [], ''],
+    paint: ['🖼️', 'Розкладка й малювання', 'пікселі на екрані', 'br', '', [], ''],
+    js: ['⚙️', 'bootstrap.bundle.js', 'поведінка', 'bs', 'Окремий JS-файл оживляє компоненти: гамбургер розкриває меню, хрестик закриває alert. Він читає атрибути <code>data-bs-*</code>.', ['<button class="navbar-toggler" data-bs-toggle="collapse"', '        data-bs-target="#navbarNav">', '<button class="btn-close" data-bs-dismiss="alert">'], 'Без JS-файлу сітка і картки працюють (це CSS), а гамбургер — ні.'],
+  };
+  const SC = {
+    desk: ['① 3 нотатки · ноутбук 1280px', ['req', 'url', 'view', 'ctx', 'base', 'loop', 'html', 'css', 'mq', 'paint', 'js'], { w: 1280, notes: 3 }],
+    phone: ['② ті самі 3 · телефон 390px', ['req', 'url', 'view', 'ctx', 'base', 'loop', 'html', 'css', 'mq', 'paint', 'js'], { w: 390, notes: 3 }],
+    zero: ['③ 0 нотаток', ['req', 'url', 'view', 'ctx0', 'base', 'empty', 'html', 'css', 'mq', 'paint'], { w: 1280, notes: 0 }],
+  };
+  const ORDER = ['req', 'url', 'view', 'ctx', 'ctx0', 'base', 'loop', 'empty', 'html', 'css', 'mq', 'paint', 'js'];
+  const COL = { dj: 'c-s', br: 'c-m', bs: 'c-b' };
+  const WHO = { dj: '<span class="who dj">Django · сервер</span>', br: '<span class="who br">браузер</span>', bs: '<span class="who bs">Bootstrap · у браузері</span>' };
+  let sc = 'desk', i = 0;
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Серце уроку</p>
+    <h2>Від view до пікселів: хто що робить</h2>
+    <p class="lead">Зелене — <b>Django на сервері</b>, синє — <b>браузер</b>, фіолетове — <b>Bootstrap</b> (теж у браузері). Обери сценарій і йди кроками: дивись, де з’являються дані, а де — колонки.</p>
+    <div class="tabs">${Object.entries(SC).map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v[0]}</button>`).join('')}</div>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px;align-items:start">
+    <div class="widget">
+      <span class="wlabel">Схема (натисни вузол)</span>
+      <div class="fgrid" id="g" style="grid-template-columns:1fr"></div>
+    </div>
+    <div class="widget">
+      <span class="wlabel" id="wl"></span>
+      <div class="steps" id="st"></div>
+      <h3 id="nt"></h3>
+      <p id="nl"></p>
+      <pre class="log" id="nc"></pre>
+      <div class="vpwrap" id="pv"></div>
+      <p class="tip blue" id="nn"></p>
+      <div class="controls"><button class="btn ghost" id="b" type="button">← Крок</button><button class="btn" id="f" type="button">Крок →</button><button class="btn ghost" id="auto" type="button">Програти</button></div>
+    </div>
+  </div>`;
+  $('#g', el).innerHTML = ORDER.map(k => `<button type="button" class="fn ${COL[N[k][3]]}" data-k="${k}"><span class="ic">${N[k][0]}</span><span><b>${esc(N[k][1])}</b><br><span class="nd">${esc(N[k][2])}</span></span></button>`).join('');
+  const dyn = (k, o) => {
+    const w = o.w, b = bpOf(w), a = activeTok('row-cols-1 row-cols-md-2 row-cols-lg-3', w, 'row-cols');
+    if (k === 'mq') return [
+      `Браузер знає свою ширину — <b>${w}px</b> (${DEV[b]}). Він перевіряє кожне <code>@media (min-width: …)</code> і вмикає ті правила, де умова виконується.`,
+      [`ширина вікна: ${w}px`, `@media (min-width: 768px)  → ${w >= 768 ? 'так ✓  row-cols-md-2 діє' : 'ні  ✗'}`, `@media (min-width: 992px)  → ${w >= 992 ? 'так ✓  row-cols-lg-3 діє' : 'ні  ✗'}`, `переможець: ${a.tok}  → ${a.val} в ряд`, `.container: ${CMAX[b] ? CMAX[b] + 'px' : '100%'}   navbar: ${w >= 992 ? 'розгорнутий' : 'гамбургер'}`],
+      `Ось чому той самий HTML виглядає по-різному: <b>рішення приймає браузер</b>, у момент показу, і перераховує при зміні ширини вікна.`];
+    if (k === 'paint') return [
+      o.notes ? `Браузер розставляє коробки: <b>${a.val} ${a.val === '1' ? 'картка' : 'картки'} в ряд</b>, однакової висоти (<code>h-100</code>), з проміжком 24px (<code>g-4</code>).` : 'Браузер малює заглушку по центру (<code>text-center</code>) з великими відступами (<code>py-5</code>).',
+      [], o.notes ? 'Перетягни вікно браузера вужче — сторінка перебудується <b>без нового запиту</b> до Django.' : 'Сітки тут немає — <code>{% if %}</code> у шаблоні вибрав іншу гілку.'];
+    return null;
+  };
+  const show = () => {
+    const path = SC[sc][1], k = path[i], n = N[k], o = SC[sc][2], d = dyn(k, o);
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === sc));
+    $$('.fn', el).forEach(b => { const j = path.indexOf(b.dataset.k); b.classList.toggle('off', j < 0); b.classList.toggle('on', b.dataset.k === k); b.classList.toggle('done', j >= 0 && j < i); });
+    $('#st', el).innerHTML = path.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('');
+    $('#wl', el).textContent = `${SC[sc][0]} · крок ${i + 1} / ${path.length}`;
+    $('#nt', el).innerHTML = `${n[0]} ${esc(n[1])} &nbsp;${WHO[n[3]]}`;
+    $('#nl', el).innerHTML = d ? d[0] : n[4];
+    const lines = d ? d[1] : n[5];
+    $('#nc', el).style.display = lines.length ? '' : 'none';
+    $('#nc', el).textContent = lines.join('\n');
+    $('#pv', el).innerHTML = (k === 'paint' || k === 'mq' || k === 'js') ? site(o.w, { notes: o.notes, disp: o.w < 600 ? 230 : 520 }) : '';
+    $('#nn', el).innerHTML = d ? d[2] : n[6];
+    $('#b', el).disabled = i === 0; $('#f', el).disabled = i === path.length - 1;
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => { ctx.run++; sc = b.dataset.k; i = 0; show(); });
+  $$('.fn', el).forEach(b => b.onclick = () => {
+    ctx.run++;
+    let j = SC[sc][1].indexOf(b.dataset.k);
+    if (j < 0) { sc = Object.keys(SC).find(s => SC[s][1].includes(b.dataset.k)); j = SC[sc][1].indexOf(b.dataset.k); }
+    i = j; show();
+  });
+  $('#b', el).onclick = () => { ctx.run++; i--; show(); };
+  $('#f', el).onclick = () => { ctx.run++; i++; show(); };
+  $('#auto', el).onclick = async () => { const my = ++ctx.run; for (i = 0; i < SC[sc][1].length; i++) { show(); await sleep(1700); if (my !== ctx.run) return; } i = SC[sc][1].length - 1; };
+  show();
+});
+
+/* 8. Карта коду: note_list.html ↔ екран */
+add('codemap', 'Розбір шаблону', (el) => {
+  const L = [
+    ['<div class="d-flex justify-content-between align-items-center mb-4">', 'hdr'],
+    ['    <h1 class="h2 mb-1">Мої нотатки</h1>', 'hdr'],
+    ['    <p class="text-muted mb-0">{{ notes|length }} нотаток</p>', 'hdr'],
+    ['    <a href="{% url \'hello_app:note_create\' %}" class="btn btn-primary">…</a>', 'hdr'],
+    ['</div>', 'hdr'],
+    ['{% if notes %}', ''],
+    ['<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">', 'row'],
+    ['  {% for note in notes %}', 'col'],
+    ['  <div class="col">', 'col'],
+    ['    <div class="card h-100 shadow-sm">', 'card'],
+    ['      <div class="card-body">', 'body'],
+    ['        <h5 class="card-title"><a href="…">{{ note.title }}</a></h5>', 'title'],
+    ['        <p class="card-text text-muted small">{{ note.content|truncatechars:100 }}</p>', 'text'],
+    ['      </div>', 'body'],
+    ['      <div class="card-footer bg-transparent d-flex justify-content-between align-items-center">', 'footer'],
+    ['        <small class="text-muted">{{ note.created_at|timesince }} тому</small>', 'footer'],
+    ['        <div class="btn-group btn-group-sm">…редагувати / видалити…</div>', 'btns'],
+    ['      </div>', 'footer'],
+    ['    </div>', 'card'],
+    ['  </div>', 'col'],
+    ['  {% endfor %}', 'col'],
+    ['</div>', 'row'],
+    ['{% else %} … Empty State … {% endif %}', ''],
+  ];
+  const T = {
+    hdr: 'Шапка сторінки — <b>flex, не сітка</b>: <code>d-flex justify-content-between</code> розсуває заголовок і кнопку по краях, <code>align-items-center</code> вирівнює їх по вертикалі, <code>mb-4</code> — 24px відступу знизу.',
+    row: '<b>Рядок сітки</b>. Кількість колонок задана тут, на <code>.row</code>: 1 на телефоні, 2 від 768px, 3 від 992px. <code>g-4</code> — проміжки 24px по горизонталі й вертикалі.',
+    col: '<b>Колонка</b> — без числа, бо ширину вже задав <code>row-cols-*</code> на батьківському рядку. <code>{% for %}</code> друкує її стільки разів, скільки нотаток.',
+    card: '<b>Картка</b> всередині колонки (не замість неї!). <code>h-100</code> — висота 100% колонки, тому картки в ряду рівні; <code>shadow-sm</code> — легка тінь.',
+    body: '<code>card-body</code> — внутрішні відступи картки.',
+    title: 'Тут зустрічаються дві системи: <code>{{ note.title }}</code> — <b>дані від Django</b>, <code>card-title</code> — <b>вигляд від Bootstrap</b>.',
+    text: '<code>truncatechars:100</code> — фільтр Django (обрізати), <code>text-muted small</code> — утиліти Bootstrap (сірий, дрібний).',
+    footer: 'Низ картки — знову flex: дата ліворуч, кнопки праворуч.',
+    btns: '<code>btn-group</code> склеює кнопки; <code>btn-group-sm</code> — маленький розмір.',
+    '': 'Тег Django — не друкується в HTML, лише вибирає, яку гілку показати.',
+  };
+  el.innerHTML = `
+  <div class="text" style="gap:12px">
+    <p class="eyebrow">Код ↔ екран</p>
+    <h2>Розбираємо note_list.html рядок за рядком</h2>
+    <p class="note">Справжній файл <code>hello_app/templates/hello_app/note_list.html</code> без коментарів. Натисни рядок — підсвітиться коробка. Натисни коробку — підсвітяться рядки.</p>
+    <div style="font-size:.9em">${codeLines(L.map(l => [l[0], l[0].trim().startsWith('{%') ? 'ok' : '']), 'code')}</div>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Екран (ноутбук, 1100px)</span>
+    <div class="vpwrap" id="v">${site(1100, { notes: 3, disp: 600 })}</div>
+    <div class="caption" id="cap">Почни з рядка <code>&lt;div class="row …"&gt;</code>.</div>
+  </div>`;
+  const pick = r => {
+    $$('.code .ln', el).forEach((x, i) => x.classList.toggle('pick', L[i][1] === r));
+    $$('#v [data-r]', el).forEach(x => x.classList.toggle('hit2', x.dataset.r === r));
+    $('#cap', el).innerHTML = T[r];
+  };
+  $$('.code .ln', el).forEach((x, i) => x.onclick = () => pick(L[i][1]));
+  $$('#v [data-r]', el).forEach(x => x.onclick = e => { e.stopPropagation(); if (T[x.dataset.r]) pick(x.dataset.r); });
+});
+
+/* 9. Форма: центрування і звідки класи у полях */
+add('form', 'Форма в Bootstrap', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">note_form.html</p>
+    <h2>Форма: вузька колонка по центру</h2>
+    <p class="lead">Форма на всю ширину монітора незручна — рядок тексту в 1200px. Тому форму ставлять у <b>вужчу колонку по центру</b>:</p>
+    <pre class="log" style="min-height:0">&lt;div class="row justify-content-center"&gt;
+    &lt;div class="col-12 col-md-8 col-lg-6"&gt;
+        &lt;div class="card shadow-sm"&gt; … форма … &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;</pre>
+    <p><code>justify-content-center</code> ставить колонку посередині рядка; ширина: 12 → 8 → 6 частин зі зростанням екрана.</p>
+    <h3>А звідки <code>form-control</code> в інпутах?</h3>
+    <table class="tbl"><thead><tr><th>Хто додає клас</th><th>Де</th></tr></thead><tbody>
+      <tr><td><b>Проєкт 1</b>: <code>widgets = {'title': forms.TextInput(attrs={'class': 'form-control'})}</code></td><td><code>forms.py</code></td></tr>
+      <tr><td>Помилки: <code>&lt;div class="invalid-feedback d-block"&gt;{{ error }}&lt;/div&gt;</code></td><td><code>note_form.html</code></td></tr>
+      <tr><td><b>Проєкт 2</b>: <code>{% crispy form %}</code> — класи генерує бібліотека</td><td>шаблон + crispy</td></tr>
+    </tbody></table>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Тягни ширину · перемикай стан</span>
+    <div class="range"><span>Ширина екрана</span><input type="range" id="w" min="320" max="1440" step="10" value="1100"><b id="wv"></b></div>
+    <div class="tabs"><button class="btn ghost sc" data-e="0" type="button">GET — порожня форма</button><button class="btn ghost sc" data-e="1" type="button">POST з помилкою</button></div>
+    <div class="vpwrap" id="v"></div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  let err = 0;
+  const show = () => {
+    const w = +$('#w', el).value, a = activeTok('col-12 col-md-8 col-lg-6', w, 'col');
+    $('#wv', el).textContent = w + 'px';
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', +b.dataset.e === err));
+    $('#v', el).innerHTML = site(w, { page: 'form', formErr: !!err });
+    $$('#v [data-r="fcol"]', el).forEach(x => x.classList.add('hit2'));
+    $('#cap', el).innerHTML = `Діє <code>${a.tok}</code> → форма займає <b>${a.val}/12 = ${(a.val / 12 * 100).toFixed(0)}%</b> рядка${a.val === '12' ? ' (на телефоні — на всю ширину)' : ', решта — порожні поля з боків'}.${err ? ' Помилку <b>Django</b> поклав у <code>field.errors</code>, а <b>Bootstrap</b> зробив її червоною (<code>invalid-feedback</code>).' : ''}`;
+  };
+  $('#w', el).oninput = show;
+  $$('.sc', el).forEach(b => b.onclick = () => { err = +b.dataset.e; show(); });
+  show();
+});
+
+/* 10. Як верстати: алгоритм + задача */
+add('recipe', 'Алгоритм верстки', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Для Django-програміста</p>
+    <h2>Алгоритм: від ескізу до класів</h2>
+    <div class="sumlist" style="gap:10px">
+      <div class="sumrow" style="font-size:18px"><span class="sn">1</span><span><b>Ескіз коробками</b> на папері: що на сторінці і в якому порядку.</span></div>
+      <div class="sumrow" style="font-size:18px"><span class="sn">2</span><span><b>Телефон спершу</b>: усе в одну колонку, у порядку важливості.</span></div>
+      <div class="sumrow" style="font-size:18px"><span class="sn">3</span><span><b>Ширше</b>: що стає поруч? Скільки в ряд на планшеті, на ноутбуці?</span></div>
+      <div class="sumrow" style="font-size:18px"><span class="sn">4</span><span><b>Перепиши в класи</b>: container → row → col-12 col-md-… → вміст.</span></div>
+      <div class="sumrow" style="font-size:18px"><span class="sn">5</span><span><b>Компоненти</b> в колонки: card, btn, form-control, alert.</span></div>
+      <div class="sumrow" style="font-size:18px"><span class="sn">6</span><span><b>Відступи утилітами</b> (mb-3, g-4), не <code>style="…"</code>.</span></div>
+      <div class="sumrow" style="font-size:18px"><span class="sn">7</span><span><b>Перевір</b>: F12 → Ctrl+Shift+M (режим пристроїв), тягни ширину.</span></div>
+    </div>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Задача для класу</span>
+    <p>Додай на сторінку нотаток <b>панель фільтра</b>. На телефоні — <b>над</b> списком. На ноутбуці (lg) — <b>ліворуч</b>, 3/12 ширини; список — 9/12, у ньому <b>2 картки</b> в ряд від md.</p>
+    <pre class="sketch">телефон            ноутбук (lg)
+┌────────┐         ┌────┬──────────────┐
+│ фільтр │         │філь│ [кар] [кар]  │
+├────────┤         │ тр │ [кар] [кар]  │
+│ [кар]  │         │    │              │
+│ [кар]  │         └────┴──────────────┘
+└────────┘</pre>
+    <details class="reveal"><summary>Показати рішення</summary>
+<pre class="log" style="min-height:0">&lt;div class="row g-4"&gt;
+  &lt;aside class="col-12 col-lg-3"&gt; … фільтр … &lt;/aside&gt;
+  &lt;section class="col-12 col-lg-9"&gt;
+    &lt;div class="row row-cols-1 row-cols-md-2 g-4"&gt;
+      {% for note in notes %}
+      &lt;div class="col"&gt;&lt;div class="card h-100"&gt;…&lt;/div&gt;&lt;/div&gt;
+      {% endfor %}
+    &lt;/div&gt;
+  &lt;/section&gt;
+&lt;/div&gt;</pre>
+      <p class="note">Внутрішній <code>.row</code> — <b>вкладена сітка</b>: його 12 частин рахуються від ширини батьківської колонки (9/12), а не від усієї сторінки. View при цьому не змінюється взагалі.</p>
+    </details>
+  </div>`;
+});
+
+/* 11. Перевір себе */
+add('quiz', 'Перевір себе', (el) => {
+  const Q = [
+    ['<code>&lt;div class="col-12 col-md-6"&gt;</code> × 4 на екрані 1300px. Скільки в ряд?', ['1', '2', '4', '12'], 1, '1300 ≥ 768 → діє <code>col-md-6</code> (6/12). Ширших правил немає — <b>2 в ряд</b>. <code>md</code> = «від 768px і більше».'],
+    ['Де в Django-проєкті вирішується, скільки карток у ряд на телефоні?', ['у view', 'у моделі Note', 'у класах шаблону, а застосовує браузер', 'у settings.py'], 2, 'View і модель дають лише <b>дані</b>. Шаблон пише класи, браузер міряє ширину і застосовує CSS Bootstrap.'],
+    ['Текст поклали прямо в <code>.row</code>, без <code>.col</code>. Що буде?', ['нічого, все ок', 'текст вилізе за лінію контейнера на 12px', 'Django видасть помилку', 'текст сховається'], 1, '<code>.row</code> має margin −12px. Повернути відступ мала колонка — її немає.'],
+    ['Телефон — 1, планшет — 2, ноутбук — 4 картки в ряд. Які класи на <code>.row</code>?', ['row-cols-1 row-cols-md-2 row-cols-lg-4', 'row-cols-4 row-cols-md-2 row-cols-1', 'row-cols-lg-4', 'col-1 col-md-2 col-lg-4'], 0, 'Mobile first: базовий клас для телефона, далі — ширші. <code>col-1</code> означав би ширину 1/12, а не «1 в ряд».'],
+    ['Звідки в проєкті 1 клас <code>form-control</code> на <code>&lt;input&gt;</code>?', ['Bootstrap сам знаходить інпути', 'з <code>widgets</code> у forms.py', 'з base.html', 'з models.py'], 1, '<code>forms.TextInput(attrs={\'class\': \'form-control\'})</code> — Django друкує цей атрибут у HTML. Bootstrap лише має правило для <code>.form-control</code>.'],
+  ];
+  let i = 0, score = 0;
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Перевір себе</p>
+    <h2>5 запитань</h2>
+    <p class="lead">Спершу подумай, потім натискай.</p>
+    <div class="stats"><div class="stat"><span class="sl">Питання</span><span class="big" id="qn"></span></div><div class="stat"><span class="sl">Правильно</span><span class="big" id="qs">0</span></div></div>
+  </div>
+  <div class="widget">
+    <div class="q" id="q"></div>
+    <div class="opts" id="o"></div>
+    <div class="fb caption" id="fb"></div>
+    <div class="controls"><button class="btn" id="nx" type="button">Наступне →</button></div>
+  </div>`;
+  const show = () => {
+    const q = Q[i];
+    $('#qn', el).textContent = `${i + 1}/${Q.length}`;
+    $('#q', el).innerHTML = q[0];
+    $('#fb', el).innerHTML = '';
+    $('#nx', el).disabled = true;
+    $('#o', el).innerHTML = q[1].map((t, n) => `<button class="opt" type="button" data-n="${n}">${t}</button>`).join('');
+    $$('.opt', el).forEach(b => b.onclick = () => {
+      if ($('.opt.right', el)) return;
+      const ok = +b.dataset.n === q[2];
+      if (ok) score++;
+      $$('.opt', el).forEach((x, n) => { if (n === q[2]) x.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      $('#qs', el).textContent = score;
+      $('#fb', el).innerHTML = (ok ? '✅ ' : '❌ ') + q[3];
+      $('#nx', el).disabled = i === Q.length - 1;
+    });
+  };
+  $('#nx', el).onclick = () => { i++; show(); };
+  show();
+});
+
+/* 12. Підсумок і де читати */
+add('summary', 'Підсумок', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Підсумок</p>
+    <h2>П’ять речень про Bootstrap</h2>
+    <div class="sumlist">
+      <div class="sumrow"><span class="sn">1</span><span>Bootstrap — CSS + JS у браузері. Django лише друкує класи в HTML.</span></div>
+      <div class="sumrow"><span class="sn">2</span><span>Сторінка — коробки: <code>container → row → col → вміст</code>.</span></div>
+      <div class="sumrow"><span class="sn">3</span><span>Рядок = 12 частин; більше 12 — перенос.</span></div>
+      <div class="sumrow"><span class="sn">4</span><span><code>md</code> = «від 768px і ширше». Пиши для телефона, додавай для ширших.</span></div>
+      <div class="sumrow"><span class="sn">5</span><span>Клас = <code>що-від_якого_екрана-скільки</code>.</span></div>
+    </div>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Де читати в книзі</span>
+    <table class="tbl"><tbody>
+      <tr><td>Коробки, сітка, breakpoints з живими прикладами</td><td>${book(CH + '#grid', 'Bootstrap 5 · Сітка')}</td></tr>
+      <tr><td>Від view до пікселів, розбір шаблонів цього проєкту</td><td>${book(CH + '#django-flow', 'Bootstrap 5 · Django → браузер')}</td></tr>
+      <tr><td>Компоненти: navbar, card, форми, alerts, modal</td><td>${book(CH + '#components', 'Bootstrap 5 · Компоненти')}</td></tr>
+      <tr><td>Покроково весь проєкт</td><td>${book('tutorials/02_first_model/modelform_and_crud/', 'Zero to Hero · крок 2')}</td></tr>
+      <tr><td>Офіційно: сітка</td><td><a href="https://getbootstrap.com/docs/5.3/layout/grid/" target="_blank" rel="noopener">getbootstrap.com · Grid</a></td></tr>
+    </tbody></table>
+    <p class="note">Наступна презентація уроку — <code>Як працюють форми.html</code>: що відбувається, коли натискаєш «Створити».</p>
+    <div class="controls"><button class="btn" id="home" type="button">На початок</button></div>
+  </div>`;
+  $('#home', el).onclick = () => go(0);
+});
+
+/* ---------- навігація ---------- */
+const main = $('#main'), dots = $('#dots');
+let cur = -1; const ctx = { run: 0 };
+dots.innerHTML = S.map((s, i) => `<button type="button" class="dot ${i > 0 && S[i - 1].section !== s.section ? 'sec' : ''}" aria-label="Екран ${i + 1}" title="${esc(s.section)}"></button>`).join('');
+$$('.dot').forEach((d, i) => d.onclick = () => go(i));
+function go(i, fromHash) {
+  i = Math.max(0, Math.min(S.length - 1, i));
+  if (i === cur) return;
+  cur = i; ctx.run++;
+  const sc = S[i];
+  const el = document.createElement('section');
+  el.className = 'stage scene-enter';
+  sc.render(el, ctx);
+  main.replaceChildren(el); main.scrollTop = 0;
+  $('#sect').textContent = sc.section;
+  $('#counter').textContent = `${i + 1} / ${S.length}`;
+  $$('.dot').forEach((d, j) => { d.classList.toggle('on', j === i); d.setAttribute('aria-current', j === i ? 'step' : 'false'); });
+  $('#prev').disabled = i === 0; $('#next').disabled = i === S.length - 1;
+  if (!fromHash && location.hash !== '#' + sc.id) { try { history.replaceState(null, '', '#' + sc.id); } catch (e) { location.hash = sc.id; } }
+}
+$('#prev').onclick = () => go(cur - 1);
+$('#next').onclick = () => go(cur + 1);
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea, select')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+});
+const fromHash = () => { const id = location.hash.slice(1); const i = S.findIndex(s => s.id === id); return i < 0 ? 0 : i; };
+window.addEventListener('hashchange', () => go(fromHash(), true));
+go(fromHash(), true);
+})();
+</script>
+</body>
+</html>
