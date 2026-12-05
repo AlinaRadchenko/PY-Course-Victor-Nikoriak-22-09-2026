@@ -12,10 +12,12 @@
 
 ---
 
-## Спершу: як читати Bootstrap (15 хвилин)
+## Спершу: від HTML і CSS до Bootstrap (25 хвилин)
 
 Перед фазами А–З відкрий у браузері презентацію **`../Як працює Bootstrap.html`** (папка уроку 35, працює офлайн, ← → для навігації).
-Вона пояснює те, без чого класи в цьому проєкті виглядають магією:
+Вона йде від основ до Bootstrap: **дизайн** (що головне, ескіз коробками) → **HTML** (дерево, семантика, block/inline, `class`) → **CSS** (правило, box model, flexbox, media query — сторінку нотаток пишемо руками) → **Bootstrap** як той самий CSS, тільки готовий. Основи в книзі: [HTML](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/html_basics_full/), [CSS](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/css_basics_full/), [дизайн](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/design_foundations_full/).
+
+Далі — те, без чого класи в цьому проєкті виглядають магією:
 
 | Ідея | Що побачиш у презентації | Де в коді проєкту |
 |---|---|---|

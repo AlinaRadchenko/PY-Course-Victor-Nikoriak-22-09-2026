@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Як працює Bootstrap</title>
+<title>Від дизайну до Bootstrap</title>
 <style>
 /* «Машинний зал», як у «Як працюють форми» (урок 35): пояснення ліворуч, жива модель праворуч. Працює офлайн. */
 :root {
@@ -339,12 +339,37 @@ a { color: var(--signal); }
 .who.bs { background: #EDE3F5; color: #6A3E8F; }
 .fn.c-b { border-left-color: #6A3E8F; }
 .sketch { font-family: var(--mono); font-size: 13px; background: #fff; border: 2px dashed var(--line); border-radius: 12px; padding: 10px 14px; white-space: pre; overflow-x: auto; margin: 0; line-height: 1.35; }
+
+/* --- частини 1–3: дизайн, HTML, CSS --- */
+.lf { border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: #fff; max-width: 100%; }
+.lfbar { background: #E9E5D8; padding: 4px 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.lfv { overflow: hidden; }
+.lfv iframe { border: 0; display: block; transform-origin: 0 0; background: #fff; }
+.layers { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; }
+.layers .arr { align-self: center; font-size: 22px; color: var(--muted); }
+.lyr { flex: 1; min-width: 110px; display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px 8px; cursor: pointer; }
+.lyr .ic { font-size: 28px; }
+.lyr b { font-family: var(--display); font-size: 18px; }
+.lyr .nd { font-size: 13px; color: var(--muted); }
+.lyr.sel { border-color: var(--hot); background: var(--hot-soft); }
+textarea.edit { width: 100%; min-height: 170px; font-family: var(--mono); font-size: 13px; border: 2px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; color: var(--ink); }
+.treev { font-family: var(--mono); font-size: 13px; background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 10px; margin: 6px 0 0; white-space: pre; overflow-x: auto; }
+.treev .tg { color: var(--signal); font-weight: 700; } .treev .cl { color: var(--hot-ink); } .treev .tx { color: var(--ok); }
+.bmwrap { display: flex; justify-content: center; overflow-x: auto; }
+.bm-m { background: #FBE6D6; border: 1px dashed var(--hot); position: relative; }
+.bm-b { border-style: solid; border-color: #E0B84A; }
+.bm-p { background: #DDEFE3; position: relative; }
+.bm-c { background: #DCE7F5; padding: 18px 6px; text-align: center; font-family: var(--mono); font-size: 13px; color: var(--signal); }
+.bmwrap .bl { position: absolute; top: 0; left: 4px; font: 700 10px var(--mono); color: var(--muted); }
+.fopts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 13px; }
+.fopts .btn { padding: 4px 10px; font-size: 13px; }
+.tbl tr.click td code { white-space: normal; }
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <span class="brand">Як працює Bootstrap</span>
+    <span class="brand">Від дизайну до Bootstrap</span>
     <span class="sect" id="sect"></span>
     <span class="counter" id="counter"></span>
   </header>
@@ -430,13 +455,561 @@ const codeLines = (lines, id) => `<pre class="code"${id ? ` id="${id}"` : ''}>${
 const S = [];
 const add = (id, section, render) => S.push({ id, section, render });
 
-/* 1. Титул: та сама сторінка без Bootstrap і з ним */
-add('start', 'Навіщо Bootstrap', (el) => {
+
+/* ================= ЧАСТИНИ 1–3: дизайн → HTML → CSS (до Bootstrap) ================= */
+
+/* жива сторінка: справжній HTML + CSS у iframe; w — «ширина екрана», disp — ширина на слайді */
+function live(host, html, css, w = 1000, disp = 560, url = '/notes/') {
+  const sc = Math.min(1, disp / w), shown = Math.round(w * sc);
+  host.innerHTML = `<div class="lf" style="width:${shown + 6}px"><div class="lfbar"><span>127.0.0.1:8000${url}</span><span class="lfw">${w}px</span></div><div class="lfv"><iframe title="приклад"></iframe></div></div>`;
+  const f = $('iframe', host), v = $('.lfv', host);
+  const fit = () => {
+    let h = 240;
+    try { h = f.contentDocument.documentElement.scrollHeight; } catch (e) { /* без доступу — лишаємо 240 */ }
+    f.style.height = h + 'px';
+    v.style.height = Math.ceil(h * sc) + 'px';
+  };
+  f.style.width = w + 'px';
+  f.style.transform = `scale(${sc})`;
+  f.onload = () => { fit(); setTimeout(fit, 120); };
+  f.srcdoc = `<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body>${html}</body></html>`;
+  return { fit };
+}
+
+const NOTE_HTML = (n, ind = '    ') => `${ind}<article class="note">
+${ind}  <h2>${n[0]}</h2>
+${ind}  <p>${n[1] || 'Зміст відсутній.'}</p>
+${ind}  <footer><small>${n[2]} тому</small> <a href="#">Редагувати</a></footer>
+${ind}</article>`;
+const PAGE_HTML = `<header class="site-header">
+  <a class="brand" href="#">Bootstrap Notes</a>
+  <nav><a href="#">Всі нотатки</a> <a href="#">Нова нотатка</a></nav>
+</header>
+<main class="page">
+  <div class="page-head">
+    <h1>Мої нотатки</h1>
+    <a class="button" href="#">+ Нова нотатка</a>
+  </div>
+  <section class="notes">
+${NOTES.map(n => NOTE_HTML(n)).join('\n')}
+  </section>
+</main>`;
+
+/* CSS сторінки нотаток, написаний руками — без Bootstrap */
+const HAND = [
+  ['основа сторінки', 'body { margin: 0; font-family: system-ui, Arial, sans-serif;\n       background: #f8f9fa; color: #212529; }'],
+  ['смуга меню', '.site-header { display: flex; justify-content: space-between;\n               align-items: center; background: #212529; padding: 12px 24px; }\n.site-header a { color: #fff; text-decoration: none; margin-left: 16px; }\n.site-header .brand { font-weight: 700; margin-left: 0; }'],
+  ['поля сторінки', '.page { max-width: 960px; margin: 24px auto; padding: 0 12px; }'],
+  ['заголовок + кнопка', '.page-head { display: flex; justify-content: space-between;\n             align-items: center; margin-bottom: 24px; }\n.page-head h1 { margin: 0; font-size: 28px; }\n.button { background: #0d6efd; color: #fff; padding: 8px 14px;\n          border-radius: 6px; text-decoration: none; }'],
+  ['картки поруч', '.notes { display: flex; flex-wrap: wrap; gap: 24px; }'],
+  ['картка', '.note { box-sizing: border-box; width: 100%; background: #fff;\n        border: 1px solid #dee2e6; border-radius: 8px; padding: 16px;\n        box-shadow: 0 1px 3px rgba(0,0,0,.08); }\n.note h2 { font-size: 18px; margin: 0 0 6px; }\n.note p { color: #6c757d; margin: 0 0 12px; font-size: 14px; }\n.note footer { display: flex; justify-content: space-between;\n               font-size: 13px; color: #6c757d; }'],
+  ['планшет: 2 в ряд', '@media (min-width: 768px) {\n  .note { width: calc((100% - 24px) / 2); }\n}'],
+  ['ноутбук: 3 в ряд', '@media (min-width: 992px) {\n  .note { width: calc((100% - 48px) / 3); }\n}'],
+];
+const HAND_CSS = HAND.map(h => `/* ${h[0]} */\n${h[1]}`).join('\n\n');
+const RAW_CSS = 'body { margin: 8px; font-family: "Times New Roman", serif; }';
+
+/* 1. Титул: чотири шари */
+add('intro', 'Від дизайну до Bootstrap', (el) => {
+  const L = [
+    ['🎯', 'Дизайн', 'що показати і що головне', 'Питання до коду: <b>що</b> користувач має побачити і <b>що важливіше</b>. Відповідь — ескіз коробками на папері.', 'папір / Figma', 'design_foundations_full/'],
+    ['🧱', 'HTML', 'структура: <i>що це</i>', 'Теги кажуть браузеру, <b>що це</b>: заголовок, стаття, посилання, форма. У Django це шаблони <code>templates/*.html</code>.', 'hello_app/templates/', 'html_basics_full/'],
+    ['🎨', 'CSS', 'вигляд: <i>як це виглядає</i>', 'Правила кажуть, <b>як</b> виглядає: відступи, кольори, «поруч чи під», «на телефоні одна колонка».', 'static/css/*.css', 'css_basics_full/'],
+    ['📦', 'Bootstrap', 'готовий CSS', '<b>Чужий CSS, уже написаний</b> для типових речей. Ти не пишеш правила — обираєш класи.', 'CDN у base.html', 'bootstrap_5_full/'],
+  ];
   el.innerHTML = `
   <div class="text">
     <p class="eyebrow">Урок 35 · django_bootstrap_project</p>
-    <h1>Як працює Bootstrap</h1>
-    <p class="lead">Ті самі нотатки, той самий view, та сама база. Різниця — лише в <span class="key">class="…"</span> у шаблонах.</p>
+    <h1>Від дизайну до Bootstrap</h1>
+    <p class="lead">Bootstrap — <b>останній</b> шар, а не перший. Щоб розуміти його класи, треба знати, що вони замінюють.</p>
+    <p>Маршрут уроку: <b>дизайн</b> (що і навіщо) → <b>HTML</b> (структура) → <b>CSS</b> (вигляд, пишемо руками) → <b>Bootstrap</b> (те саме, але готове).</p>
+    <p class="tip">Головне речення: <span class="key">Django друкує HTML-текст, а вигляд і розкладку робить браузер за правилами CSS</span>. Bootstrap — це просто готовий набір таких правил.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Чотири шари сторінки — натисни</span>
+    <div class="layers">${L.map((l, i) => `<button class="lyr" data-i="${i}" type="button"><span class="ic">${l[0]}</span><b>${l[1]}</b><span class="nd">${l[2]}</span></button>`).join('<span class="arr">→</span>')}</div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = i => {
+    $$('.lyr', el).forEach(b => b.classList.toggle('sel', +b.dataset.i === i));
+    const l = L[i];
+    $('#cap', el).innerHTML = `<b>${l[1]}</b> — ${l[3]}<br><span class="note">У проєкті: <code>${l[4]}</code> · книга: ${book('05_frontend_and_templates/' + l[5], l[1] === 'Bootstrap' ? 'Bootstrap 5' : l[1] === 'Дизайн' ? 'Основи дизайну' : l[1] + ' основи')}</span>`;
+  };
+  $$('.lyr', el).forEach(b => b.onclick = () => show(+b.dataset.i));
+  show(0);
+});
+
+/* 2. Дизайн: ієрархія — принципи стають CSS */
+add('hier', 'Дизайн', (el) => {
+  const BASE = 'body { margin: 8px; font: 15px/1.5 system-ui, Arial, sans-serif; color: #222; }\nh1, h2 { font-size: 15px; font-weight: 400; margin: 0; }\np { margin: 0; }\na { color: #222; text-decoration: none; }\nnav a, footer a { margin-left: 8px; }';
+  const P = [
+    ['Розмір і вага', 'головне — більше й жирніше', 'Око спершу бачить <b>найбільше</b>. Заголовок сторінки більший за заголовок картки, а той — за текст.', 'h1 { font-size: 28px; font-weight: 700; }\nh2 { font-size: 18px; font-weight: 600; }\n.brand { font-weight: 700; }'],
+    ['Колір і контраст', 'дія — яскрава, другорядне — сіре', 'Кнопка «Нова нотатка» — <b>єдина яскрава</b> річ: це головна дія. Дати й опис — приглушені.', '.site-header { background: #212529; }\n.site-header a { color: #fff; }\n.button { background: #0d6efd; color: #fff; padding: 6px 12px; border-radius: 6px; }\n.note p, .note small { color: #6c757d; }'],
+    ['Відступи й групування', 'що поруч — те разом', 'Принцип <b>близькості</b>: заголовок, текст і дата однієї нотатки ближче між собою, ніж до сусідньої нотатки. Рамка робить групу видимою.', 'body { margin: 0; background: #f8f9fa; }\n.site-header { padding: 12px 16px; }\n.page { padding: 16px; }\n.page-head { margin-bottom: 20px; }\n.note { background: #fff; border: 1px solid #dee2e6; border-radius: 8px;\n        padding: 14px; margin-bottom: 16px; }\n.note h2 { margin-bottom: 4px; }'],
+    ['Вирівнювання й сітка', 'усе стоїть на лініях', 'Елементи стоять на <b>спільних лініях</b>: меню по краях, картки однакової ширини в ряд. Це і є «сітка».', '.site-header, .page-head, .note footer { display: flex;\n  justify-content: space-between; align-items: center; }\n.notes { display: flex; flex-wrap: wrap; gap: 16px; }\n.note { box-sizing: border-box; width: calc((100% - 32px) / 3); margin-bottom: 0; }'],
+  ];
+  const on = P.map(() => false);
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 1 · Дизайн</p>
+    <h2>Дизайн — це не «гарно», а «зрозуміло, що головне»</h2>
+    <p class="lead">Ліворуч та сама сторінка. Вмикай принципи по одному — і дивись, як з’являється <b>ієрархія</b>.</p>
+    <div class="chips" id="pp">${P.map((p, i) => `<button class="chip" data-i="${i}" type="button">${i + 1}. ${p[0]}</button>`).join('')}</div>
+    <div class="caption" id="cap">Зараз усе однаковим шрифтом і без відступів: дані є, але око не знає, куди дивитись.</div>
+    <pre class="log" id="css" style="min-height:0;max-height:220px;overflow:auto"></pre>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Сторінка нотаток (справжній HTML + CSS)</span>
+    <div id="v"></div>
+    <p class="note">Кожен принцип дизайну перетворився на кілька рядків CSS. Дизайнер вирішує <b>що</b>, CSS записує <b>як</b>.</p>
+  </div>`;
+  const show = last => {
+    $$('.chip', el).forEach((b, i) => b.classList.toggle('sel', on[i]));
+    const extra = P.filter((_, i) => on[i]).map(p => `/* ${p[0]} */\n${p[3]}`).join('\n\n');
+    live($('#v', el), PAGE_HTML, BASE + '\n' + extra, 1000, 600);
+    $('#css', el).textContent = extra || '/* увімкни принцип ліворуч */';
+    if (last != null) $('#cap', el).innerHTML = `<b>${P[last][0]}</b> — ${P[last][1]}. ${P[last][2]}`;
+  };
+  $$('.chip', el).forEach(b => b.onclick = () => { const i = +b.dataset.i; on[i] = !on[i]; show(i); });
+  show(null);
+});
+
+/* 3. Дизайн: ескіз коробками, телефон спершу */
+add('sketch', 'Дизайн', (el) => {
+  const SK = {
+    phone: `телефон (390px)
+┌──────────────────┐
+│ ☰  Notes         │  ← меню згорнуте
+├──────────────────┤
+│ Мої нотатки      │
+│ [+ Нова нотатка] │  ← головна дія
+├──────────────────┤
+│ ┌──────────────┐ │
+│ │ нотатка 1    │ │
+│ └──────────────┘ │
+│ ┌──────────────┐ │  ← одна під одною,
+│ │ нотатка 2    │ │    у порядку важливості
+│ └──────────────┘ │
+└──────────────────┘`,
+    laptop: `ноутбук (1280px)
+┌───────────────────────────────────────────┐
+│ Notes                 Всі нотатки · Нова  │
+├───────────────────────────────────────────┤
+│   Мої нотатки              [+ Нова]       │
+│   ┌────────┐  ┌────────┐  ┌────────┐      │
+│   │нотатка │  │нотатка │  │нотатка │      │  ← 3 в ряд
+│   └────────┘  └────────┘  └────────┘      │
+│   ┌────────┐  ┌────────┐                  │
+│   │нотатка │  │нотатка │                  │
+│   └────────┘  └────────┘                  │
+│ ↑ поля по боках: текст не розтягується    │
+└───────────────────────────────────────────┘`,
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 1 · Дизайн</p>
+    <h2>Ескіз коробками — ще до HTML</h2>
+    <p class="lead">Дизайнер не починає з кольорів. Він відповідає на питання користувача і малює <b>прямокутники</b>.</p>
+    <table class="tbl"><thead><tr><th>Коробка</th><th>На яке питання відповідає</th></tr></thead><tbody>
+      <tr><td>меню</td><td>«де я і куди можу піти?»</td></tr>
+      <tr><td>заголовок</td><td>«що це за сторінка?»</td></tr>
+      <tr><td>кнопка «Нова»</td><td>«що я тут можу зробити?» — <b>головна дія</b></td></tr>
+      <tr><td>картки нотаток</td><td>«що в мене є?» — основний вміст</td></tr>
+    </tbody></table>
+    <p class="tip blue"><b>Телефон спершу</b> (mobile first): на вузькому екрані все стоїть <b>в один стовпчик</b> у порядку важливості. На широкому вирішуємо, що стає <b>поруч</b>.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Один зміст — два ескізи</span>
+    <div class="tabs"><button class="btn ghost sc" data-k="phone" type="button">📱 Телефон</button><button class="btn ghost sc" data-k="laptop" type="button">💻 Ноутбук</button></div>
+    <pre class="sketch" id="sk"></pre>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const C = {
+    phone: 'Порядок коробок = порядок у HTML. Нічого не стоїть поруч — тому на телефоні CSS майже не потрібен.',
+    laptop: 'Ті самі коробки, той самий порядок у HTML. Змінилось лише <b>розташування</b>: меню в рядок, картки по три, поля по боках. Це робота CSS.',
+  };
+  const show = k => { $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('#sk', el).textContent = SK[k]; $('#cap', el).innerHTML = C[k]; };
+  $$('.sc', el).forEach(b => b.onclick = () => show(b.dataset.k));
+  show('phone');
+});
+
+/* 4. HTML: текст → дерево */
+add('tree', 'HTML', (el) => {
+  const START = `<article class="note">
+  <h2>Купити молоко</h2>
+  <p>2 л, <strong>2.5%</strong></p>
+  <footer>
+    <small>5 хв тому</small>
+    <a href="/notes/1/edit/">Редагувати</a>
+  </footer>
+</article>`;
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 2 · HTML</p>
+    <h2>HTML — це дерево коробок</h2>
+    <p class="lead">Django надсилає браузеру <b>текст</b>. Браузер читає теги і будує з них <b>дерево</b> (DOM): що всередині чого.</p>
+    <p>Кожен тег — коробка. Вкладений тег — коробка всередині коробки. Саме це дерево потім розфарбовує CSS.</p>
+    <p class="tip">Зміни HTML праворуч (додай тег, видали <code>&lt;footer&gt;</code>) і натисни «Побудувати» — дерево перебудується.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">HTML (це друкує шаблон Django)</span>
+    <textarea class="edit" id="src" spellcheck="false">${esc(START)}</textarea>
+    <div class="controls"><button class="btn" id="go" type="button">Побудувати дерево</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start">
+      <div><span class="wlabel">DOM-дерево</span><pre class="treev" id="tr"></pre></div>
+      <div><span class="wlabel">Що показав браузер (без CSS)</span><div id="v"></div></div>
+    </div>
+  </div>`;
+  const walk = (n, d) => {
+    let out = '';
+    for (const c of n.childNodes) {
+      if (c.nodeType === 1) {
+        out += `${'  '.repeat(d)}<span class="tg">${c.tagName.toLowerCase()}</span>${c.className ? `<span class="cl">.${esc(c.className)}</span>` : ''}\n` + walk(c, d + 1);
+      } else if (c.nodeType === 3 && c.textContent.trim()) {
+        out += `${'  '.repeat(d)}<span class="tx">"${esc(c.textContent.trim())}"</span>\n`;
+      }
+    }
+    return out;
+  };
+  const build = () => {
+    const html = $('#src', el).value;
+    const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+    $('#tr', el).innerHTML = walk(doc.body, 0) || '(порожньо)';
+    live($('#v', el), html, RAW_CSS, 420, 260, '/notes/1/');
+  };
+  $('#go', el).onclick = build;
+  build();
+});
+
+/* 5. HTML: семантика */
+add('semantic', 'HTML', (el) => {
+  const V = {
+    soup: `<div class="top">
+  <div class="logo">Bootstrap Notes</div>
+  <div class="menu"><div>Всі нотатки</div></div>
+</div>
+<div class="content">
+  <div class="big">Мої нотатки</div>
+  <div class="item">
+    <div class="t">Купити молоко</div>
+    <div>2 л, 2.5%</div>
+  </div>
+</div>`,
+    sem: `<header class="site-header">
+  <a class="brand" href="/">Bootstrap Notes</a>
+  <nav><a href="/notes/">Всі нотатки</a></nav>
+</header>
+<main class="page">
+  <h1>Мої нотатки</h1>
+  <article class="note">
+    <h2>Купити молоко</h2>
+    <p>2 л, 2.5%</p>
+  </article>
+</main>`,
+  };
+  const LM = { header: 'банер сайту', nav: 'навігація', main: 'основний вміст', article: 'окремий запис', h1: 'заголовок 1 рівня', h2: 'заголовок 2 рівня', a: 'посилання', footer: 'підвал', section: 'розділ' };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 2 · HTML</p>
+    <h2>Семантика: тег каже, <i>що це</i></h2>
+    <p class="lead"><code>&lt;div&gt;</code> — «просто коробка». <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;article&gt;</code>, <code>&lt;h1&gt;</code> — коробки зі <b>змістом</b>.</p>
+    <table class="tbl"><thead><tr><th>Хто читає теги</th><th>Що йому дає семантика</th></tr></thead><tbody>
+      <tr><td>скрінрідер</td><td>«перейти до навігації», «наступний заголовок»</td></tr>
+      <tr><td>Google</td><td>де головний заголовок і основний текст</td></tr>
+      <tr><td>браузер</td><td>посилання клікаються, клавіша Tab ходить по них</td></tr>
+      <tr><td>інший розробник</td><td>читає шаблон як план сторінки</td></tr>
+    </tbody></table>
+    <p class="note">Вигляд від семантики не залежить — його дає CSS. Bootstrap теж працює і з <code>div</code>, і з <code>article</code>: класи важливіші за теги.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Один зміст — два HTML</span>
+    <div class="tabs"><button class="btn ghost sc" data-k="soup" type="button">❌ div-суп</button><button class="btn ghost sc" data-k="sem" type="button">✅ семантика</button></div>
+    <pre class="log" id="code" style="min-height:0"></pre>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = k => {
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k));
+    $('#code', el).textContent = V[k];
+    const doc = new DOMParser().parseFromString(`<body>${V[k]}</body>`, 'text/html');
+    const found = Array.from(doc.body.querySelectorAll('*')).map(n => n.tagName.toLowerCase()).filter(t => LM[t]);
+    $('#cap', el).innerHTML = found.length
+      ? `Скрінрідер «бачить»: ${found.map(t => `<span class="pill ok">${t}: ${LM[t]}</span>`).join(' ')}`
+      : 'Скрінрідер «бачить»: <span class="pill bad">група, група, група, текст…</span> — жодного заголовка, посилання чи навігації. Пункти меню навіть не клікаються.';
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => show(b.dataset.k));
+  show('soup');
+});
+
+/* 6. HTML: block vs inline */
+add('flow-bi', 'HTML', (el) => {
+  const HTML = `<h1>Мої нотатки</h1>
+<p>Абзац з <a href="#">посиланням</a> і <strong>жирним</strong> словом.</p>
+<article>article</article>
+<a href="#">посилання 1</a> <a href="#">посилання 2</a> <small>дата</small>
+<div>div 1</div><div>div 2</div>`;
+  const BASE = 'body{margin:10px;font:15px/1.6 system-ui,Arial,sans-serif}\nh1,p,article,div{outline:2px dashed #2F6FB5;margin:6px 0}\na,strong,small{outline:2px solid #C9581C;background:#FBE6D6}';
+  const T = [
+    ['a { display: block; }', 'Посилання стали <b>блоками</b>: кожне на всю ширину і з нового рядка.'],
+    ['div { display: inline-block; width: 140px; }', '<code>div</code> став <b>inline-block</b>: стоять поруч і тепер мають ширину. Так колись верстали «колонки».'],
+    ['article { width: 50%; }', 'Блоку можна задати ширину — він усе одно займає <b>окремий рядок</b>, решта місця порожня.'],
+  ];
+  const on = T.map(() => false);
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 2 · HTML</p>
+    <h2>Чому все стає в стовпчик «саме собою»</h2>
+    <p class="lead">Кожен тег за замовчуванням або <b style="color:var(--signal)">block</b>, або <b style="color:var(--hot-ink)">inline</b>.</p>
+    <table class="tbl"><tbody>
+      <tr><td><b style="color:var(--signal)">block</b><br><code>h1 p div article section</code></td><td>на всю ширину, з нового рядка, ширину можна задати</td></tr>
+      <tr><td><b style="color:var(--hot-ink)">inline</b><br><code>a strong span small</code></td><td>у потоці тексту, як слово в реченні; <code>width</code> не діє</td></tr>
+    </tbody></table>
+    <p class="tip blue">Тому картки нотаток (<code>article</code>) на голому HTML стоять одна під одною. Поставити їх <b>поруч</b> — це вже робота CSS (flexbox) — і саме це робить <code>.row</code> у Bootstrap.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Пунктир — block, суцільна рамка — inline. Вмикай CSS:</span>
+    <div class="chips">${T.map((t, i) => `<button class="chip" data-i="${i}" type="button">${esc(t[0])}</button>`).join('')}</div>
+    <div id="v"></div>
+    <div class="caption" id="cap">Подивись: заголовок, абзац, article і div — кожен на своєму рядку. Посилання і small — в одному рядку, як слова.</div>
+  </div>`;
+  const show = last => {
+    $$('.chip', el).forEach((b, i) => b.classList.toggle('sel', on[i]));
+    live($('#v', el), HTML, BASE + '\n' + T.filter((_, i) => on[i]).map(t => t[0]).join('\n'), 700, 560, '/demo/');
+    if (last != null) $('#cap', el).innerHTML = on[last] ? T[last][1] : 'Правило вимкнено — повернулась поведінка за замовчуванням.';
+  };
+  $$('.chip', el).forEach(b => b.onclick = () => { const i = +b.dataset.i; on[i] = !on[i]; show(i); });
+  show(null);
+});
+
+/* 7. HTML: class — ім'я коробки */
+add('classattr', 'HTML', (el) => {
+  const K = [
+    ['site-header', '<header class="site-header">', 'Одна смуга меню на сторінці.'],
+    ['page-head', '<div class="page-head">', 'Рядок «заголовок + кнопка».'],
+    ['notes', '<section class="notes">', 'Контейнер для всіх карток.'],
+    ['note', '<article class="note">', 'Тут цікаво: у шаблоні це <b>один рядок</b> усередині <code>{% for note in notes %}</code>, а в HTML — <b>5 елементів</b> з тим самим класом. Одне CSS-правило <code>.note { … }</code> оформить усі.'],
+    ['button', '<a class="button" href="…">', 'Головна дія. Клас можна дати будь-якому тегу.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 2 · HTML</p>
+    <h2><code>class</code> — ім’я, за яким CSS знайде коробку</h2>
+    <p class="lead">HTML каже <b>що</b> це, а <code>class</code> дає коробці <b>ім’я типу</b>: «це картка нотатки».</p>
+    <pre class="log" style="min-height:0">{% for note in notes %}
+&lt;article <span class="warn">class="note"</span>&gt;          ← шаблон: 1 рядок
+    &lt;h2&gt;{{ note.title }}&lt;/h2&gt; …
+&lt;/article&gt;
+{% endfor %}
+
+<span class="ok">.note</span> { border: 1px solid #dee2e6; }   ← CSS: 1 правило</pre>
+    <table class="tbl"><tbody>
+      <tr><td><code>class="note"</code></td><td>тип коробки — може бути на <b>багатьох</b> елементах; для стилів</td></tr>
+      <tr><td><code>id="navbarNav"</code></td><td>одна <b>унікальна</b> коробка; для посилань і JS</td></tr>
+      <tr><td><code>class="note shadow"</code></td><td>кілька імен через пробіл — так і працює Bootstrap: <code>class="card h-100 shadow-sm"</code></td></tr>
+    </tbody></table>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Натисни клас — CSS знайде всі такі коробки</span>
+    <div class="chips">${K.map((k, i) => `<button class="chip" data-i="${i}" type="button">.${k[0]}</button>`).join('')}</div>
+    <div id="v"></div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = i => {
+    const k = K[i];
+    $$('.chip', el).forEach(b => b.classList.toggle('sel', +b.dataset.i === i));
+    live($('#v', el), PAGE_HTML, RAW_CSS + `\n.${k[0]} { outline: 3px solid #C9581C; outline-offset: 2px; background: #FBE6D6; }`, 1000, 560);
+    const n = new DOMParser().parseFromString(`<body>${PAGE_HTML}</body>`, 'text/html').querySelectorAll('.' + k[0]).length;
+    $('#cap', el).innerHTML = `<code>${esc(k[1])}</code> → селектор <code>.${k[0]}</code> знайшов <b>${n}</b> ${n === 1 ? 'елемент' : 'елементів'}. ${k[2]}`;
+  };
+  $$('.chip', el).forEach(b => b.onclick = () => show(+b.dataset.i));
+  show(3);
+});
+
+/* 8. CSS: анатомія правила, по одному правилу */
+add('rule', 'CSS', (el) => {
+  const R = [
+    ['background', '#fff'], ['border', '1px solid #dee2e6'], ['border-radius', '8px'], ['padding', '16px'],
+    ['box-shadow', '0 1px 3px rgba(0,0,0,.12)'], ['font-family', 'system-ui, Arial, sans-serif'], ['max-width', '320px'],
+  ];
+  const on = R.map(() => false);
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 3 · CSS</p>
+    <h2>CSS-правило: кому — що — яке</h2>
+    <div class="formula"><span class="f-what" data-l="селектор: кому">.note</span><span class="f-sep">{</span><span class="f-bp" data-l="властивість: що">border</span><span class="f-sep">:</span><span class="f-val" data-l="значення: яке">1px solid #dee2e6</span><span class="f-sep">;}</span></div>
+    <p class="lead">Селектор знаходить коробки (за класом, тегом, id), а властивості змінюють їхній вигляд. Ось і все CSS.</p>
+    <p class="note">Підключається у Django файлом <code>static/css/style.css</code> через <code>{% load static %}</code> і <code>&lt;link rel="stylesheet" href="{% static 'css/style.css' %}"&gt;</code> у <code>base.html</code>.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Збери картку з властивостей</span>
+    <div class="chips">${R.map((r, i) => `<button class="chip" data-i="${i}" type="button">${r[0]}</button>`).join('')}</div>
+    <pre class="log" id="css" style="min-height:0"></pre>
+    <div id="v"></div>
+  </div>`;
+  const show = () => {
+    $$('.chip', el).forEach((b, i) => b.classList.toggle('sel', on[i]));
+    const css = `.note {\n${R.filter((_, i) => on[i]).map(r => `  ${r[0]}: ${r[1]};`).join('\n') || '  /* порожньо — вигляд браузера за замовчуванням */'}\n}`;
+    $('#css', el).textContent = css;
+    live($('#v', el), NOTE_HTML(NOTES[1], ''), 'body{margin:16px;background:#f8f9fa}\n.note h2{margin:0 0 6px}\n' + css, 480, 480, '/notes/');
+  };
+  $$('.chip', el).forEach(b => b.onclick = () => { on[+b.dataset.i] = !on[+b.dataset.i]; show(); });
+  show();
+});
+
+/* 9. CSS: box model */
+add('boxmodel', 'CSS', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 3 · CSS</p>
+    <h2>Box model: кожна коробка — чотири шари</h2>
+    <p class="lead">Усі «відступи» на сайті — це лише <b>padding</b> (всередині рамки) і <b>margin</b> (зовні рамки).</p>
+    <table class="tbl"><tbody>
+      <tr><td><span class="pill info">content</span></td><td>текст і вміст</td></tr>
+      <tr><td><span class="pill ok">padding</span></td><td>простір <b>всередині</b> рамки — фон його зафарбовує</td></tr>
+      <tr><td><span class="pill warn">border</span></td><td>рамка</td></tr>
+      <tr><td><span class="pill hot">margin</span></td><td>простір <b>зовні</b> — відштовхує сусідів, прозорий</td></tr>
+    </tbody></table>
+    <p class="tip blue">У Bootstrap це класи: <code>p-3</code> = padding 16px, <code>mb-3</code> = margin-bottom 16px, <code>border</code>, <code>rounded</code>. Ті самі чотири шари, лише короткі імена.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Крути — дивись, звідки береться розмір</span>
+    <div class="range"><span>width (content)</span><input type="range" id="w" min="120" max="300" value="220"><b id="wv"></b></div>
+    <div class="range"><span>padding</span><input type="range" id="p" min="0" max="40" value="16"><b id="pv"></b></div>
+    <div class="range"><span>border</span><input type="range" id="b" min="0" max="12" value="2"><b id="bv"></b></div>
+    <div class="range"><span>margin</span><input type="range" id="m" min="0" max="40" value="16"><b id="mv"></b></div>
+    <div class="controls"><label><input type="checkbox" id="bs"> <code>box-sizing: border-box</code></label></div>
+    <div class="bmwrap" id="bm"></div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = () => {
+    const w = +$('#w', el).value, p = +$('#p', el).value, b = +$('#b', el).value, m = +$('#m', el).value, bb = $('#bs', el).checked;
+    ['w', 'p', 'b', 'm'].forEach(k => $('#' + k + 'v', el).textContent = $('#' + k, el).value + 'px');
+    const content = bb ? Math.max(0, w - 2 * p - 2 * b) : w, total = bb ? w : w + 2 * p + 2 * b;
+    $('#bm', el).innerHTML = `<div class="bm-m" style="padding:${m}px"><span class="bl">margin ${m}</span><div class="bm-b" style="border-width:${b}px"><div class="bm-p" style="padding:${p}px"><span class="bl">padding ${p}</span><div class="bm-c" style="width:${content}px">content ${content}px</div></div></div></div>`;
+    $('#cap', el).innerHTML = bb
+      ? `<code>border-box</code>: <code>width: ${w}px</code> — це <b>вся</b> коробка разом з padding і border. Вміст стиснувся до ${content}px. Bootstrap вмикає це для всіх елементів — тому <code>col-6</code> рівно 50%.`
+      : `Видима ширина = ${w} + 2×${p} + 2×${b} = <b>${total}px</b>, хоча написано <code>width: ${w}px</code>. Через це «50% + padding» вилазить за 50%.`;
+  };
+  $$('input', el).forEach(i => i.oninput = show);
+  show();
+});
+
+/* 10. CSS: flexbox — поставити поруч */
+add('flex', 'CSS', (el) => {
+  const O = {
+    display: ['block', 'flex'],
+    justify: ['flex-start', 'space-between', 'center'],
+    wrap: ['nowrap', 'wrap'],
+    width: ['auto', '100%', 'calc((100% - 48px) / 3)'],
+  };
+  const st = { display: 'block', justify: 'flex-start', wrap: 'nowrap', width: 'auto' };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 3 · CSS</p>
+    <h2>Flexbox: «постав поруч»</h2>
+    <p class="lead"><code>display: flex</code> на батьківській коробці ставить дітей <b>в рядок</b>. Далі вирішуємо, як їх розподілити.</p>
+    <table class="tbl"><tbody>
+      <tr><td><code>justify-content</code></td><td>як розподілити по горизонталі: зліва / по краях / по центру</td></tr>
+      <tr><td><code>flex-wrap: wrap</code></td><td>не влазить — <b>переносити</b> на новий рядок</td></tr>
+      <tr><td><code>gap</code></td><td>проміжок між дітьми</td></tr>
+      <tr><td><code>width</code> дитини</td><td>скільки місця займає кожна</td></tr>
+    </tbody></table>
+    <p class="tip blue">Запам’ятай цей екран: <code>.row</code> у Bootstrap = <code>display: flex; flex-wrap: wrap</code>, а <code>d-flex justify-content-between</code> — буквально ці властивості.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Збери розкладку списку нотаток</span>
+    <div class="fopts">${Object.entries(O).map(([k, vs]) => `<div><b>${{ display: '.notes display', justify: '.notes justify-content', wrap: '.notes flex-wrap', width: '.note width' }[k]}</b><div class="tabs">${vs.map(v => `<button class="btn ghost op" data-k="${k}" data-v="${v}" type="button">${v.replace('calc((100% - 48px) / 3)', '1/3')}</button>`).join('')}</div></div>`).join('')}</div>
+    <pre class="log" id="css" style="min-height:0"></pre>
+    <div id="v"></div>
+  </div>`;
+  const show = () => {
+    $$('.op', el).forEach(b => b.classList.toggle('sel', st[b.dataset.k] === b.dataset.v));
+    const css = `.notes {\n  display: ${st.display};\n  justify-content: ${st.justify};\n  flex-wrap: ${st.wrap};\n  gap: 24px;\n}\n.note { width: ${st.width}; }`;
+    $('#css', el).textContent = css;
+    const base = HAND_CSS.split('/* планшет')[0].replace(/\.notes \{[^}]*\}/, '').replace('width: 100%; background', 'background');
+    live($('#v', el), PAGE_HTML, base + '\n' + css, 1000, 560);
+  };
+  $$('.op', el).forEach(b => b.onclick = () => { st[b.dataset.k] = b.dataset.v; show(); });
+  show();
+});
+
+/* 11. CSS: media query */
+add('media', 'CSS', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 3 · CSS</p>
+    <h2>Media query: «якщо екран ширший — додай правила»</h2>
+    <p class="lead">Браузер знає свою ширину. <code>@media (min-width: 768px) { … }</code> вмикає правила <b>лише</b> на екранах від 768px.</p>
+    <p><b>Mobile first</b>: спершу правила для телефона (без умов), потім <b>додаємо</b> для ширших. Більша умова записана нижче — вона й перемагає.</p>
+    <pre class="code" id="code"></pre>
+    <p class="note">Django про ширину нічого не знає: вона не надсилається на сервер. Усе вирішує браузер — і перераховує при зміні розміру вікна.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Тягни ширину екрана</span>
+    <div class="range"><span>Ширина</span><input type="range" id="w" min="320" max="1300" step="10" value="1000"><b id="wv"></b></div>
+    <div id="v"></div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const CODE = [
+    ['.note { width: 100%; }', 'base', '← телефон: завжди'],
+    ['', '', ''],
+    ['@media (min-width: 768px) {', 'md', ''],
+    ['  .note { width: calc((100% - 24px) / 2); }', 'md', '← від 768: 2 в ряд'],
+    ['}', 'md', ''],
+    ['@media (min-width: 992px) {', 'lg', ''],
+    ['  .note { width: calc((100% - 48px) / 3); }', 'lg', '← від 992: 3 в ряд'],
+    ['}', 'lg', ''],
+  ];
+  let timer;
+  const show = () => {
+    const w = +$('#w', el).value, md = w >= 768, lg = w >= 992;
+    $('#wv', el).textContent = w + 'px';
+    $('#code', el).innerHTML = CODE.map(c => `<span class="ln${(c[1] === 'base' || (c[1] === 'md' && md) || (c[1] === 'lg' && lg)) && c[0] ? ' pick' : ''}">${esc(c[0])}${c[2] ? `  <span class="dim">${esc(c[2])}</span>` : ''}</span>`).join('');
+    $('#cap', el).innerHTML = `${w}px → ${lg ? '<b>3 в ряд</b> (діють обидві умови, нижня перемагає)' : md ? '<b>2 в ряд</b> (умова 768 виконується, 992 — ні)' : '<b>1 в ряд</b> (жодна умова не виконується — працює базове правило)'}.`;
+    clearTimeout(timer);
+    timer = setTimeout(() => live($('#v', el), PAGE_HTML, HAND_CSS, w, w < 560 ? Math.max(220, w * .7) : 560), 60);
+  };
+  $('#w', el).oninput = show;
+  show();
+});
+
+/* 12. Сторінка руками: скільки це CSS */
+add('hand', 'CSS', (el) => {
+  const lines = HAND_CSS.split('\n').length;
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 3 · CSS</p>
+    <h2>Сторінка нотаток на чистому CSS</h2>
+    <p class="lead">Ми щойно написали її самі: <b>${lines} рядків</b> CSS для однієї сторінки.</p>
+    <p>А на сайті ще потрібні:</p>
+    <ul style="margin:0;padding-left:22px;line-height:1.7">
+      <li>гамбургер-меню на телефоні (CSS + JS)</li>
+      <li>форми: поля, підписи, червоні помилки</li>
+      <li>кнопки: hover, focus, disabled</li>
+      <li>сповіщення «Нотатку створено», модальні вікна</li>
+      <li>однаковий вигляд у Chrome, Firefox, Safari</li>
+      <li>фокус і контраст для доступності</li>
+    </ul>
+    <p class="tip">Кожна команда писала це заново — тисячі рядків. <b>Bootstrap — це ці тисячі рядків, уже написані й перевірені.</b> Далі побачимо: кожен клас Bootstrap — це CSS, який ти щойно писав сам.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs"><button class="btn ghost sc" data-k="raw" type="button">Голий HTML</button><button class="btn ghost sc" data-k="hand" type="button">+ наш CSS (${lines} рядків)</button></div>
+    <div id="v"></div>
+    <details class="reveal"><summary>Показати весь CSS</summary><pre class="log" style="min-height:0;max-height:320px;overflow:auto">${esc(HAND_CSS)}</pre></details>
+  </div>`;
+  const show = k => { $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); live($('#v', el), PAGE_HTML, k === 'raw' ? RAW_CSS : HAND_CSS, 1100, 580); };
+  $$('.sc', el).forEach(b => b.onclick = () => show(b.dataset.k));
+  show('hand');
+});
+
+/* ================= ЧАСТИНА 4: Bootstrap ================= */
+
+/* Bootstrap: та сама сторінка без Bootstrap і з ним */
+add('start', 'Bootstrap', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 4 · Bootstrap</p>
+    <h2>Bootstrap: той самий CSS, тільки вже написаний</h2>
+    <p class="lead">Ті самі нотатки, той самий view, та сама база. Замість нашого CSS-файлу — один <code>&lt;link&gt;</code> на Bootstrap і <span class="key">class="…"</span> у шаблонах.</p>
     <p>Bootstrap — це <b>готовий CSS-файл</b> (і трохи JS), який браузер завантажує з CDN. У ньому тисячі правил на кшталт <code>.btn</code>, <code>.card</code>, <code>.col-md-6</code>. Ти не пишеш CSS — ти <b>вибираєш класи</b>.</p>
     <p class="tip">Головне речення уроку: <span class="key">Django повертає HTML-текст із класами, а розкладає сторінку браузер</span>. Python ніколи не рахує колонки.</p>
   </div>
@@ -455,8 +1028,50 @@ add('start', 'Навіщо Bootstrap', (el) => {
   show('raw');
 });
 
-/* 2. Дизайнер бачить коробки */
-add('boxes', 'Думай коробками', (el) => {
+
+/* 13. Міст: наш CSS ↔ класи Bootstrap */
+add('bmap', 'Bootstrap', (el) => {
+  const M = [
+    ['Поля сторінки', '.page { max-width: 960px;\n        margin: 0 auto; padding: 0 12px; }', 'container', 'Те саме, тільки max-width змінюється на кожному breakpoint: 540 / 720 / 960 / 1140 / 1320px.'],
+    ['Заголовок і кнопка по краях', '.page-head { display: flex;\n  justify-content: space-between;\n  align-items: center; }', 'd-flex justify-content-between align-items-center', 'Буквально ті самі властивості — кожна стала окремим класом-утилітою.'],
+    ['Відступ знизу 24px', 'margin-bottom: 24px;', 'mb-4', '<code>m</code> = margin, <code>b</code> = bottom, <code>4</code> = крок шкали (24px).'],
+    ['Картки поруч з переносом', '.notes { display: flex;\n         flex-wrap: wrap; gap: 24px; }', 'row g-4', '<code>.row</code> = flex + wrap; <code>g-4</code> = проміжок 24px.'],
+    ['1 → 2 → 3 в ряд', '.note { width: 100%; }\n@media (min-width: 768px) {\n  .note { width: calc((100% - 24px)/2); } }\n@media (min-width: 992px) {\n  .note { width: calc((100% - 48px)/3); } }', 'row row-cols-1 row-cols-md-2 row-cols-lg-3 + col', 'Дві наші media query → два класи. <code>md</code> = «від 768px», <code>lg</code> = «від 992px».'],
+    ['Картка', '.note { background: #fff;\n  border: 1px solid #dee2e6;\n  border-radius: 8px; padding: 16px;\n  box-shadow: 0 1px 3px rgba(0,0,0,.08); }', 'card shadow-sm + card-body', 'Компонент: рамка, заокруглення, фон — у <code>card</code>, внутрішній відступ — у <code>card-body</code>.'],
+    ['Сірий другорядний текст', '.note p { color: #6c757d; }', 'text-muted', 'Утиліта кольору тексту.'],
+    ['Синя кнопка', '.button { background: #0d6efd; color: #fff;\n  padding: 8px 14px; border-radius: 6px; }', 'btn btn-primary', 'Плюс те, чого ми не писали: hover, focus, disabled, однаково в усіх браузерах.'],
+    ['Смуга меню', '.site-header { display: flex; … background: #212529; }\n/* + гамбургер на телефоні: ще CSS і JS */', 'navbar navbar-expand-lg navbar-dark bg-dark', 'Гамбургер-меню ми взагалі не писали — у Bootstrap воно готове (CSS + bootstrap.bundle.js).'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Частина 4 · Bootstrap</p>
+    <h2>Кожен клас Bootstrap — це CSS, який ти вже писав</h2>
+    <p class="lead">Bootstrap не придумує нового. Він дає <b>короткі імена</b> тим самим правилам: замість писати CSS-файл — ставиш класи в HTML.</p>
+    <table class="tbl"><thead><tr><th>Що робимо</th><th>Клас Bootstrap</th></tr></thead><tbody>
+      ${M.map((m, i) => `<tr class="click" data-i="${i}"><td>${m[0]}</td><td><code>${esc(m[2])}</code></td></tr>`).join('')}
+    </tbody></table>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Натисни рядок — порівняй</span>
+    <div style="display:grid;grid-template-columns:1fr;gap:10px">
+      <div><span class="pill hot">наш CSS (частина 3)</span><pre class="log" id="a" style="min-height:0;margin-top:6px"></pre></div>
+      <div><span class="pill info">Bootstrap: лише класи в HTML (по елементах)</span><pre class="log" id="b" style="min-height:0;margin-top:6px"></pre></div>
+    </div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = i => {
+    const m = M[i];
+    $$('tr.click', el).forEach(r => r.classList.toggle('sel', +r.dataset.i === i));
+    $('#a', el).textContent = m[1];
+    $('#b', el).textContent = m[2].split(' + ').map(c => `class="${c}"`).join('\n');
+    $('#cap', el).innerHTML = m[3];
+  };
+  $$('tr.click', el).forEach(r => r.onclick = () => show(+r.dataset.i));
+  show(4);
+});
+
+/* Ескіз → назви Bootstrap */
+add('boxes', 'Bootstrap', (el) => {
   const INFO = {
     nav: ['Навігація', 'navbar navbar-expand-lg', 'Смуга на всю ширину. Усередині — свій <code>.container</code>, тому логотип стоїть на одній лінії з контентом.'],
     container: ['Сторінка з полями', 'container', 'Обмежує ширину контенту (на ноутбуці — 960px) і ставить його по центру. Без нього текст розтягнувся б від краю до краю монітора.'],
@@ -472,9 +1087,9 @@ add('boxes', 'Думай коробками', (el) => {
   };
   el.innerHTML = `
   <div class="text">
-    <p class="eyebrow">Як думає дизайнер</p>
-    <h2>Будь-яка сторінка — це коробки в коробках</h2>
-    <p class="lead">Перш ніж писати класи, дизайнер малює <b>прямокутники</b>: де смуга меню, де поля сторінки, скільки карток у ряд.</p>
+    <p class="eyebrow">Частина 4 · Bootstrap</p>
+    <h2>Коробки з ескізу отримують імена Bootstrap</h2>
+    <p class="lead">Ескіз із частини 1 той самий: смуга меню, поля сторінки, заголовок, картки в ряд.</p>
     <p>Bootstrap дає цим коробкам <b>імена</b>. Твоя робота — побачити коробку і назвати її правильним класом.</p>
     <pre class="sketch">┌───────── navbar ─────────┐
 │ ┌────── container ─────┐ │
@@ -499,7 +1114,7 @@ add('boxes', 'Думай коробками', (el) => {
 });
 
 /* 3. Лінійка 12 колонок */
-add('ruler', 'Сітка', (el) => {
+add('ruler', 'Bootstrap · сітка', (el) => {
   const P = [['12', [12]], ['6 + 6', [6, 6]], ['4 + 4 + 4', [4, 4, 4]], ['8 + 4', [8, 4]], ['3 + 9', [3, 9]], ['3 × 4', [3, 3, 3, 3]], ['7 + 7 ⚠', [7, 7]]];
   el.innerHTML = `
   <div class="text">
@@ -531,7 +1146,7 @@ add('ruler', 'Сітка', (el) => {
 });
 
 /* 4. Ієрархія і відступи */
-add('nest', 'Сітка', (el) => {
+add('nest', 'Bootstrap · сітка', (el) => {
   const M = {
     ok: ['✅ Правильно', 'container → row → col → вміст', 'Поле контейнера (12px) «з’їдає» від’ємний margin рядка (−12px), а колонка повертає свої 12px. Підсумок: <b>текст колонок стоїть рівно на лінії заголовка</b> — червона пунктирна лінія.'],
     norow: ['❌ Вміст прямо в row', 'container → row → вміст', 'Рядок має margin −12px, а колонки, яка повернула б відступ, немає. Текст <b>вилазить за лінію</b> на 12px ліворуч.'],
@@ -574,7 +1189,7 @@ add('nest', 'Сітка', (el) => {
 });
 
 /* 5. Breakpoints: ширина екрана вирішує */
-add('bp', 'Ширина екрана', (el) => {
+add('bp', 'Bootstrap · ширина екрана', (el) => {
   const CL = 'row-cols-1 row-cols-md-2 row-cols-lg-3';
   el.innerHTML = `
   <div class="text">
@@ -608,7 +1223,7 @@ add('bp', 'Ширина екрана', (el) => {
 });
 
 /* 6. Граматика класу */
-add('grammar', 'Граматика класів', (el) => {
+add('grammar', 'Bootstrap · класи', (el) => {
   const C = [
     ['col-12', 'col', '', '12', 'ширина колонки 12/12 = 100% — на будь-якому екрані', '.col-12 { flex: 0 0 auto; width: 100%; }'],
     ['col-md-8', 'col', 'md', '8', 'від 768px колонка займає 8/12 = 66.7%', '@media (min-width: 768px) {\n  .col-md-8 { flex: 0 0 auto; width: 66.666667%; }\n}'],
@@ -739,7 +1354,7 @@ add('flow', 'Від view до пікселів', (el, ctx) => {
 });
 
 /* 8. Карта коду: note_list.html ↔ екран */
-add('codemap', 'Розбір шаблону', (el) => {
+add('codemap', 'Bootstrap · розбір шаблону', (el) => {
   const L = [
     ['<div class="d-flex justify-content-between align-items-center mb-4">', 'hdr'],
     ['    <h1 class="h2 mb-1">Мої нотатки</h1>', 'hdr'],
@@ -799,7 +1414,7 @@ add('codemap', 'Розбір шаблону', (el) => {
 });
 
 /* 9. Форма: центрування і звідки класи у полях */
-add('form', 'Форма в Bootstrap', (el) => {
+add('form', 'Bootstrap · форма', (el) => {
   el.innerHTML = `
   <div class="text">
     <p class="eyebrow">note_form.html</p>
@@ -884,6 +1499,8 @@ add('recipe', 'Алгоритм верстки', (el) => {
 /* 11. Перевір себе */
 add('quiz', 'Перевір себе', (el) => {
   const Q = [
+    ['Картки нотаток (<code>&lt;article&gt;</code>) на голому HTML стоять одна під одною. Чому?', ['так задумав Django', '<code>article</code> — block-елемент: на всю ширину, з нового рядка', 'бракує Bootstrap JS', 'забули <code>class</code>'], 1, 'Block-елементи займають увесь рядок. Поставити їх поруч — робота CSS: <code>display: flex</code> (у Bootstrap — <code>.row</code>).'],
+    ['<code>mb-3</code> у Bootstrap — це який CSS?', ['<code>margin-bottom: 1rem</code> (16px)', '<code>max-width: 3</code>', '<code>padding: 3px</code>', 'media query від 3px'], 0, 'm = margin, b = bottom, 3 = крок шкали (16px). Звичайний box model.'],
     ['<code>&lt;div class="col-12 col-md-6"&gt;</code> × 4 на екрані 1300px. Скільки в ряд?', ['1', '2', '4', '12'], 1, '1300 ≥ 768 → діє <code>col-md-6</code> (6/12). Ширших правил немає — <b>2 в ряд</b>. <code>md</code> = «від 768px і більше».'],
     ['Де в Django-проєкті вирішується, скільки карток у ряд на телефоні?', ['у view', 'у моделі Note', 'у класах шаблону, а застосовує браузер', 'у settings.py'], 2, 'View і модель дають лише <b>дані</b>. Шаблон пише класи, браузер міряє ширину і застосовує CSS Bootstrap.'],
     ['Текст поклали прямо в <code>.row</code>, без <code>.col</code>. Що буде?', ['нічого, все ок', 'текст вилізе за лінію контейнера на 12px', 'Django видасть помилку', 'текст сховається'], 1, '<code>.row</code> має margin −12px. Повернути відступ мала колонка — її немає.'],
@@ -894,7 +1511,7 @@ add('quiz', 'Перевір себе', (el) => {
   el.innerHTML = `
   <div class="text">
     <p class="eyebrow">Перевір себе</p>
-    <h2>5 запитань</h2>
+    <h2>7 запитань</h2>
     <p class="lead">Спершу подумай, потім натискай.</p>
     <div class="stats"><div class="stat"><span class="sl">Питання</span><span class="big" id="qn"></span></div><div class="stat"><span class="sl">Правильно</span><span class="big" id="qs">0</span></div></div>
   </div>
@@ -931,18 +1548,22 @@ add('summary', 'Підсумок', (el) => {
   el.innerHTML = `
   <div class="text">
     <p class="eyebrow">Підсумок</p>
-    <h2>П’ять речень про Bootstrap</h2>
+    <h2>Шість речень уроку</h2>
     <div class="sumlist">
-      <div class="sumrow"><span class="sn">1</span><span>Bootstrap — CSS + JS у браузері. Django лише друкує класи в HTML.</span></div>
-      <div class="sumrow"><span class="sn">2</span><span>Сторінка — коробки: <code>container → row → col → вміст</code>.</span></div>
-      <div class="sumrow"><span class="sn">3</span><span>Рядок = 12 частин; більше 12 — перенос.</span></div>
-      <div class="sumrow"><span class="sn">4</span><span><code>md</code> = «від 768px і ширше». Пиши для телефона, додавай для ширших.</span></div>
-      <div class="sumrow"><span class="sn">5</span><span>Клас = <code>що-від_якого_екрана-скільки</code>.</span></div>
+      <div class="sumrow"><span class="sn">1</span><span>Дизайн: що головне → ескіз коробками → телефон спершу.</span></div>
+      <div class="sumrow"><span class="sn">2</span><span>HTML — структура (<i>що це</i>), <code>class</code> — ім’я коробки.</span></div>
+      <div class="sumrow"><span class="sn">3</span><span>CSS — вигляд: box model, flex «поруч», media query «на ширшому екрані».</span></div>
+      <div class="sumrow"><span class="sn">4</span><span>Bootstrap — той самий CSS, уже написаний: класи замість правил.</span></div>
+      <div class="sumrow"><span class="sn">5</span><span><code>container → row → col → вміст</code>; рядок = 12 частин; <code>md</code> = «від 768px».</span></div>
+      <div class="sumrow"><span class="sn">6</span><span>Django друкує HTML із класами, розкладає сторінку браузер.</span></div>
     </div>
   </div>
   <div class="widget">
     <span class="wlabel">Де читати в книзі</span>
     <table class="tbl"><tbody>
+      <tr><td>Дизайн: ієрархія, компонування</td><td>${book('05_frontend_and_templates/design_foundations_full/', 'Основи дизайну')}</td></tr>
+      <tr><td>HTML: дерево, семантика, block / inline, class</td><td>${book('05_frontend_and_templates/html_basics_full/', 'HTML основи')}</td></tr>
+      <tr><td>CSS: правило, box model, flexbox, media queries</td><td>${book('05_frontend_and_templates/css_basics_full/', 'CSS основи')}</td></tr>
       <tr><td>Коробки, сітка, breakpoints з живими прикладами</td><td>${book(CH + '#grid', 'Bootstrap 5 · Сітка')}</td></tr>
       <tr><td>Від view до пікселів, розбір шаблонів цього проєкту</td><td>${book(CH + '#django-flow', 'Bootstrap 5 · Django → браузер')}</td></tr>
       <tr><td>Компоненти: navbar, card, форми, alerts, modal</td><td>${book(CH + '#components', 'Bootstrap 5 · Компоненти')}</td></tr>
