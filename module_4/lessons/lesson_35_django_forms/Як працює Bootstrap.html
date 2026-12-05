@@ -324,13 +324,14 @@ a { color: var(--signal); }
 .chip { font-family: var(--mono); font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 2px solid var(--line); background: #fff; cursor: pointer; }
 .chip:hover { border-color: var(--signal); }
 .chip.sel { border-color: var(--hot); background: var(--hot-soft); }
-.formula { display: flex; flex-wrap: wrap; gap: 4px; font-family: var(--mono); font-size: 26px; align-items: flex-end; }
-.formula span { padding: 4px 10px 22px; border-radius: 8px; position: relative; }
-.formula span::after { content: attr(data-l); position: absolute; left: 8px; bottom: 2px; font-family: var(--body); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+.formula { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--mono); font-size: 26px; align-items: flex-start; }
+.formula span { padding: 4px 12px 6px; border-radius: 8px; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.formula span::after { content: attr(data-l); margin-top: 4px; font-family: var(--body); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; line-height: 1.2; }
 .f-what { background: var(--signal-soft); } .f-what::after { color: var(--signal); }
 .f-bp { background: var(--hot-soft); } .f-bp::after { color: var(--hot-ink); }
 .f-val { background: var(--ok-soft); } .f-val::after { color: var(--ok); }
-.f-sep { padding: 4px 0 22px !important; color: var(--muted); }
+.f-sep { padding: 4px 0 !important; color: var(--muted); }
+.f-sep::after { content: none !important; }
 
 /* хто за що відповідає */
 .who { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 10px; border-radius: 999px; }
@@ -681,7 +682,7 @@ add('tree', 'HTML', (el) => {
   build();
 });
 
-/* 5. HTML: семантика */
+/* 5. HTML: правильні теги */
 add('semantic', 'HTML', (el) => {
   const V = {
     soup: `<div class="top">
@@ -707,23 +708,26 @@ add('semantic', 'HTML', (el) => {
   </article>
 </main>`,
   };
-  const LM = { header: 'банер сайту', nav: 'навігація', main: 'основний вміст', article: 'окремий запис', h1: 'заголовок 1 рівня', h2: 'заголовок 2 рівня', a: 'посилання', footer: 'підвал', section: 'розділ' };
+  const LM = { header: 'шапка сайту', nav: 'меню', main: 'основна частина', article: 'нотатка', h1: 'головний заголовок', h2: 'заголовок', a: 'посилання', footer: 'низ', section: 'розділ' };
+  const SAY = { a: 1, h1: 1, h2: 1 };
   el.innerHTML = `
   <div class="text">
     <p class="eyebrow">Частина 2 · HTML</p>
-    <h2>Семантика: тег каже, <i>що це</i></h2>
-    <p class="lead"><code>&lt;div&gt;</code> — «просто коробка». <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;article&gt;</code>, <code>&lt;h1&gt;</code> — коробки зі <b>змістом</b>.</p>
-    <table class="tbl"><thead><tr><th>Хто читає теги</th><th>Що йому дає семантика</th></tr></thead><tbody>
-      <tr><td>скрінрідер</td><td>«перейти до навігації», «наступний заголовок»</td></tr>
-      <tr><td>Google</td><td>де головний заголовок і основний текст</td></tr>
-      <tr><td>браузер</td><td>посилання клікаються, клавіша Tab ходить по них</td></tr>
-      <tr><td>інший розробник</td><td>читає шаблон як план сторінки</td></tr>
+    <h2>Правильний тег замість <code>&lt;div&gt;</code></h2>
+    <p class="lead">Усе можна зверстати самими <code>&lt;div&gt;</code> — на вигляд буде те саме. Але <code>&lt;div&gt;</code> нічого не каже про вміст.</p>
+    <p>Правильний тег одразу каже, <b>що</b> всередині:</p>
+    <table class="tbl"><tbody>
+      <tr><td><code>&lt;nav&gt;</code></td><td>меню</td></tr>
+      <tr><td><code>&lt;h1&gt;</code>, <code>&lt;h2&gt;</code></td><td>заголовки</td></tr>
+      <tr><td><code>&lt;a&gt;</code></td><td>посилання — на нього можна натиснути</td></tr>
+      <tr><td><code>&lt;main&gt;</code>, <code>&lt;article&gt;</code></td><td>основний вміст, окрема нотатка</td></tr>
     </tbody></table>
-    <p class="note">Вигляд від семантики не залежить — його дає CSS. Bootstrap теж працює і з <code>div</code>, і з <code>article</code>: класи важливіші за теги.</p>
+    <p><b>Кому це треба?</b> Незрячі люди «читають» сайт програмою, яка промовляє сторінку вголос (вона називається <b>скрінрідер</b>; у Windows є вбудована — «Диктор», Ctrl+Win+Enter). Вона не бачить кольорів — лише теги. Бачить <code>&lt;nav&gt;</code> — каже «меню». Бачить самі <code>&lt;div&gt;</code> — каже «група, група, текст…».</p>
+    <p class="note">Ще правильні теги допомагають Google і тобі самому: шаблон читається як план сторінки.</p>
   </div>
   <div class="widget">
-    <span class="wlabel">Один зміст — два HTML</span>
-    <div class="tabs"><button class="btn ghost sc" data-k="soup" type="button">❌ div-суп</button><button class="btn ghost sc" data-k="sem" type="button">✅ семантика</button></div>
+    <span class="wlabel">Однакова сторінка — два варіанти HTML. Що почує незряча людина?</span>
+    <div class="tabs"><button class="btn ghost sc" data-k="soup" type="button">❌ самі div</button><button class="btn ghost sc" data-k="sem" type="button">✅ правильні теги</button></div>
     <pre class="log" id="code" style="min-height:0"></pre>
     <div class="caption" id="cap"></div>
   </div>`;
@@ -731,10 +735,10 @@ add('semantic', 'HTML', (el) => {
     $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k));
     $('#code', el).textContent = V[k];
     const doc = new DOMParser().parseFromString(`<body>${V[k]}</body>`, 'text/html');
-    const found = Array.from(doc.body.querySelectorAll('*')).map(n => n.tagName.toLowerCase()).filter(t => LM[t]);
+    const found = Array.from(doc.body.querySelectorAll('*')).filter(n => LM[n.tagName.toLowerCase()]).map(n => { const t = n.tagName.toLowerCase(); return LM[t] + (SAY[t] ? ` «${n.textContent.trim()}»` : ''); });
     $('#cap', el).innerHTML = found.length
-      ? `Скрінрідер «бачить»: ${found.map(t => `<span class="pill ok">${t}: ${LM[t]}</span>`).join(' ')}`
-      : 'Скрінрідер «бачить»: <span class="pill bad">група, група, група, текст…</span> — жодного заголовка, посилання чи навігації. Пункти меню навіть не клікаються.';
+      ? `Програма скаже вголос: ${found.map(t => `<span class="pill ok">${esc(t)}</span>`).join(' ')}<br><span class="note">Людина розуміє, де меню, де заголовок і що можна натиснути.</span>`
+      : 'Програма скаже: <span class="pill bad">група, група, група, текст…</span> Людина не знає, де меню і що можна натиснути. А «Всі нотатки» в <code>&lt;div&gt;</code> не клікається навіть мишею — це просто текст.';
   };
   $$('.sc', el).forEach(b => b.onclick = () => show(b.dataset.k));
   show('soup');
@@ -1010,7 +1014,7 @@ add('start', 'Bootstrap', (el) => {
     <p class="eyebrow">Частина 4 · Bootstrap</p>
     <h2>Bootstrap: той самий CSS, тільки вже написаний</h2>
     <p class="lead">Ті самі нотатки, той самий view, та сама база. Замість нашого CSS-файлу — один <code>&lt;link&gt;</code> на Bootstrap і <span class="key">class="…"</span> у шаблонах.</p>
-    <p>Bootstrap — це <b>готовий CSS-файл</b> (і трохи JS), який браузер завантажує з CDN. У ньому тисячі правил на кшталт <code>.btn</code>, <code>.card</code>, <code>.col-md-6</code>. Ти не пишеш CSS — ти <b>вибираєш класи</b>.</p>
+    <p>Bootstrap — це <b>готовий CSS-файл</b> (і трохи JS), який браузер завантажує з CDN (Content Delivery Network — публічний сервер, що роздає популярні бібліотеки, тут <code>cdn.jsdelivr.net</code>). У ньому тисячі правил на кшталт <code>.btn</code>, <code>.card</code>, <code>.col-md-6</code>. Ти не пишеш CSS — ти <b>вибираєш класи</b>.</p>
     <p class="tip">Головне речення уроку: <span class="key">Django повертає HTML-текст із класами, а розкладає сторінку браузер</span>. Python ніколи не рахує колонки.</p>
   </div>
   <div class="widget">
@@ -1562,7 +1566,7 @@ add('summary', 'Підсумок', (el) => {
     <span class="wlabel">Де читати в книзі</span>
     <table class="tbl"><tbody>
       <tr><td>Дизайн: ієрархія, компонування</td><td>${book('05_frontend_and_templates/design_foundations_full/', 'Основи дизайну')}</td></tr>
-      <tr><td>HTML: дерево, семантика, block / inline, class</td><td>${book('05_frontend_and_templates/html_basics_full/', 'HTML основи')}</td></tr>
+      <tr><td>HTML: дерево, правильні теги, block / inline, class</td><td>${book('05_frontend_and_templates/html_basics_full/', 'HTML основи')}</td></tr>
       <tr><td>CSS: правило, box model, flexbox, media queries</td><td>${book('05_frontend_and_templates/css_basics_full/', 'CSS основи')}</td></tr>
       <tr><td>Коробки, сітка, breakpoints з живими прикладами</td><td>${book(CH + '#grid', 'Bootstrap 5 · Сітка')}</td></tr>
       <tr><td>Від view до пікселів, розбір шаблонів цього проєкту</td><td>${book(CH + '#django-flow', 'Bootstrap 5 · Django → браузер')}</td></tr>
