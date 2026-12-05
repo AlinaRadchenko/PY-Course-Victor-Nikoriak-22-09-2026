@@ -32,6 +32,40 @@
 
 **Довідник:** [FastAPI: архітектура, async і production-патерни](fastapi/fastapi_documentation.md): розділи 1–5 — до цього уроку.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 2 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| FastAPI над `NewsItem` | [2 · FastAPI над NewsItem](https://nikoriakviktor.github.io/news_hub/tutorials/02_fastapi_basics/fastapi_app/) | [Що таке FastAPI](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/what_is_fastapi/)<br>[Маршрути і валідація](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/routes_and_validation/) | маршрути, path/query-параметри, тіло запиту, `response_model` |
+| `Depends` і `lifespan` | [2 · Depends і lifespan](https://nikoriakviktor.github.io/news_hub/tutorials/02_fastapi_basics/depends_and_lifespan/) | [Залежності і lifespan](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/dependencies/) | впровадження залежностей, ресурси на старті й зупинці застосунку |
+| `POST /api/scrape` | [2 · POST /api/scrape](https://nikoriakviktor.github.io/news_hub/tutorials/02_fastapi_basics/scrape_endpoint/) | — | ендпоінт, що запускає парсер, коди відповідей |
+| OpenAPI, `/docs`, Postman | [2 · OpenAPI і Postman](https://nikoriakviktor.github.io/news_hub/tutorials/02_fastapi_basics/openapi_and_postman/) | [OpenAPI](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/openapi/) | звідки береться схема, Swagger UI, колекція з перевірками |
+| Async чи blocking | [2 · Async чи blocking](https://nikoriakviktor.github.io/news_hub/tutorials/02_fastapi_basics/async_measurements/) | [Три типи ендпоінтів](https://nikoriakviktor.github.io/news_hub/04_async/endpoint_types/)<br>[Блокуючий код](https://nikoriakviktor.github.io/news_hub/04_async/blocking_code/)<br>[ASGI і WSGI](https://nikoriakviktor.github.io/news_hub/04_async/asgi_vs_wsgi/) | `def` vs `async def`, що блокує event loop, заміри |
+| FastAPI, Flask, Django, DRF | — | [FastAPI, Flask і Django](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/fastapi_flask_django/)<br>[FastAPI і DRF](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/fastapi_vs_drf/)<br>[Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/) | чим відрізняються фреймворки і коли що брати |
+
+**Порядок читання після уроку:**
+
+1. [Крок 2. Перший API на FastAPI](https://nikoriakviktor.github.io/news_hub/tutorials/02_fastapi_basics/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/02_fastapi_basics/checkpoint/)
+2. [Частина III. Ядро FastAPI](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/)
+3. [Шпаргалка FastAPI](https://nikoriakviktor.github.io/news_hub/reference/fastapi_cheatsheet/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| Маршрут і обробник | `urls.py` + view-функція; тип параметра — конвертер `<int:pk>` | [URL Routing](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/url_routing_full/)<br>[Views](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/views_full/) |
+| `Depends` | прямого аналога немає: спільне — у middleware, декораторах (`@login_required`) або mixins CBV | [FBV → CBV](https://nikoriakviktor.github.io/notes_chat_app/tutorials/03_crud_and_architecture/cbv/) |
+| `lifespan` | `AppConfig.ready()` — код при старті | [Структура проєкту](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/project_structure_full/) |
+| OpenAPI і `/docs` | з коробки немає: DRF Browsable API, схема — пакетом `drf-spectacular` | [DRF](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/drf_rest_api_full/) |
+| `async def` чи `def` | Django підтримує async views, але ORM і більшість екосистеми — синхронні | [7A · Sync vs Async](https://nikoriakviktor.github.io/notes_chat_app/tutorials/07_async_django/7a_sync_vs_async/)<br>[WSGI vs ASGI](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/wsgi_vs_asgi/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#urls-views) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. Що поверне `NewsItem.from_raw(...)` для новини з заголовком «Коротко» (урок 37)?

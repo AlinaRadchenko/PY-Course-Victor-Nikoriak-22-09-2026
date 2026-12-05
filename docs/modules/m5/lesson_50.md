@@ -31,6 +31,36 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_5/lessons/lesson_50_compose_deploy/note_lesson_50_compose_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_5/lessons/lesson_50_compose_deploy/note_lesson_50_compose.ipynb){ .solutions-link } — `docker-compose.yml` обох проєктів як дані: порядок запуску за `depends_on` (хвилі, цикл, часова шкала старту), підстановка `${VAR}` і лапки в `.env`, IP клієнта за `X-Forwarded-For` і rate limit, гонка міграцій у двох репліках, бекап з `pipefail` і відновлення. Docker для ноутбука не потрібен; якщо він є — `docker compose config` і міні-стек `up --wait` запускаються наживо.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 11 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Порядок запуску: healthy | [11 · Порядок запуску](https://nikoriakviktor.github.io/news_hub/tutorials/11_compose_deploy/startup_order/) | [Docker Compose](https://nikoriakviktor.github.io/news_hub/10_docker_and_ci/compose/) | `depends_on` + `condition: service_healthy` |
+| nginx і справжній IP клієнта | [11 · nginx і IP клієнта](https://nikoriakviktor.github.io/news_hub/tutorials/11_compose_deploy/nginx_real_ip/) | [Секрети, заголовки, проксі](https://nikoriakviktor.github.io/news_hub/08_security/secrets_and_headers/) | проксі, `X-Forwarded-For`, кому довіряти |
+| Секрети в `.env` | [11 · Секрети в .env](https://nikoriakviktor.github.io/news_hub/tutorials/11_compose_deploy/env_secrets/) | [Змінні середовища](https://nikoriakviktor.github.io/news_hub/reference/env_vars/) | `$` і лапки, що не комітити |
+| Зовнішній сервіс не зупиняє старт | [11 · Зовнішній сервіс не зупиняє старт](https://nikoriakviktor.github.io/news_hub/tutorials/11_compose_deploy/external_services/) | — | деградація замість падіння |
+| Деплой, бекап і відновлення | [11 · Деплой на сервер](https://nikoriakviktor.github.io/news_hub/tutorials/11_compose_deploy/deploy/)<br>[11 · Бекап і відновлення](https://nikoriakviktor.github.io/news_hub/tutorials/11_compose_deploy/backup_restore/) | [Сервер у production](https://nikoriakviktor.github.io/news_hub/10_docker_and_ci/production_server/)<br>[Архітектура й production](https://nikoriakviktor.github.io/news_hub/reference/architecture/) | сервер, оновлення, бекап бази |
+
+**Порядок читання після уроку:**
+
+1. [Крок 11. Docker Compose і деплой](https://nikoriakviktor.github.io/news_hub/tutorials/11_compose_deploy/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/11_compose_deploy/checkpoint/)
+2. [Частина X. Docker, Compose і CI/CD](https://nikoriakviktor.github.io/news_hub/10_docker_and_ci/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| Compose: база, Redis, застосунок | ті самі сервіси + `migrate` при старті | [Крок 9. Deployment](https://nikoriakviktor.github.io/notes_chat_app/tutorials/09_deployment/)<br>[9 · PostgreSQL](https://nikoriakviktor.github.io/notes_chat_app/tutorials/09_deployment/postgresql/)<br>[9 · Redis](https://nikoriakviktor.github.io/notes_chat_app/tutorials/09_deployment/redis/) |
+| nginx і IP клієнта | `SECURE_PROXY_SSL_HEADER`, `USE_X_FORWARDED_HOST`; статику віддає nginx | [9 · Nginx](https://nikoriakviktor.github.io/notes_chat_app/tutorials/09_deployment/nginx/)<br>[Nginx + Gunicorn/Uvicorn](https://nikoriakviktor.github.io/notes_chat_app/11_deployment/deploy_12_nginx_gunicorn_uvicorn_full/) |
+| Секрети, деплой, бекап | `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `check --deploy` | [9 · Production Checklist](https://nikoriakviktor.github.io/notes_chat_app/tutorials/09_deployment/production_checklist/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#deploy) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. Що означає `localhost` усередині контейнера (урок 49)?

@@ -28,6 +28,31 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_43_ai_dev_tools/note_lesson_43_ai_review_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_43_ai_dev_tools/note_lesson_43_ai_review.ipynb){ .solutions-link } — ключ AI не потрібен: вправи на справжньому результаті агента.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 6 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Проєкт, у якому AI може працювати | [6 · Проєкт для AI-агента](https://nikoriakviktor.github.io/news_hub/tutorials/06_ai_dev_tools/ai_ready_project/) | [AI-агент у проєкті](https://nikoriakviktor.github.io/news_hub/09_integrations/ai_dev_tools/) | інструкції для агента, тести як рамка |
+| Одне завдання — два запити | [6 · Одне завдання — два запити](https://nikoriakviktor.github.io/news_hub/tutorials/06_ai_dev_tools/two_prompts/) | — | як формулювання запиту змінює результат |
+| Рецензія AI-коду тестами | [6 · Рецензія AI-коду тестами](https://nikoriakviktor.github.io/news_hub/tutorials/06_ai_dev_tools/review_with_tests/) | [Якість тестів](https://nikoriakviktor.github.io/news_hub/07_testing/quality/) | перевірка згенерованого коду, а не віра йому |
+
+**Порядок читання після уроку:**
+
+1. [Крок 6. AI-інструменти розробника](https://nikoriakviktor.github.io/news_hub/tutorials/06_ai_dev_tools/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/06_ai_dev_tools/checkpoint/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| AI-агент у проєкті | від фреймворку не залежить: ті самі правила — інструкції агенту, тести як рамка | [Основи тестування](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/testing_foundations_full/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#choose) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. Чому тест, що повторює формулу реалізації, нічого не перевіряє (урок 26)?

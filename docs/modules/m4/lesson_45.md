@@ -37,6 +37,25 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_45_architecture_patterns/note_lesson_45_architecture_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_45_architecture_patterns/note_lesson_45_architecture.ipynb){ .solutions-link } — selectors без HTTP (M2M і `distinct()`, лінивий QuerySet), тест архітектури на `ast`, життєвий цикл і MRO CBV, `?next=`, кількість SQL-запитів і `DATABASE_URL`, патерни `news_hub` (Strategy, Decorator, Factory, DI, репозиторій); 38 розібраних прикладів з повним кодом (визначення й запуск — в окремих клітинках) і 3 задачі з перевірками.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях Django веде книга [Notes Chat App: Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/) — для цього уроку це крок 3 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Правило доступу — одна функція; services і selectors | [3 · Services і Selectors](https://nikoriakviktor.github.io/notes_chat_app/tutorials/03_crud_and_architecture/services_and_selectors/) | [Services та Selectors](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/services_selectors_full/)<br>[Services (поглиблено)](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_services_full/)<br>[Selectors (поглиблено)](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_selectors_full/) | проблема «товстого view», матриця відповідальності, READ/WRITE flow, антипатерни |
+| Тест, що стежить за правилом | [6 · Тестування сервісів](https://nikoriakviktor.github.io/notes_chat_app/tutorials/06_testing/test_services/) | [Django Testing](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/django_testing_full/) | чому сервіси легко тестувати, persistence- і security-тести |
+| Class-based views, MRO | [3 · FBV → CBV](https://nikoriakviktor.github.io/notes_chat_app/tutorials/03_crud_and_architecture/cbv/) | [Views](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/views_full/) | `as_view()` і `dispatch()`, mixins і порядок їх перевірки (MRO), `LoginRequiredMixin` |
+| PostgreSQL через `DATABASE_URL` | [3 · PostgreSQL](https://nikoriakviktor.github.io/notes_chat_app/tutorials/03_crud_and_architecture/postgresql/)<br>[9 · PostgreSQL у Docker](https://nikoriakviktor.github.io/notes_chat_app/tutorials/09_deployment/postgresql/) | [PostgreSQL](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/postgresql_advanced_full/)<br>[Settings Reference](https://nikoriakviktor.github.io/notes_chat_app/reference/settings_reference/) | запуск PostgreSQL, налаштування Django, перенесення даних із SQLite, `CONN_MAX_AGE` |
+| Кількість запитів — теж контракт | [3 · QuerySet поглиблено](https://nikoriakviktor.github.io/notes_chat_app/tutorials/03_crud_and_architecture/queryset_deep/) | [Індекси](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/indexing_deep_full/)<br>[Django Testing (assertNumQueries)](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/django_testing_full/) | N+1, `select_related`/`prefetch_related`, `transaction.atomic`, `assertNumQueries` |
+| Каталог патернів | — | [Частина VI. Архітектура](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/)<br>[Notes Chat App: архітектура](https://nikoriakviktor.github.io/notes_chat_app/12_final_project/architecture/) | як шари розкладено в готовому проєкті |
+
+**Порядок читання після уроку:**
+
+1. [Крок 3. CRUD і архітектура](https://nikoriakviktor.github.io/notes_chat_app/tutorials/03_crud_and_architecture/) від початку до [контрольної точки](https://nikoriakviktor.github.io/notes_chat_app/tutorials/03_crud_and_architecture/checkpoint/)
+2. [Services та Selectors](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/services_selectors_full/)
+3. [Архітектура Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/12_final_project/architecture/)
+
 ## Пригадай
 
 1. Чим `selectors.py` відрізняється від `services.py` у проєкті нотаток (урок 35)?

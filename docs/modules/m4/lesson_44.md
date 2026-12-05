@@ -41,6 +41,36 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_44_llm_api/note_lesson_44_llm_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_44_llm_api/note_lesson_44_llm.ipynb){ .solutions-link } — правила проти моделі, вартість виклику, `FakeLLM` і `make_llm`, перевірка відповіді `NewsAnalysis` (повтор, обрізаний JSON, нормалізація), промпт-ін'єкція, пул моделей Gemini і Anthropic з підміненим HTTP-викликом, circuit breaker (TTL, Redis недоступний, `INCR`), API: база → кеш → модель, 502/503, `force`, фонова задача; 39 розібраних прикладів з повним кодом (визначення й запуск — в окремих клітинках) і 3 задачі з перевірками. Ключ не потрібен; з ключем Gemini чи Anthropic — ще й справжні виклики.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 7 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Один інтерфейс `LLMClient` | [7 · Один інтерфейс LLMClient](https://nikoriakviktor.github.io/news_hub/tutorials/07_llm_api/llm_client/) | [LLM API](https://nikoriakviktor.github.io/news_hub/09_integrations/llm_api/) | як влаштований виклик LLM, провайдер за інтерфейсом |
+| Async-клієнт і пул моделей | [7 · Async-клієнт і пул моделей](https://nikoriakviktor.github.io/news_hub/tutorials/07_llm_api/gemini_pool/) | — | паралельні виклики, запасні моделі |
+| JSON за схемою + Pydantic | [7 · JSON за схемою](https://nikoriakviktor.github.io/news_hub/tutorials/07_llm_api/json_schema/) | [Моделі Pydantic 2](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/pydantic_models/) | структурована відповідь і її перевірка |
+| Prompt injection, circuit breaker | [7 · Промпт: новина — як дані](https://nikoriakviktor.github.io/news_hub/tutorials/07_llm_api/prompt_injection/)<br>[7 · Circuit breaker](https://nikoriakviktor.github.io/news_hub/tutorials/07_llm_api/circuit_breaker/) | [Надійність LLM](https://nikoriakviktor.github.io/news_hub/09_integrations/llm_reliability/) | новина як дані, не інструкції; що робити, коли модель падає |
+| База, кеш, вартість; ендпоінти й тести | [7 · База, кеш і вартість](https://nikoriakviktor.github.io/news_hub/tutorials/07_llm_api/db_cache_cost/)<br>[7 · Нові ендпоінти й тести](https://nikoriakviktor.github.io/news_hub/tutorials/07_llm_api/endpoints_and_tests/) | — | не платити двічі за той самий аналіз, тести без справжньої моделі |
+
+**Порядок читання після уроку:**
+
+1. [Крок 7. Аналіз новин через LLM API](https://nikoriakviktor.github.io/news_hub/tutorials/07_llm_api/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/07_llm_api/checkpoint/)
+2. [Частина IX. Інтеграції](https://nikoriakviktor.github.io/news_hub/09_integrations/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| Виклик LLM API | той самий SDK у сервісі; довгий виклик — у Celery-задачу, а не у view. У книзі django немає | [Архітектура Celery](https://nikoriakviktor.github.io/notes_chat_app/tutorials/08_background_tasks/celery_architecture/) |
+| Відповідь за схемою | перевірка — DRF `Serializer` або та сама Pydantic-модель | [Serializers](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_serializers_full/) |
+| Кеш результату | cache framework або поле в моделі | — |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#choose) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. Що станеться, якщо в `NewsItem.model_validate_json(...)` передати JSON з полем не того типу (урок 37)?

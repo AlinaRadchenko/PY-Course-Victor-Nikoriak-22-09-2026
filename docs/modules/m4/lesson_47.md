@@ -41,6 +41,37 @@ $ curl -X POST http://127.0.0.1:8000/api/analyze/jobs -d '{"limit": 200}'       
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_47_security_advanced/note_lesson_47_security_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_47_security_advanced/note_lesson_47_security.ipynb){ .solutions-link } — підробка токенів, SSRF на локальних серверах, підпис webhook; мережа не потрібна.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 8 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Адмін і JWT | [8 · Адмін і JWT](https://nikoriakviktor.github.io/news_hub/tutorials/08_security/admin_jwt/) | [Паролі: хеш, сіль, вартість](https://nikoriakviktor.github.io/news_hub/08_security/passwords/)<br>[Автентифікація: сесії і JWT](https://nikoriakviktor.github.io/news_hub/08_security/authentication/)<br>[Авторизація: ролі, scopes](https://nikoriakviktor.github.io/news_hub/08_security/authorization/) | хешування, будова і перевірка JWT, ролі |
+| SSRF: куди ходить сервер | [8 · SSRF](https://nikoriakviktor.github.io/news_hub/tutorials/08_security/ssrf/) | [SSRF і вихідні запити](https://nikoriakviktor.github.io/news_hub/08_security/ssrf_and_outbound/) | чому сервер не можна пускати на довільні адреси |
+| Підписані webhook | [8 · Підписані webhook](https://nikoriakviktor.github.io/news_hub/tutorials/08_security/webhooks/) | [Webhook і підписи](https://nikoriakviktor.github.io/news_hub/08_security/webhooks_and_signatures/) | HMAC-підпис, захист від повтору |
+| Тести безпеки, секрети, OWASP | [8 · Тести безпеки](https://nikoriakviktor.github.io/news_hub/tutorials/08_security/security_tests/) | [Секрети, заголовки, проксі](https://nikoriakviktor.github.io/news_hub/08_security/secrets_and_headers/)<br>[OWASP API Top 10](https://nikoriakviktor.github.io/news_hub/08_security/owasp_api_top10/) | як тестувати безпеку, заголовки, OWASP для API |
+
+**Порядок читання після уроку:**
+
+1. [Крок 8. Безпека](https://nikoriakviktor.github.io/news_hub/tutorials/08_security/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/08_security/checkpoint/)
+2. [Частина VIII. Безпека API](https://nikoriakviktor.github.io/news_hub/08_security/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| Користувачі, паролі | вбудований `django.contrib.auth`: `User`, PBKDF2-хеші, вхід, скидання пароля — нічого не пишеш сам | [5 · Password Security](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/password_security/)<br>[Автентифікація](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/auth_basics_full/) |
+| JWT | з коробки — сесії в cookie; JWT для API — пакет `djangorestframework-simplejwt` (у книзі лише згадано) | [Сесії](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/sessions_flow_full/) |
+| Ролі й права | `permissions`, `Group`, `IsAuthenticated`, object-level перевірки | [Дозволи та групи](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/permissions_full/)<br>[5 · Object Permissions](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/object_permissions/) |
+| SSRF, webhook-підписи | фреймворк не захищає: перевірка адрес і HMAC пишеться так само вручну — у книзі Django немає | — |
+| Секрети, заголовки, OWASP | `SECURE_*`-налаштування, `check --deploy`, CSRF з коробки | [5 · Security Settings](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/security_settings/)<br>[OWASP Top 10](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/owasp_top_10_full/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#auth) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. З чого складається JWT і що саме перевіряє сервер, коли його отримує (урок 41)?

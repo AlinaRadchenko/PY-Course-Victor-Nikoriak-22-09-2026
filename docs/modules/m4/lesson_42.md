@@ -34,6 +34,37 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_42_api_testing/note_lesson_42_testing_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_42_api_testing/note_lesson_42_testing.ipynb){ .solutions-link } — pytest запускається з ноутбука, без серверів.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 5 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Шари тестів: unit і integration | [5 · Шари тестів](https://nikoriakviktor.github.io/news_hub/tutorials/05_api_testing/test_layers/) | [Основи pytest](https://nikoriakviktor.github.io/news_hub/07_testing/pytest_basics/)<br>[Фікстури](https://nikoriakviktor.github.io/news_hub/07_testing/fixtures/) | що тестувати на якому рівні, фікстури pytest |
+| Збережені сторінки замість рядків | [5 · Збережені сторінки](https://nikoriakviktor.github.io/news_hub/tutorials/05_api_testing/html_fixtures/) | — | реальний HTML як тестові дані |
+| Мок мережі і фейк-сервер | [5 · Мок мережі: patch where used](https://nikoriakviktor.github.io/news_hub/tutorials/05_api_testing/mock_network/)<br>[5 · Фейк замість моку](https://nikoriakviktor.github.io/news_hub/tutorials/05_api_testing/fake_server/) | [Підміни: mock і fake](https://nikoriakviktor.github.io/news_hub/07_testing/test_doubles/) | де патчити, чим фейк кращий за мок |
+| `httpx.AsyncClient`, тести з базою | [5 · httpx.AsyncClient](https://nikoriakviktor.github.io/news_hub/tutorials/05_api_testing/async_client/) | [Тестування FastAPI](https://nikoriakviktor.github.io/news_hub/07_testing/testing_fastapi/)<br>[Тести з базою даних](https://nikoriakviktor.github.io/news_hub/07_testing/test_databases/) | тест API без мережі, тестова база, `dependency_overrides` |
+| Покриття і мінімальні версії | [5 · Покриття](https://nikoriakviktor.github.io/news_hub/tutorials/05_api_testing/coverage/)<br>[5 · Мінімальні версії](https://nikoriakviktor.github.io/news_hub/tutorials/05_api_testing/min_versions/) | [Якість тестів](https://nikoriakviktor.github.io/news_hub/07_testing/quality/) | що означає coverage, тести на найстаріших версіях залежностей |
+
+**Порядок читання після уроку:**
+
+1. [Крок 5. Тестування API](https://nikoriakviktor.github.io/news_hub/tutorials/05_api_testing/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/05_api_testing/checkpoint/)
+2. [Частина VII. Тестування API](https://nikoriakviktor.github.io/news_hub/07_testing/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| Тести | `manage.py test` + `TestCase` (кожен тест у транзакції); pytest — через `pytest-django` | [Django Testing](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/django_testing_full/)<br>[pytest](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/pytest_basics_full/) |
+| Клієнт для API | `self.client` / DRF `APIClient`, `force_login` | [6 · Тестування views](https://nikoriakviktor.github.io/notes_chat_app/tutorials/06_testing/test_views/) |
+| Моки і фейки | той самий `unittest.mock` | [Mocking](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/mocking_and_patching_full/) |
+| Тестові дані | фікстури, фабрики, `setUpTestData` | [Test Data](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/test_data_and_fixtures_full/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#tests) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. Що дає `@pytest.mark.parametrize` і чим fixture відрізняється від звичайної функції (урок 26)?

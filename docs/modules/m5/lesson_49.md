@@ -30,6 +30,33 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_5/lessons/lesson_49_docker/note_lesson_49_docker_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_5/lessons/lesson_49_docker/note_lesson_49_docker.ipynb){ .solutions-link }. 39 прикладів і 3 задачі: `Dockerfile` як дані, `.dockerignore`, кеш шарів, секрети в шарах і `--env-file`, сигнали й `docker stop`, `HEALTHCHECK`. У Colab Docker немає, тому все це відтворено чистим Python і bash; якщо Docker встановлений, розділ 8 перевіряє те саме на справжніх образах (без Docker — показує вивід справжнього запуску).
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 10 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Що потрапляє в образ | [10 · Що потрапляє в образ](https://nikoriakviktor.github.io/news_hub/tutorials/10_docker/image_contents/) | [Docker-образ](https://nikoriakviktor.github.io/news_hub/10_docker_and_ci/docker_image/) | `.dockerignore`, залежності, розмір образу |
+| Шари й кеш | [10 · Шари й кеш](https://nikoriakviktor.github.io/news_hub/tutorials/10_docker/layers_cache/) | — | порядок інструкцій і швидка перезбірка |
+| Користувач, дані, змінні | [10 · Користувач, дані, змінні](https://nikoriakviktor.github.io/news_hub/tutorials/10_docker/user_data_env/) | [Змінні середовища](https://nikoriakviktor.github.io/news_hub/reference/env_vars/) | не root, томи, конфіг через змінні |
+| Здоров'я і зупинка | [10 · Здоров'я і зупинка](https://nikoriakviktor.github.io/news_hub/tutorials/10_docker/health_shutdown/) | — | healthcheck, коректна зупинка |
+
+**Порядок читання після уроку:**
+
+1. [Крок 10. Docker-образ](https://nikoriakviktor.github.io/news_hub/tutorials/10_docker/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/10_docker/checkpoint/)
+2. [Docker-образ](https://nikoriakviktor.github.io/news_hub/10_docker_and_ci/docker_image/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| Docker-образ | той самий Dockerfile; додається `collectstatic`, сервер — Gunicorn або Daphne (для Channels) | [9 · Docker Compose](https://nikoriakviktor.github.io/notes_chat_app/tutorials/09_deployment/docker_compose/)<br>[9 · Entrypoint](https://nikoriakviktor.github.io/notes_chat_app/tutorials/09_deployment/entrypoint/)<br>[Docker: повний посібник](https://nikoriakviktor.github.io/notes_chat_app/10_linux_and_devops/docker_guide/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#deploy) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. Де `news_hub` бере адресу бази й Redis і що буде, якщо змінну не задано (уроки 39–40)?

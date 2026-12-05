@@ -33,6 +33,33 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_48_telegram_bot/note_lesson_48_telegram_bot_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_48_telegram_bot/note_lesson_48_telegram_bot.ipynb){ .solutions-link } — бот розмовляє з двійником Telegram прямо в ноутбуці, без токена й мережі.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 9 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Бот: фабрики, роутер, залежності | [9 · Фабрики, роутер, залежності](https://nikoriakviktor.github.io/news_hub/tutorials/09_telegram_bot/bot_structure/) | [Telegram-бот](https://nikoriakviktor.github.io/news_hub/09_integrations/telegram_bots/) | як влаштовано бота над API |
+| HTML-відповіді: екранування і 4096 | [9 · HTML: екранування і 4096](https://nikoriakviktor.github.io/news_hub/tutorials/09_telegram_bot/html_replies/) | — | безпечний HTML, ліміт довжини повідомлення |
+| Підписки і сповіщення | [9 · Підписки і сповіщення](https://nikoriakviktor.github.io/news_hub/tutorials/09_telegram_bot/subscriptions_notify/) | — | хто що отримує і коли |
+| Polling і webhook у FastAPI | [9 · Polling і webhook](https://nikoriakviktor.github.io/news_hub/tutorials/09_telegram_bot/polling_webhook/) | [Webhook і підписи](https://nikoriakviktor.github.io/news_hub/08_security/webhooks_and_signatures/) | два способи отримувати оновлення, секрет webhook |
+
+**Порядок читання після уроку:**
+
+1. [Крок 9. Telegram-бот](https://nikoriakviktor.github.io/news_hub/tutorials/09_telegram_bot/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/09_telegram_bot/checkpoint/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| Telegram-бот | бібліотека та сама (aiogram / python-telegram-bot); webhook — звичайна view з `@csrf_exempt` і перевіркою секрету. У книзі django немає | — |
+| Сповіщення після події | сигнали `post_save` або явний виклик у сервісі + Celery | [8 · Реалізація](https://nikoriakviktor.github.io/notes_chat_app/tutorials/08_background_tasks/implementation/)<br>[8 · Browser Notifications](https://nikoriakviktor.github.io/notes_chat_app/tutorials/08_background_tasks/browser_notifications/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#middleware) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. Що повертає HTTP API, коли запит не вдався, і як клієнт дізнається причину (урок 32)?

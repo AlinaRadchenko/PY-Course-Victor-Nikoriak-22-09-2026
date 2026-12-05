@@ -32,6 +32,38 @@
 
 **Довідник:** [FastAPI: архітектура, async і production-патерни](fastapi/fastapi_documentation.md) — розділи 6–8: пул з'єднань, Repository, Unit of Work.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 3 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Engine, сесії й таблиця | [3 · Engine, сесії й таблиця](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/engine_and_table/) | [SQL для API](https://nikoriakviktor.github.io/news_hub/05_databases/sql_for_api/)<br>[SQLAlchemy async](https://nikoriakviktor.github.io/news_hub/05_databases/sqlalchemy_async/) | async engine, модель таблиці, сесія |
+| Репозиторій замість `NewsStore` | [3 · Репозиторій замість NewsStore](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/repository/) | [Патерн Repository](https://nikoriakviktor.github.io/news_hub/05_databases/repository_pattern/) | доступ до даних за одним інтерфейсом, чому так легше тестувати |
+| Сесія на запит і COMMIT | [3 · Сесія на запит і COMMIT](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/session_per_request/) | [Транзакції й Unit of Work](https://nikoriakviktor.github.io/news_hub/05_databases/transactions_and_uow/)<br>[Пул з'єднань](https://nikoriakviktor.github.io/news_hub/05_databases/connection_pool/) | транзакція на запит, коли робити COMMIT, пул з'єднань |
+| Повний CRUD | [3 · Повний CRUD](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/crud/) | [Колекції і пагінація](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/collections/) | створення, читання, оновлення, видалення, пагінація |
+| Міграції Alembic | [3 · Міграції Alembic](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/alembic/) | [Міграції Alembic](https://nikoriakviktor.github.io/news_hub/05_databases/migrations/) | autogenerate, upgrade/downgrade, міграції в команді |
+
+**Порядок читання після уроку:**
+
+1. [Крок 3. SQLAlchemy і Alembic](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/checkpoint/)
+2. [Частина V. Бази даних](https://nikoriakviktor.github.io/news_hub/05_databases/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| Таблиця з класу | `models.Model` замість `DeclarativeBase` + `mapped_column` | [2 · Моделі і міграції](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/models_and_migrations/) |
+| Репозиторій | окремого шару зазвичай немає: роль виконують `Model.objects` і selectors | [Selectors](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_selectors_full/) |
+| Сесія на запит, COMMIT | autocommit за замовчуванням; `transaction.atomic()` або `ATOMIC_REQUESTS` | [Транзакції](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/transactions_concurrency_full/) |
+| CRUD | ORM: `create`, `filter`, `get`, `update`, `delete`; в API — DRF `ModelViewSet` | [Django ORM](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_orm_full/) |
+| Alembic | вбудовані `makemigrations` / `migrate` | [Міграції](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_migrations_full/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#orm) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. Що зробить PostgreSQL з `INSERT`, який порушує `UNIQUE` (урок 30)?

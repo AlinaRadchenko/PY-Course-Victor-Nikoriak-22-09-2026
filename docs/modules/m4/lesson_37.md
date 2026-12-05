@@ -32,6 +32,37 @@
 !!! note "Звідки дані"
     Сайт `www.rbc.ua` зараз недоступний із середовища, де збирався курс, тому агрегатор працює на **знімку** — 168 новинах, які `parse_rbc_news` зібрала раніше (`data/rbc_news_snapshot.json`). Код парсера той самий; як запустити його на свіжій сторінці — у [`README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_37_typing_pydantic/news_hub/README.md) проєкту.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 1 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Анотації типів і TypedDict | [1 · Анотації і TypedDict](https://nikoriakviktor.github.io/news_hub/tutorials/01_typing_pydantic/type_hints_typeddict/) | [Анотації типів](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/type_hints/) | що дають анотації, `TypedDict`, mypy |
+| Pydantic: модель `NewsItem` | [1 · Модель NewsItem](https://nikoriakviktor.github.io/news_hub/tutorials/01_typing_pydantic/newsitem_model/) | [Моделі Pydantic 2](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/pydantic_models/)<br>[Валідатори і computed_field](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/validators/)<br>[URL, email і дати](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/special_types/)<br>[lax і strict](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/strict_mode/) | модель, перетворення типів, валідатори, `HttpUrl`, режими lax/strict |
+| Межа довіри, `ValidationError` | [1 · Межа довіри](https://nikoriakviktor.github.io/news_hub/tutorials/01_typing_pydantic/trust_boundary/) | [Межа довіри](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/trust_boundary/)<br>[ValidationError](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/validation_error/) | де сирі дані стають перевіреними, як читати помилку валідації |
+| Налаштування з `.env` | — | [pydantic-settings і .env](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/settings/)<br>[ConfigDict](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/config_dict/) | конфіг через змінні середовища, `ConfigDict` |
+
+**Порядок читання після уроку:**
+
+1. [Крок 1. Типи і Pydantic](https://nikoriakviktor.github.io/news_hub/tutorials/01_typing_pydantic/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/01_typing_pydantic/checkpoint/)
+2. [Частина II. Типи і Pydantic](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/)
+3. [Шпаргалка Pydantic](https://nikoriakviktor.github.io/news_hub/reference/pydantic_cheatsheet/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| Модель даних з перевіркою (Pydantic) | для HTML — `Form`/`ModelForm`, для API — DRF `Serializer`: `is_valid()` → `validated_data` | [Django Forms](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/django_forms_full/)<br>[Serializers](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_serializers_full/) |
+| Валідатори полів | `clean_<поле>()` у формі, `validate_<поле>()` у серіалізаторі | [Django Forms](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/django_forms_full/) |
+| Межа довіри | `request.POST` — сирі рядки, `cleaned_data` — перевірене (той самий принцип) | [Еволюція форм](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/forms_evolution/) |
+| Налаштування з `.env` | `settings.py`; змінні середовища — через `os.environ` або `django-environ` | [Settings Reference](https://nikoriakviktor.github.io/notes_chat_app/reference/settings_reference/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#serializers) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. Що поверне `{"title": "x"}["titel"]` і коли ти про це дізнаєшся?

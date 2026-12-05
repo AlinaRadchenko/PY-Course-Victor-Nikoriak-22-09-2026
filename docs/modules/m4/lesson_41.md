@@ -32,6 +32,28 @@ Django-гілка курсу веде той самий застосунок н�
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_41_auth_security/note_lesson_41_auth_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_41_auth_security/note_lesson_41_auth.ipynb){ .solutions-link } — хеші паролів, JWT по частинах, групи й права в API.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях Django веде книга [Notes Chat App: Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/) — для цього уроку це крок 5 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Нотатки групи, спільний доступ | [5 · Group Sharing](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/group_sharing/)<br>[5 · Object-Level Permissions](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/object_permissions/) | [Дозволи та групи](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/permissions_full/) | вбудована `Group`, `Q(user=…) | Q(group__in=…)`, патерн «власник АБО член групи», захист від IDOR |
+| Паролі: хешування, зміна, скидання | [5 · Password Security](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/password_security/) | [Автентифікація vs Авторизація](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/auth_basics_full/)<br>[Архітектура безпеки](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/django_security_architecture_full/) | PBKDF2 і сіль, `django.contrib.auth.urls`, password reset flow у 5 кроків |
+| Сесії й вхід | [5 · Auth Basics та Sessions](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/auth_basics/) | [Сесії, Login/Logout](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/sessions_flow_full/) | cookie + `django_session`, хто ставить `request.user`, власність даних |
+| JWT і throttle для API | — | [DRF: автентифікація і throttling](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/drf_rest_api_full/) | де в конвеєрі DRF стоять автентифікація, права і throttling; сесії vs токени |
+| Налаштування безпеки, `check --deploy` | [5 · Security Settings](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/security_settings/)<br>[9 · Production Checklist](https://nikoriakviktor.github.io/notes_chat_app/tutorials/09_deployment/production_checklist/) | [Settings Reference](https://nikoriakviktor.github.io/notes_chat_app/reference/settings_reference/) | що захищає кожна настройка, `DEBUG`, `ALLOWED_HOSTS`, `SECRET_KEY`, HTTPS-налаштування |
+| OWASP Top 10 | — | [OWASP Top 10](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/owasp_top_10_full/)<br>[Типові помилки](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/security_misconceptions_full/)<br>[Основи безпеки](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/security_foundations_full/) | кожна з 10 вразливостей з прикладом у Django і захистом |
+
+**Порядок читання після уроку:**
+
+1. [Крок 5. Auth і безпека](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/) від початку до [контрольної точки](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/checkpoint/)
+2. [Частина VII. Authentication і Security](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/) — теорія
+3. [OWASP Top 10](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/owasp_top_10_full/)
+
+!!! note "Чого в книзі немає"
+    JWT у книзі лише згадано (місце в конвеєрі DRF, сесії vs токени); покроковий розбір JWT — у цьому уроці й у документації `djangorestframework-simplejwt`.
+
 ## Пригадай
 
 1. Що поверне API уроку 36 на запит чужої нотатки і чому не `403`?

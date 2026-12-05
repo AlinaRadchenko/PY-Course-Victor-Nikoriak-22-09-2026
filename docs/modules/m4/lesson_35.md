@@ -21,7 +21,31 @@
 - перенести розмітку форми з шаблону в `FormHelper` + `Layout` (`{% crispy form %}`);
 - пояснити, навіщо context processor і що таке CSRF.
 
-**Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/note_lesson_35_forms_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/note_lesson_35_forms.ipynb){ .solutions-link } — форми, CRUD, PRG і CSRF на `django_bootstrap_project`, рефакторинг 2 на `crispy_notes_project`; 3 задачі з перевірками.
+**Як усе запустити:** покрокові README проєктів — [`django_bootstrap_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/django_bootstrap_project/README.md) і [`crispy_notes_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/crispy_notes_project/README.md): кожна команда окремо, з поясненням кожного кроку. **Презентації уроку** (відкрий у браузері, файли в папці уроку): `Як працюють форми.html` — уся картина уроку за 22 екрани: навіщо форми, валідація, флов GET / POST-успіх / POST-помилка, PRG, CSRF, crispy; `Django Form Data Flow.html` — велика інтерактивна схема того, як дані форми течуть від браузера до бази й назад. **Книга:** маршрут [Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/), крок [2](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/) і [4](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/).
+
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях Django веде книга [Notes Chat App: Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/) — для цього уроку це кроки 2 і 4 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| ModelForm, CRUD, PRG, messages | [2 · ModelForm і CRUD](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/modelform_and_crud/) | [Django Forms](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/django_forms_full/)<br>[Views детально](https://nikoriakviktor.github.io/notes_chat_app/tutorials/03_crud_and_architecture/views_fundamentals/) | ModelForm і валідація, bound/unbound, `is_valid()` → `cleaned_data`, PRG, `get_object_or_404`, messages |
+| `base.html` і `{% extends %}` | [4 · Template Inheritance](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/template_inheritance/) | [Advanced Templates](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/advanced_templates_full/) | template soup, 3-рівнева ієрархія, `{% block %}`, `{{ block.super }}` |
+| Bootstrap 5 | [4 · Bootstrap Advanced](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/bootstrap_advanced/) | [Bootstrap 5](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/bootstrap_5_full/)<br>[HTML основи](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/html_basics_full/)<br>[CSS основи](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/css_basics_full/) | сітка, картки, форми, `base.html` з Bootstrap — повний код проєкту 1 |
+| Три рівні форм і crispy | [4 · Еволюція форм](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/forms_evolution/)<br>[4 · Crispy Forms](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/crispy_forms/) | [Crispy Forms](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/crispy_forms_full/) | `as_p` → ручний HTML → `{% crispy %}`; `FormHelper`, `Layout`, `form_tag = False` |
+| Dashboard, context processor, компоненти | [4 · Dashboard](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/dashboard_architecture/)<br>[4 · Context Processors](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/context_processor/)<br>[4 · Компоненти](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/components/) | [Advanced Templates](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/advanced_templates_full/) | sidebar на кожній сторінці без коду у view, активний пункт меню, `{% include %}`-компоненти |
+| Адмінка Unfold | — | [Django Admin Unfold](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/django_admin_unfold_full/) | сучасна тема адмінки: встановлення, `ModelAdmin` з Unfold |
+| Вхід у crispy-проєкті (`@login_required`) | [5 · Auth Basics та Sessions](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/auth_basics/) | [Сесії, Login/Logout](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/sessions_flow_full/) | хто ставить `request.user`, як працює `@login_required`, вбудовані view входу |
+
+**Порядок читання після уроку:**
+
+1. [Крок 2: ModelForm і CRUD](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/modelform_and_crud/) → [контрольна точка](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/checkpoint/)
+2. [Крок 4. Templates і Forms](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/) від початку до [контрольної точки](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/checkpoint/)
+3. [Частина IV. Forms і Validation](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/) — як форма працює всередині
+4. [Forms Lab](https://nikoriakviktor.github.io/notes_chat_app/labs/forms_lab/) — практика
+
+!!! note "Чого в книзі немає"
+    Крок 3 Zero to Hero (services/selectors, CBV, PostgreSQL) курс розбирає пізніше — в уроці 45.
 
 ## Пригадай
 
@@ -744,7 +768,8 @@ if form.is_valid():
 
 ### Що далі
 
-- Ноутбук заняття: [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/note_lesson_35_forms_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/note_lesson_35_forms.ipynb){ .solutions-link }.
+- Покроковий запуск обох проєктів — [`django_bootstrap_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/django_bootstrap_project/README.md) і [`crispy_notes_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/crispy_notes_project/README.md).
+- Презентації уроку — `Як працюють форми.html` (22 екрани) і `Django Form Data Flow.html` (схема флову) у папці уроку.
 - Урок 36 — наступний рефакторинг того самого застосунку: нотатки віддаємо як REST API (DRF), не чіпаючи моделей.
 - Урок 41 — вхід, реєстрація, власник і спільний доступ (крок 5 книги); урок 45 — services/selectors і CBV (крок 3).
 

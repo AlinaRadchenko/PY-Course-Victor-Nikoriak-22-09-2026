@@ -33,6 +33,36 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_40_middleware_redis/note_lesson_40_redis_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_40_middleware_redis/note_lesson_40_redis.ipynb){ .solutions-link } — без сервера Redis: `fakeredis` у пам'яті.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 4 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Middleware | [4 · Middleware](https://nikoriakviktor.github.io/news_hub/tutorials/04_middleware_redis/middleware/) | [Middleware](https://nikoriakviktor.github.io/news_hub/06_middleware_cache_jobs/middleware/)<br>[CORS](https://nikoriakviktor.github.io/news_hub/06_middleware_cache_jobs/cors/) | код навколо кожного запиту, порядок middleware, CORS |
+| Кеш стрічки в Redis | [4 · Кеш стрічки в Redis](https://nikoriakviktor.github.io/news_hub/tutorials/04_middleware_redis/cache/) | [Redis для API](https://nikoriakviktor.github.io/news_hub/06_middleware_cache_jobs/redis_basics/)<br>[Стратегії кешу](https://nikoriakviktor.github.io/news_hub/06_middleware_cache_jobs/caching/) | cache-aside, TTL, інвалідація |
+| Rate limit: 429 і `Retry-After` | [4 · Rate limit](https://nikoriakviktor.github.io/news_hub/tutorials/04_middleware_redis/rate_limit/) | [Rate limit](https://nikoriakviktor.github.io/news_hub/06_middleware_cache_jobs/rate_limiting/) | алгоритми обмеження частоти, відповідь 429 |
+| Фоновий збір: 202 і статус задачі | [4 · Фоновий збір](https://nikoriakviktor.github.io/news_hub/tutorials/04_middleware_redis/background_jobs/) | [Фонові задачі й черги](https://nikoriakviktor.github.io/news_hub/06_middleware_cache_jobs/background_jobs/) | `BackgroundTasks` vs черга, 202 Accepted, статус задачі |
+
+**Порядок читання після уроку:**
+
+1. [Крок 4. Middleware, кеш і Redis](https://nikoriakviktor.github.io/news_hub/tutorials/04_middleware_redis/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/04_middleware_redis/checkpoint/)
+2. [Частина VI. Middleware, кеш і фонові задачі](https://nikoriakviktor.github.io/news_hub/06_middleware_cache_jobs/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| Middleware | `MIDDLEWARE = [...]` у `settings.py`; порядок — зверху вниз на запит | [Порядок Middleware](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/django_security_architecture_full/)<br>[Request Lifecycle](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/request_lifecycle/) |
+| Кеш у Redis | вбудований cache framework (`CACHES`, `cache_page`, `cache.get/set`) з Redis-бекендом — у книзі Django немає окремого розділу | — |
+| Rate limit | DRF throttling (`DEFAULT_THROTTLE_RATES`) → `429` | [DRF: throttling](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/drf_rest_api_full/) |
+| Фонові задачі | Celery + Redis (або `django-tasks`), а не `BackgroundTasks` | [Крок 8. Background Tasks](https://nikoriakviktor.github.io/notes_chat_app/tutorials/08_background_tasks/)<br>[Celery Tasks](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/django_tasks_full/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#middleware) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. Що поверне `INCR` для ключа, якого немає, і чи зникне цей ключ сам (урок 31)?

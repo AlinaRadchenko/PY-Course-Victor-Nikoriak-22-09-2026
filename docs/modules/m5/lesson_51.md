@@ -28,6 +28,34 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_5/lessons/lesson_51_ci_cd/note_lesson_51_ci_cd_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_5/lessons/lesson_51_ci_cd/note_lesson_51_ci_cd.ipynb){ .solutions-link } — workflow як дані: чи запуститься він на цей PR (`branches`, `paths`, `concurrency`), у якому порядку й скільки часу підуть jobs, що буде, коли job упав, що розгорне matrix, ключі кешу, права токена; кроки CI локально — ruff і pytest на міні-проєкті, перевірки `Dockerfile`, маскування секретів і `$GITHUB_ENV`.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 12 Zero to Hero (`news_hub`) і крок 6 книги Django (нотатки). Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Коли CI запускається | [12 · Коли CI запускається](https://nikoriakviktor.github.io/news_hub/tutorials/12_ci_cd/triggers/) | [CI/CD на GitHub Actions](https://nikoriakviktor.github.io/news_hub/10_docker_and_ci/ci_cd/) | push, pull request, розклад, фільтри шляхів |
+| Що саме перевіряти | [12 · Що саме перевіряти](https://nikoriakviktor.github.io/news_hub/tutorials/12_ci_cd/what_to_check/) | — | тести, типи, лінтер, образ, smoke-тест |
+| Порядок і паралельність | [12 · Порядок і паралельність](https://nikoriakviktor.github.io/news_hub/tutorials/12_ci_cd/order_and_parallel/) | — | jobs, `needs`, matrix |
+| Права, секрети, публікація | [12 · Права, секрети, публікація](https://nikoriakviktor.github.io/news_hub/tutorials/12_ci_cd/permissions_and_publish/) | — | `permissions`, секрети, публікація образу |
+| CI для проєкту нотаток (Django) | [6 · GitHub Actions CI](https://nikoriakviktor.github.io/notes_chat_app/tutorials/06_testing/ci_github_actions/) | [CI/CD](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/ci_cd_full/) | workflow рядок за рядком, coverage, `check --deploy` |
+
+**Порядок читання після уроку:**
+
+1. [Крок 12. CI/CD на GitHub Actions](https://nikoriakviktor.github.io/news_hub/tutorials/12_ci_cd/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/12_ci_cd/checkpoint/)
+2. [Книга Django: GitHub Actions CI](https://nikoriakviktor.github.io/notes_chat_app/tutorials/06_testing/ci_github_actions/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| CI на GitHub Actions | той самий workflow; крок тестів — `manage.py test`, плюс `makemigrations --check` і `check --deploy` | [6 · GitHub Actions CI](https://nikoriakviktor.github.io/notes_chat_app/tutorials/06_testing/ci_github_actions/)<br>[CI/CD](https://nikoriakviktor.github.io/notes_chat_app/08_testing_and_quality/ci_cd_full/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#deploy) у книзі FastAPI.
+
+
 ## Пригадай
 
 1. Що таке код виходу і що він означає для скрипта з `set -e` (бонус Linux)?

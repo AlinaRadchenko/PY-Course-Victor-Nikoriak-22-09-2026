@@ -34,6 +34,34 @@
 - зробити ендпоінт, який сам звертається до чужих API і віддає збагачений результат;
 - написати іншу програму — скрипт чи звіт у pandas — яка користується твоїм API.
 
+## Де читати в книзі { #book }
+
+Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 0 Zero to Hero і частина I довідника. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
+
+| Тема уроку | Практика: Zero to Hero | Як працює: довідник | Що там пояснено |
+|---|---|---|---|
+| Що таке API, клієнт і сервер | [0 · Клієнт, сервер і план](https://nikoriakviktor.github.io/news_hub/tutorials/00_first_api/)<br>[0 · Перший API на 13 рядків](https://nikoriakviktor.github.io/news_hub/tutorials/00_first_api/first_app/) | [Які бувають API](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/api_styles/) | навіщо API, перший сервер, REST vs GraphQL vs RPC |
+| REST: ідея і дизайн | — | [Принципи REST](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/rest_principles/)<br>[Колекції і пагінація](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/collections/)<br>[Формат помилок](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/errors/)<br>[Версіонування](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/versioning/) | ресурси й адреси, фільтри й пагінація, єдиний формат помилок, v1 → v2 |
+| Наш API: архітектура meteo | — | [Архітектура meteo_api](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/meteo_architecture/)<br>[Кейс: API v1 → v2](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/legacy_case/) | як розкладено код REST-сервісу, еволюція API без поломки клієнтів |
+
+**Порядок читання після уроку:**
+
+1. [Крок 0. Що таке API](https://nikoriakviktor.github.io/news_hub/tutorials/00_first_api/) → [Перевір себе](https://nikoriakviktor.github.io/news_hub/tutorials/00_first_api/readiness/)
+2. [Частина I. HTTP і дизайн REST API](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/)
+
+### А як це в Django
+
+Та сама задача в Django-проєкті нотаток (книга [Notes Chat App](https://nikoriakviktor.github.io/notes_chat_app/tutorials/)). «—» означає, що окремого розділу в Django-книзі немає.
+
+| Тема уроку | У Django | Де читати (книга Django) |
+|---|---|---|
+| REST API | Django REST Framework: `ModelViewSet` + router дають ті самі ресурси й методи | [REST API: DRF](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/drf_rest_api_full/) |
+| Пагінація, фільтри, формат помилок | DRF: `pagination_class`, `filter_backends`, помилки валідації — `400` з `{"поле": [...]}` | [DRF](https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/drf_rest_api_full/) |
+| База SQLite під API | Django ORM + міграції замість ручного SQL | [Django ORM](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_orm_full/) |
+
+Повна таблиця відповідностей — [Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/#urls-views) у книзі FastAPI.
+
+
 ## План уроку { #plan }
 
 | Крок | Що робимо | Розділ |
