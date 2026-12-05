@@ -32,6 +32,9 @@ HTTP так не вміє: розмову завжди починає брауз
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_46_websocket_chat/note_lesson_46_chat_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_46_websocket_chat/note_lesson_46_chat.ipynb){ .solutions-link } — чат з кількома «браузерами» прямо в ноутбуці, без сервера: ASGI `scope`, стек `websocket_application()`, історія й `database_sync_to_async`, channel layer і групи, події після COMMIT і код 4403, `Origin`, екранування; 37 розібраних прикладів з повним кодом (визначення й запуск — в окремих клітинках) і 3 задачі з перевірками.
 
+!!! tip "Презентація уроку"
+    Файл **`Як працює чат на WebSocket.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_46_websocket_chat). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 30 екранів: чому HTTP не вміє «штовхати», polling проти WebSocket, handshake і ASGI, карта архітектури і шлях повідомлення крок за кроком (підключення, «Привіт», відмова, видалення з групи → 4403), симулятор чату у двох браузерах, channel layer, безпека.
+
 ## Де читати в книзі { #book }
 
 Цей урок — **огляд**. Повний шлях Django веде книга [Notes Chat App: Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/) — для цього уроку це крок 7 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.

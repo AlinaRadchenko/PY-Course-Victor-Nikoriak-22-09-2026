@@ -34,6 +34,9 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_42_api_testing/note_lesson_42_testing_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_42_api_testing/note_lesson_42_testing.ipynb){ .solutions-link } — pytest запускається з ноутбука, без серверів.
 
+!!! tip "Презентація уроку"
+    Файл **`Як тестують API.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_42_api_testing). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 31 екран: pytest, фікстури, `parametrize`, карта «тест → наш код → підміни» і шлях тестового запиту крок за кроком (201, 409, 422, 404) з реальним SQL, тестова база, `dependency_overrides`, mock і fake, червоне → зелене.
+
 ## Де читати в книзі { #book }
 
 Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 5 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.

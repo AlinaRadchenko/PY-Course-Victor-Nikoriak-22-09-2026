@@ -26,6 +26,9 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_36_drf_fastapi/note_lesson_36_drf_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_36_drf_fastapi/note_lesson_36_drf.ipynb){ .solutions-link } — серіалізатори, API через `APIClient`, IDOR, OpenAPI-схема і той самий API на FastAPI; 3 задачі з перевірками.
 
+!!! tip "Презентація уроку"
+    Файл **`Як Django і FastAPI віддають JSON.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_36_drf_fastapi). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 32 екрани: від JSON «руками» до DRF, а потім той самий API на FastAPI. Карта архітектури API нотаток. Шлях запиту крок за кроком у чотирьох сценаріях (201, 400, чужа нотатка 404, анонім 403) з реальними даними на кожному кроці. Код `NoteViewSet` із підсвіченими рядками кожного сценарію. Межа між `request.data` і `validated_data`.
+
 ## Де читати в книзі { #book }
 
 Цей урок — **огляд**. Повний шлях Django веде книга [Notes Chat App: Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/) — для цього уроку це довідник, частина VI. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.

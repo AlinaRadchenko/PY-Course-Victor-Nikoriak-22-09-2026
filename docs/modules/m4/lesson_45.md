@@ -37,6 +37,9 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_45_architecture_patterns/note_lesson_45_architecture_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_45_architecture_patterns/note_lesson_45_architecture.ipynb){ .solutions-link } — selectors без HTTP (M2M і `distinct()`, лінивий QuerySet), тест архітектури на `ast`, життєвий цикл і MRO CBV, `?next=`, кількість SQL-запитів і `DATABASE_URL`, патерни `news_hub` (Strategy, Decorator, Factory, DI, репозиторій); 38 розібраних прикладів з повним кодом (визначення й запуск — в окремих клітинках) і 3 задачі з перевірками.
 
+!!! tip "Презентація уроку"
+    Файл **`Як будують архітектуру застосунку.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_45_architecture_patterns). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 30 екранів: товста view → selectors, services і тонка view крок за кроком, гра «розклади рядки по шарах», карта архітектури і шлях `POST /notes/7/edit/` у п'яти сценаріях, ті самі шари за сторінкою, API, адмінкою і WebSocket, архітектурний тест.
+
 ## Де читати в книзі { #book }
 
 Цей урок — **огляд**. Повний шлях Django веде книга [Notes Chat App: Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/) — для цього уроку це крок 3 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.

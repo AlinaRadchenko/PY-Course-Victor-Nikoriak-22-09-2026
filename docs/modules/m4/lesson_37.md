@@ -32,6 +32,9 @@
 !!! note "Звідки дані"
     Сайт `www.rbc.ua` зараз недоступний із середовища, де збирався курс, тому агрегатор працює на **знімку** — 168 новинах, які `parse_rbc_news` зібрала раніше (`data/rbc_news_snapshot.json`). Код парсера той самий; як запустити його на свіжій сторінці — у [`README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_37_typing_pydantic/news_hub/README.md) проєкту.
 
+!!! tip "Презентація уроку"
+    Файл **`Як Pydantic перевіряє дані.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_37_typing_pydantic). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 29 екранів: анотації типів, модель `NewsItem`, шлях сирих даних через валідацію крок за кроком (реальна новина, `auto.rbc.ua`, зламані дані), межа `RawNews` → `NewsItem` і пісочниця «встав JSON — побач помилки Pydantic».
+
 ## Де читати в книзі { #book }
 
 Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 1 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.

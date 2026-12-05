@@ -32,6 +32,9 @@
 
 **Довідник:** [FastAPI: архітектура, async і production-патерни](fastapi/fastapi_documentation.md): розділи 1–5 — до цього уроку.
 
+!!! tip "Презентація уроку"
+    Файл **`Як працює FastAPI.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_38_fastapi_basics). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 30 екранів, пара до «Як працює Django»: звідки FastAPI і навіщо, `news_hub`, карта архітектури і шлях запиту uvicorn → ASGI → маршрут → Depends → Pydantic → функція → JSON у чотирьох сценаріях (успіх, 422, scrape, SSRF-422), перший ендпоінт по кроках, `/docs`, Postman, `async def` чи `def`.
+
 ## Де читати в книзі { #book }
 
 Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 2 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.

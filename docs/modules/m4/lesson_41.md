@@ -32,6 +32,9 @@ Django-гілка курсу веде той самий застосунок н�
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_41_auth_security/note_lesson_41_auth_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_41_auth_security/note_lesson_41_auth.ipynb){ .solutions-link } — хеші паролів, JWT по частинах, групи й права в API.
 
+!!! tip "Презентація уроку"
+    Файл **`Як працює вхід і захист.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_41_auth_security). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 32 екрани: як зберігають паролі, сесії крок за кроком, IDOR і фільтр `Q(user) | Q(group__in)`, карта архітектури і шлях запиту в чотирьох сценаріях (200, 404, 403, 401), CSRF, JWT для API, `check --deploy` і OWASP на нашому коді.
+
 ## Де читати в книзі { #book }
 
 Цей урок — **огляд**. Повний шлях Django веде книга [Notes Chat App: Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/) — для цього уроку це крок 5 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.

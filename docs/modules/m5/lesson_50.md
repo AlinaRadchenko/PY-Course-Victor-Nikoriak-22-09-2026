@@ -31,6 +31,9 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_5/lessons/lesson_50_compose_deploy/note_lesson_50_compose_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_5/lessons/lesson_50_compose_deploy/note_lesson_50_compose.ipynb){ .solutions-link } — `docker-compose.yml` обох проєктів як дані: порядок запуску за `depends_on` (хвилі, цикл, часова шкала старту), підстановка `${VAR}` і лапки в `.env`, IP клієнта за `X-Forwarded-For` і rate limit, гонка міграцій у двох репліках, бекап з `pipefail` і відновлення. Docker для ноутбука не потрібен; якщо він є — `docker compose config` і міні-стек `up --wait` запускаються наживо.
 
+!!! tip "Презентація уроку"
+    Файл **`Docker Compose — від одного контейнера до сервера.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_5/lessons/lesson_50_compose_deploy). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 32 екрани: від дев'яти `docker run` до одного Compose, карта стеку і шлях запиту крок за кроком (`/health/ready`, 6-й невдалий вхід → 429, помилка Compose → 503), мережі, томи, `.env`, порядок запуску і healthcheck, nginx і IP клієнта, деплой на сервер.
+
 ## Де читати в книзі { #book }
 
 Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 11 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.

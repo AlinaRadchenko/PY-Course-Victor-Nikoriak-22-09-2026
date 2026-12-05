@@ -32,6 +32,9 @@
 
 **Довідник:** [FastAPI: архітектура, async і production-патерни](fastapi/fastapi_documentation.md) — розділи 6–8: пул з'єднань, Repository, Unit of Work.
 
+!!! tip "Презентація уроку"
+    Файл **`Як FastAPI працює з базою.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_39_fastapi_sqlalchemy). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 32 екрани: чому дані не можна тримати в списку, engine, модель і сесія, карта архітектури і шлях запиту до бази крок за кроком (201, дубль 409, 404, PATCH) з реальним SQL на кожному кроці, CRUD ендпоінт за ендпоінтом, Alembic.
+
 ## Де читати в книзі { #book }
 
 Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 3 Zero to Hero. Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.

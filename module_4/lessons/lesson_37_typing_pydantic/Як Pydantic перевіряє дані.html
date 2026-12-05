@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Як Pydantic перевіряє дані</title>
+<style>
+/* «Машинний зал», як у «Як тече запит» (урок 32): пояснення ліворуч, жива модель праворуч. Працює офлайн. */
+:root {
+  --paper: #F3F0E7; --card: #FBF9F3; --ink: #15213B; --muted: #4D5872; --line: #D8D1BF;
+  --tape: #EFE3A8; --tape-edge: #CDBB6E;
+  --signal: #2F6FB5; --signal-soft: #DCE7F5;
+  --hot: #C9581C; --hot-ink: #A4440F; --hot-soft: #FBE6D6;
+  --ok: #2E7D4F; --ok-soft: #DDEFE3; --bad: #B3261E; --bad-soft: #F8DEDC;
+  --warn: #8A6A00; --warn-soft: #F6EDC8;
+  --display: 'Rubik', 'Segoe UI', Arial, sans-serif;
+  --body: 'Nunito', 'Segoe UI', Verdana, sans-serif;
+  --mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 18px; line-height: 1.5; }
+button { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+code, .mono { font-family: var(--mono); }
+code { font-size: .9em; background: rgba(21,33,59,.07); padding: 1px 6px; border-radius: 6px; }
+
+.app { height: 100%; display: grid; grid-template-rows: auto 1fr auto; }
+header.top { display: flex; align-items: center; gap: 16px; padding: 14px 28px; border-bottom: 1px solid var(--line); background: var(--card); flex-wrap: wrap; }
+.brand { font-family: var(--display); font-weight: 600; font-size: 18px; }
+.sect { font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--hot-ink); }
+.counter { margin-left: auto; font-family: var(--mono); font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+main { overflow: auto; }
+.stage { max-width: 1240px; margin: 0 auto; padding: 40px 28px 48px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start; }
+.stage.wide { grid-template-columns: 1fr; }
+.text { display: flex; flex-direction: column; gap: 16px; }
+.eyebrow { font-size: 14px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--hot-ink); margin: 0; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(44px, 6vw, 76px); line-height: 1.02; font-weight: 600; }
+h2 { font-size: clamp(30px, 3.4vw, 42px); line-height: 1.12; font-weight: 600; }
+h3 { font-size: 20px; font-weight: 600; line-height: 1.25; }
+p { margin: 0; max-width: 62ch; }
+.lead { font-size: 20px; color: var(--muted); }
+.note { font-size: 15px; color: var(--muted); }
+.key { font-weight: 800; }
+.tip { border-left: 4px solid var(--hot); background: var(--hot-soft); padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 16px; }
+.tip.blue { border-color: var(--signal); background: var(--signal-soft); }
+.tip.green { border-color: var(--ok); background: var(--ok-soft); }
+
+.widget { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 1px 0 rgba(21,33,59,.04), 0 12px 30px -18px rgba(21,33,59,.25); min-width: 0; }
+.wlabel { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--signal); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { border: 2px solid var(--ink); background: var(--ink); color: #F8F6EF; padding: 9px 16px; border-radius: 10px; font-weight: 700; font-size: 16px; cursor: pointer; transition: transform .12s, background .12s; }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(1px); }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.sel { background: var(--signal); border-color: var(--signal); color: #fff; }
+.btn:disabled { opacity: .45; cursor: default; transform: none; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; font-size: 14px; font-weight: 800; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.info { background: var(--signal-soft); color: var(--signal); }
+.pill.wait { background: #ECE8DC; color: var(--muted); }
+.pill.hot { background: var(--hot-soft); color: var(--hot-ink); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+
+.log, .raw { font-family: var(--mono); font-size: 14px; background: var(--ink); color: #E9EDF5; border-radius: 12px; padding: 12px 14px; white-space: pre-wrap; word-break: break-word; margin: 0; }
+.log { min-height: 110px; white-space: pre; overflow-x: auto; word-break: normal; }
+.raw .dim, .log .dim { color: #9AA6BF; }
+.raw .ok, .log .ok { color: #8FD3A7; }
+.raw .warn, .log .warn { color: #F4B183; }
+.raw .bad, .log .bad { color: #FF9C94; }
+.raw .hl { background: rgba(244,177,131,.25); border-radius: 4px; }
+.raw .ln { display: block; padding: 0 4px; border-radius: 4px; cursor: default; }
+.raw .ln.pick { background: rgba(143,211,167,.22); }
+
+.caption { background: var(--paper); border-radius: 12px; padding: 14px 16px; font-size: 17px; min-height: 84px; }
+.caption b { color: var(--hot-ink); }
+.steps { display: flex; gap: 6px; }
+.steps i { flex: 1; height: 6px; border-radius: 3px; background: #E3DDCC; }
+.steps i.on { background: var(--hot); }
+.field { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.field input, .field select { font: inherit; font-size: 18px; font-family: var(--mono); padding: 8px 12px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: var(--ink); min-width: 0; }
+.field input.wide { flex: 1; min-width: 240px; }
+.range { display: grid; grid-template-columns: 170px 1fr 80px; gap: 10px; align-items: center; font-size: 15px; }
+.range input { width: 100%; }
+.range b { font-family: var(--mono); text-align: right; }
+.big { font-family: var(--display); font-size: 44px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.stats { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-end; }
+.stat { display: flex; flex-direction: column; gap: 4px; }
+.stat .sl { font-size: 13px; color: var(--muted); font-weight: 700; }
+
+/* journey */
+.chain { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+.node { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px 8px; text-align: center; display: flex; flex-direction: column; gap: 4px; align-items: center; transition: border-color .25s, background .25s, transform .25s; min-height: 118px; }
+.node .ic { font-size: 26px; line-height: 1; }
+.node .nt { font-family: var(--display); font-weight: 600; font-size: 15px; line-height: 1.2; }
+.node .nd { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.node.on { border-color: var(--hot); background: var(--hot-soft); transform: translateY(-4px); }
+.node.done { border-color: var(--ok); }
+
+/* wire: client — server with a flying packet */
+.wire { position: relative; height: 150px; background: var(--paper); border-radius: 14px; display: grid; grid-template-columns: 120px 1fr 120px; align-items: center; padding: 0 12px; }
+.box { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 10px 6px; text-align: center; font-weight: 800; font-size: 14px; z-index: 1; }
+.box .ic { font-size: 28px; display: block; }
+.lane-line { height: 2px; background: repeating-linear-gradient(90deg, var(--line) 0 8px, transparent 8px 14px); margin: 0 6px; }
+.packet { position: absolute; top: 40px; left: 130px; padding: 4px 10px; border-radius: 8px; font-family: var(--mono); font-size: 13px; background: var(--signal); color: #fff; white-space: nowrap; opacity: 0; transition: left 1.1s cubic-bezier(.5,.1,.3,1), opacity .2s; z-index: 2; }
+.packet.back { background: var(--ok); top: 92px; }
+.packet.err { background: var(--bad); }
+
+/* tables */
+.tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tbl th { text-align: left; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 2px solid var(--line); }
+.tbl td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl tr.click { cursor: pointer; }
+.tbl tr.click:hover td { background: var(--signal-soft); }
+.tbl tr.sel td { background: var(--hot-soft); }
+.m { font-family: var(--mono); font-weight: 700; font-size: 13px; padding: 1px 7px; border-radius: 6px; }
+.m.GET { background: var(--signal-soft); color: var(--signal); }
+.m.POST { background: var(--ok-soft); color: var(--ok); }
+.m.PATCH { background: var(--warn-soft); color: var(--warn); }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.card { background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.card h3 { font-size: 19px; }
+.card.pickable { cursor: pointer; text-align: left; }
+.card.pickable:hover { border-color: var(--signal); }
+.card.sel { border-color: var(--hot); background: var(--hot-soft); }
+
+/* URL parts */
+.urlparts { display: flex; flex-wrap: wrap; font-family: var(--mono); font-size: 19px; gap: 2px; }
+.urlparts span { padding: 6px 4px 22px; border-radius: 8px; position: relative; }
+.urlparts span::after { content: attr(data-l); position: absolute; left: 4px; bottom: 2px; font-family: var(--body); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.u-scheme { background: var(--signal-soft); } .u-scheme::after { color: var(--signal); }
+.u-host { background: var(--hot-soft); } .u-host::after { color: var(--hot-ink); }
+.u-port { background: var(--warn-soft); } .u-port::after { color: var(--warn); }
+.u-path { background: var(--ok-soft); } .u-path::after { color: var(--ok); }
+.u-query { background: #EDE3F5; } .u-query::after { color: #6A3E8F; }
+
+/* timeline */
+.tl { display: flex; flex-direction: column; gap: 3px; }
+.tl-row { display: grid; grid-template-columns: 36px 1fr; gap: 8px; align-items: center; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.tl-track { position: relative; height: 12px; background: #ECE8DC; border-radius: 4px; }
+.tl-bar { position: absolute; top: 0; height: 12px; border-radius: 4px; background: var(--signal); }
+.tl-bar.hs { background: var(--hot); }
+.tl-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--muted); padding-left: 44px; }
+
+/* clock */
+.clock { display: flex; align-items: center; gap: 18px; }
+.dial { width: 110px; height: 110px; border-radius: 50%; border: 4px solid var(--ink); position: relative; background: #fff; flex: none; }
+.dial .hand { position: absolute; left: 50%; top: 50%; width: 4px; height: 44px; background: var(--hot); transform-origin: 50% 0; border-radius: 2px; margin-left: -2px; }
+.dial .cap { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--ink); }
+
+/* quiz */
+.q { font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.25; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opt { text-align: left; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--line); background: #fff; cursor: pointer; font-weight: 700; }
+.opt:hover { border-color: var(--signal); }
+.opt.right { border-color: var(--ok); background: var(--ok-soft); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.fb { min-height: 60px; font-size: 17px; }
+details.reveal { background: var(--signal-soft); border-radius: 12px; padding: 10px 14px; }
+details.reveal summary { cursor: pointer; font-weight: 800; color: var(--signal); }
+details.reveal[open] summary { margin-bottom: 8px; }
+
+/* summary */
+.sumlist { display: flex; flex-direction: column; gap: 14px; }
+.sumrow { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start; font-size: 22px; font-family: var(--display); font-weight: 500; line-height: 1.3; }
+.sumrow .sn { width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #F8F6EF; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+
+/* footer nav */
+footer.nav { display: flex; align-items: center; gap: 14px; padding: 12px 28px; border-top: 1px solid var(--line); background: var(--card); }
+.dots { display: flex; gap: 6px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--tape-edge); background: var(--tape); cursor: pointer; padding: 0; }
+.dot.on { background: var(--ink); border-color: var(--ink); }
+.dot.sec { margin-left: 10px; }
+.hint { font-size: 13px; color: var(--muted); }
+
+.scene-enter { animation: enter .35s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.pop { animation: pop .3s ease-out; }
+@media (max-width: 900px) {
+  .stage { grid-template-columns: 1fr; gap: 28px; padding: 24px 16px 32px; }
+  .chain { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .opts { grid-template-columns: 1fr; }
+  .range { grid-template-columns: 1fr 1fr 60px; }
+  footer.nav .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* --- додатки для «Як працює Django» --- */
+.tree { font-family: var(--mono); font-size: 15px; display: flex; flex-direction: column; gap: 2px; }
+.tree button { text-align: left; background: transparent; border: 0; padding: 3px 8px; border-radius: 6px; cursor: pointer; white-space: pre; }
+.tree button:hover { background: var(--signal-soft); }
+.tree button.sel { background: var(--hot-soft); font-weight: 700; }
+.tree .dirn { color: var(--muted); padding: 3px 8px; white-space: pre; }
+.flow { display: flex; flex-direction: column; gap: 6px; }
+.flow .node { min-height: 0; flex-direction: row; text-align: left; gap: 12px; padding: 8px 12px; }
+.flow .node .ic { font-size: 22px; width: 30px; text-align: center; }
+.flow .node .nd { font-size: 13px; }
+.onion { display: flex; flex-direction: column; gap: 4px; }
+.layer { font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 2px solid var(--line); background: #fff; display: flex; justify-content: space-between; gap: 8px; transition: background .2s, border-color .2s; }
+.layer.in { border-color: var(--signal); background: var(--signal-soft); }
+.layer.out { border-color: var(--ok); background: var(--ok-soft); }
+.layer.core { border-color: var(--hot); background: var(--hot-soft); justify-content: center; font-weight: 700; }
+.mvt { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.mvt .card { text-align: center; align-items: center; }
+.mvt .letter { font-family: var(--display); font-size: 54px; font-weight: 600; line-height: 1; color: var(--hot); }
+.code { font-family: var(--mono); font-size: 14px; background: var(--ink); color: #E9EDF5; border-radius: 12px; padding: 12px 14px; white-space: pre; overflow-x: auto; margin: 0; }
+.code .ln { display: block; padding: 0 4px; border-radius: 4px; cursor: pointer; }
+.code .ln:hover { background: rgba(255,255,255,.07); }
+.code .ln.pick { background: rgba(244,177,131,.28); }
+.code .dim { color: #9AA6BF; } .code .ok { color: #8FD3A7; } .code .warn { color: #F4B183; } .code .bad { color: #FF9C94; }
+.queries { display: flex; flex-wrap: wrap; gap: 3px; min-height: 30px; }
+.queries i { width: 12px; height: 18px; border-radius: 3px; background: var(--bad); display: inline-block; }
+.queries i.one { background: var(--ok); }
+.preview { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 14px 18px; font-family: Georgia, serif; }
+.preview h4 { margin: 0 0 8px; font-size: 22px; }
+.preview ul { margin: 0; padding-left: 20px; }
+.route { display: grid; grid-template-columns: 70px 1fr; gap: 8px 14px; align-items: start; }
+.route .ls { font-family: var(--mono); font-weight: 700; color: var(--hot-ink); }
+a { color: var(--signal); }
+@media (max-width: 900px) { .mvt { grid-template-columns: 1fr; } }
+
+/* схема флову (як у «Як працюють форми», урок 35) */
+.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fn { display: flex; gap: 10px; align-items: center; text-align: left; background: #fff; border: 2px solid var(--line); border-left-width: 6px; border-radius: 12px; padding: 8px 10px; cursor: pointer; transition: opacity .2s, border-color .2s, background .2s, transform .2s; font-size: 14px; line-height: 1.25; }
+.fn .ic { font-size: 22px; line-height: 1; }
+.fn .nd { font-size: 12px; color: var(--muted); }
+.fn.c-m { border-left-color: var(--signal); }
+.fn.c-g { border-left-color: #2693ad; }
+.fn.c-s { border-left-color: var(--ok); }
+.fn.c-e { border-left-color: var(--bad); }
+.fn.off { opacity: .3; }
+.fn.done { background: var(--ok-soft); }
+.fn.on { border-color: var(--hot); background: var(--hot-soft); transform: translateX(4px); opacity: 1; }
+@media (max-width: 900px) { .fgrid { grid-template-columns: 1fr; } }
+
+/* --- додатки для «Як Pydantic перевіряє дані» --- */
+.amap { display: flex; flex-direction: column; gap: 10px; }
+.arow { display: grid; grid-template-columns: 118px 1fr; gap: 10px; align-items: stretch; }
+.arow .al { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; }
+.arow .ac { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.arow.border { border-top: 3px dashed var(--hot); padding-top: 10px; }
+.jsin { width: 100%; min-height: 150px; font-family: var(--mono); font-size: 14px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: #fff; color: var(--ink); resize: vertical; }
+.jsin:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+.zones { display: grid; grid-template-columns: minmax(0,1fr) 54px minmax(0,1fr); gap: 10px; align-items: stretch; }
+.zone { border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.zone.rawz { background: var(--bad-soft); border: 2px solid var(--bad); }
+.zone.okz { background: var(--ok-soft); border: 2px solid var(--ok); }
+.zone h3 { font-size: 17px; }
+.gate { display: flex; align-items: center; justify-content: center; font-size: 30px; }
+.kv { font-family: var(--mono); font-size: 13px; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+.kv b { color: var(--muted); font-weight: 700; }
+.kv span { word-break: break-word; }
+@media (max-width: 900px) { .arow { grid-template-columns: 1fr; } .zones { grid-template-columns: 1fr; } .gate { transform: rotate(90deg); } }
+.log .hl { background: rgba(244,177,131,.35); border-radius: 4px; }
+.tbl td .pill, .card .pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; display: inline-block; }
+.tbl td.mono, .card h3, .card .note { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand">Як Pydantic перевіряє дані</span>
+    <span class="sect" id="sect"></span>
+    <span class="counter" id="counter"></span>
+  </header>
+  <main id="main"></main>
+  <footer class="nav">
+    <button class="btn ghost" id="prev" type="button">← Назад</button>
+    <div class="dots" id="dots"></div>
+    <span class="hint">клавіші ← →</span>
+    <button class="btn" id="next" type="button">Далі →</button>
+  </footer>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#x27;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const BOOK = 'https://nikoriakviktor.github.io/news_hub/';
+const TUT = BOOK + 'tutorials/';
+const book = (path, text) => `<a href="${BOOK}${path}" target="_blank" rel="noopener">${text}</a>`;
+const DJ = 'https://nikoriakviktor.github.io/notes_chat_app/';
+const djbook = (path, text) => `<a href="${DJ}${path}" target="_blank" rel="noopener">${text}</a>`;
+
+/* Справжні новини зі знімка data/rbc_news_snapshot.json (168 шт., зібрані parse_rbc_news) */
+const RAW1 = {title: 'У Путіна заявили, що вихід на мирну угоду з Україною "займе багато часу"', url: 'https://www.rbc.ua/rus/news/putina-zayavili-shcho-vihid-mirnu-ugodu-ukrayinoyu-1778325455.html', category: '', description: '', datetime: '14:19'};
+const AUTO = {title: 'Спека VS авто: як високі температури ламають вашу машину', url: 'https://auto.rbc.ua/rus/news/speka-pislya-holodiv-ryatuemo-vid-rizikiv-1778085857.html', category: '', description: '', datetime: '08:08'};
+/* «Зіпсовані» дані з прикладу уроку */
+const BROKEN = {title: 'Коротко', url: 'https://example.com/ukr/news/x.html', category: '', description: '', datetime: '25:99'};
+const pyd = o => '{' + Object.entries(o).map(([k, v]) => `'${k}': ${typeof v === 'string' ? (v.includes("'") && !v.includes('"') ? `"${v}"` : `'${v}'`) : v}`).join(', ') + '}';
+
+/* код з підсвіткою рядків: [[текст, клас?], …] */
+const codeLines = (lines, id) => `<pre class="code"${id ? ` id="${id}"` : ''}>${lines.map((l, i) => `<span class="ln" data-i="${i}">${l[1] ? `<span class="${l[1]}">${esc(l[0])}</span>` : esc(l[0])}</span>`).join('')}</pre>`;
+
+/* покрокова анімація вузлів .node у контейнері */
+const playNodes = async (el, ctx, sel, ms, onStep) => {
+  const my = ++ctx.run, nodes = $$(sel, el);
+  nodes.forEach(n => n.classList.remove('on', 'done'));
+  for (let i = 0; i < nodes.length; i++) {
+    if (i) nodes[i - 1].classList.replace('on', 'done');
+    nodes[i].classList.add('on'); if (onStep) onStep(i);
+    await sleep(ms); if (my !== ctx.run) return;
+  }
+  nodes[nodes.length - 1].classList.replace('on', 'done');
+};
+
+/* ---------- сцени ---------- */
+const S = [];
+const add = (id, section, render) => S.push({ id, section, render });
+
+/* 1. Титул */
+add('start', 'Навіщо Pydantic', (el, ctx) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Урок 37 · Typing + Pydantic</p>
+    <h1>Як Pydantic перевіряє дані</h1>
+    <p class="lead">Парсер новин повертає словники. Словник <b>нічого не гарантує</b>: ключ з одруківкою, порожня дата, URL з чужого домену. Сьогодні ставимо на вході «митницю» — модель <code>NewsItem</code>.</p>
+    <p>Приклад — проєкт <code>news_hub</code>: справжні 168 новин rbc.ua, які зібрала функція <code>parse_rbc_news</code>.</p>
+    <p class="tip">Головне речення: <span class="key">дані ззовні — «сирі»</span>. Перевіряємо їх <b>один раз на вході</b>, а далі код працює лише з перевіреними об’єктами.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Натисни — і новина пройде весь шлях</span>
+    <div class="flow" id="fl"></div>
+    <div class="caption" id="cap">Шість кроків від HTML до перевіреної моделі. Натисни «Запустити».</div>
+    <div class="controls"><button class="btn" id="go" type="button">Запустити одну новину</button></div>
+  </div>`;
+  const N = [
+    ['🌐', 'HTML rbc.ua або знімок', 'data/rbc_news_snapshot.json'],
+    ['🧹', 'parse_rbc_news(html)', 'parser.py → list[RawNews]'],
+    ['📦', 'RawNews', 'словник: п’ять рядків, нічого не перевірено'],
+    ['🛃', 'NewsItem.from_raw(raw)', 'models.py: типи, обмеження, валідатори'],
+    ['✅', 'NewsItem', 'frozen-об’єкт: url, lang, published_time…'],
+    ['🚀', 'далі: API, база, бот', 'уроки 38, 39, 48'],
+  ];
+  const C = [
+    'Сторінка стрічки rbc.ua — просто текст HTML. Сайт зараз недоступний із середовища курсу, тому працюємо на <b>знімку</b> з 168 новин.',
+    '<b>Парсер</b> шукає новини на сторінці і складає з кожної словник.',
+    `<b>RawNews</b> — це ще звичайний <code>dict</code>: <code>{'title': 'У Путіна заявили…', 'datetime': '14:19', 'category': ''}</code>. Час — рядок, категорії немає.`,
+    '<b>Межа довіри.</b> Pydantic перевіряє кожне поле, приводить типи і виводить мову й категорію з URL.',
+    `Вийшов <b>NewsItem</b>: <code>source='rbc.ua'</code>, <code>lang='ru'</code>, <code>category='Новини'</code>, <code>published_time=time(14, 19)</code>. Змінити його вже не можна.`,
+    'Далі код працює з гарантіями: у наступному уроці ця сама модель стане <b>відповіддю API</b>.',
+  ];
+  $('#fl', el).innerHTML = N.map(n => `<div class="node"><span class="ic">${n[0]}</span><span><span class="nt">${n[1]}</span><br><span class="nd">${n[2]}</span></span></div>`).join('');
+  $('#go', el).onclick = () => playNodes(el, ctx, '.node', 1500, i => { $('#cap', el).innerHTML = C[i]; });
+});
+
+/* 2. Проблема: що насправді в даних */
+add('problem', 'Навіщо Pydantic', (el) => {
+  const P = [
+    ['Новин у знімку', 'list[dict]', '168'],
+    ['Ключі кожної новини', "title, url, category, description, datetime", '5 рядків — і жодних типів'],
+    ['category порожня', 'очікуємо «Новини», «Економіка»…', '<b>168 з 168</b> — стрічка її не містить'],
+    ['description порожній', 'очікуємо короткий опис', '<b>168 з 168</b>'],
+    ['datetime', 'очікуємо дату й час', '137 разів <code>"14:19"</code> (лише час), <b>31 раз</b> <code>""</code>'],
+    ['Домен URL', 'очікуємо www.rbc.ua', '167 — www.rbc.ua, <b>1 — auto.rbc.ua</b>'],
+    ['Мова', 'ніде не вказана', 'лише в URL: 138 <code>/rus/</code>, 30 <code>/ukr/</code>'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Проблема</p>
+    <h2>Дані з інтернету не читали твого коду</h2>
+    <p class="lead">Ми звикли думати: «парсер повертає новини». Насправді він повертає <code>list[dict]</code> — словники з рядками. Подивимось, що в них лежить.</p>
+    <p>Натискай рядки: спершу — що ми <b>очікуємо</b>, потім — що <b>прийшло</b> насправді.</p>
+    <p class="tip">Зі словником усе це з’ясовується <b>тільки під час запуску</b> — <code>KeyError</code> чи <code>ValueError</code> у найгірший момент, на справжніх даних.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Аналіз знімка: 168 новин parse_rbc_news</span>
+    <table class="tbl"><thead><tr><th>Що</th><th>Очікуємо</th><th>Насправді</th></tr></thead>
+    <tbody>${P.map((p, i) => `<tr class="click" data-i="${i}"><td>${p[0]}</td><td class="note">${esc(p[1])}</td><td><span class="pill wait">?</span></td></tr>`).join('')}</tbody></table>
+    <div class="controls"><button class="btn ghost" id="all" type="button">Показати все</button></div>
+  </div>`;
+  const open = tr => { tr.lastElementChild.innerHTML = `<span class="pop">${P[+tr.dataset.i][2]}</span>`; };
+  $$('tr.click', el).forEach(tr => tr.onclick = () => open(tr));
+  $('#all', el).onclick = () => $$('tr.click', el).forEach(open);
+});
+
+/* 3. Наївне рішення */
+add('naive', 'Навіщо Pydantic', (el) => {
+  const F = [
+    ['Зупиняється на першій помилці', 'У «Коротко» + чужий домен + "25:99" три проблеми, а ти дізнаєшся лише про першу. Виправив — запускаєш — наступна.'],
+    ['Нічого не перетворює', '<code>"14:19"</code> лишається рядком. Щоб дізнатися годину, знову ріжемо рядок — і падаємо на <code>""</code>.'],
+    ['Перевірка ≠ опис', 'Правила сховані в <code>if</code>-ах. Ні mypy, ні документація API, ні колега не бачать, якою має бути новина.'],
+    ['Повторюється скрізь', 'API, база, бот — кожен пише свої <code>if</code>. Одне місце забули — і туди проходять погані дані.'],
+    ['Легко помилитись', '<code>"rbc.ua" in url</code> пропустить <code>https://rbc.ua.evil.com/…</code>. Розбір рядком замість розбору URL.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">А як би ти це розв’язав?</p>
+    <h2>Наївна версія: перевіряємо руками</h2>
+    <p class="lead">Перша думка — написати функцію з <code>if</code> і <code>isinstance</code>. Спробуймо на «зіпсованій» новині з уроку.</p>
+    <p class="note">Це навмисно наївний код для порівняння — його немає в проєкті.</p>
+    <p class="tip blue">Чого ми насправді хочемо: <b>описати</b> новину один раз (поля, типи, правила) — а перевірка, перетворення і зрозумілі помилки щоб з’явились самі. Це і є Pydantic.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">check_news(raw) — руками</span>
+    ${codeLines([
+      ['def check_news(raw: dict) -> dict:', ''],
+      ['    if not isinstance(raw.get("title"), str) or len(raw["title"]) < 10:', ''],
+      ['        raise ValueError("поганий title")', 'bad'],
+      ['    if "rbc.ua" not in raw.get("url", ""):', ''],
+      ['        raise ValueError("чужий url")', 'bad'],
+      ['    if raw["datetime"] and not re.fullmatch(r"\\d\\d:\\d\\d", raw["datetime"]):', ''],
+      ['        raise ValueError("поганий час")', 'bad'],
+      ['    return raw          # той самий dict, "14:19" — досі рядок', 'dim'],
+    ])}
+    <div class="controls"><button class="btn" id="run" type="button">check_news(BROKEN)</button></div>
+    <pre class="log" id="out"><span class="dim">… натисни, щоб запустити</span></pre>
+    <span class="wlabel">П’ять вад (натисни картку)</span>
+    <div class="cards">${F.map((f, i) => `<button type="button" class="card pickable" data-i="${i}"><h3>${f[0]}</h3><span class="note fx"></span></button>`).join('')}</div>
+  </div>`;
+  $('#run', el).onclick = () => { $('#out', el).innerHTML = `<span class="dim">&gt;&gt;&gt; check_news(${esc(pyd(BROKEN))})</span>\n<span class="bad">ValueError: поганий title</span>\n<span class="dim"># і все. Про url і "25:99" ти поки не знаєш.</span>`; };
+  $$('.card.pickable', el).forEach(c => c.onclick = () => { c.classList.toggle('sel'); $('.fx', c).innerHTML = c.classList.contains('sel') ? F[+c.dataset.i][1] : ''; });
+});
+
+/* 4. Історія Pydantic */
+add('history', 'Навіщо Pydantic', (el, ctx) => {
+  const T = [
+    ['2015–16', 'Анотації в Python', 'PEP 484 (Python 3.5) додає підказки типів, PEP 526 (Python 3.6) — анотації змінних. Python їх зберігає, але <b>не перевіряє</b>.'],
+    ['2017', 'Ідея: анотації → перевірка', 'Семюел Колвін (Samuel Colvin) публікує Pydantic: опиши клас з анотаціями — і бібліотека перевірить і приведе дані під час роботи.'],
+    ['2018', 'FastAPI', 'Себастьян Рамірес будує FastAPI поверх Pydantic: тіло запиту, відповідь і документація <code>/docs</code> — з тих самих моделей.'],
+    ['2023', 'Pydantic V2', 'Ядро перевірки переписано на Rust (<code>pydantic-core</code>) — значно швидше. Нове API: <code>model_validate</code>, <code>model_dump</code>, <code>field_validator</code>.'],
+    ['Сьогодні', 'Стандарт де-факто', 'FastAPI, SQLModel, pydantic-settings, офіційні Python SDK OpenAI й Anthropic — усе на Pydantic.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Звідки взявся Pydantic</p>
+    <h2>Від підказок типів до перевірки даних</h2>
+    <p class="lead">Python отримав анотації типів, але вони — лише <b>підказки</b> для людей і mypy. Pydantic зробив з них <b>правила</b>, які працюють під час виконання.</p>
+    <p>Проблема загальна: кожен сервіс, що приймає JSON, форми чи змінні середовища, мусить перевіряти вхід. Раніше це робили вручну або окремими схемами.</p>
+    <p class="tip">Ми вчимо <b>Pydantic 2</b>. У старих туторіалах — V1 (<code>.dict()</code>, <code>@validator</code>, <code>parse_obj</code>): ці назви застарілі.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Шлях Pydantic</span>
+    <div class="flow">${T.map(t => `<div class="node"><span class="ic mono" style="font-size:14px;width:70px">${t[0]}</span><span><span class="nt">${t[1]}</span><br><span class="nd">${t[2]}</span></span></div>`).join('')}</div>
+    <div class="controls"><button class="btn" id="go" type="button">Програти історію</button></div>
+  </div>`;
+  $('#go', el).onclick = () => playNodes(el, ctx, '.node', 1500);
+});
+
+/* 5. Альтернативи і слабкі місця */
+add('compare', 'Навіщо Pydantic', (el) => {
+  const W = [
+    ['🐢 Це не безкоштовно', 'Кожне створення моделі — перевірка. Для мільйонів внутрішніх об’єктів, які ніхто ззовні не чіпав, це зайве.', 'Перевіряй на межі (вхід/вихід), всередині — звичайні класи'],
+    ['🎩 «Тихе» приведення типів', 'У режимі lax <code>"5"</code> стає <code>5</code>, а <code>True</code> — <code>1</code>. Іноді це не те, чого ти хотів.', '<code>strict=True</code> для полів, де тип має бути точним'],
+    ['🔁 V1 → V2', 'Купа старих прикладів в інтернеті не працює з V2.', 'Дивись на дату й назви методів: <code>model_*</code> = V2'],
+    ['🧩 Дві моделі однієї речі', 'Pydantic-модель (API) і таблиця БД (SQLAlchemy, урок 39) — різні класи, їх треба узгоджувати.', 'Свідомо: модель API ≠ таблиця; або SQLModel'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Альтернативи і мінуси</p>
+    <h2>Чим ще описують дані — і де Pydantic слабкий</h2>
+    <p class="lead">Pydantic — не єдиний спосіб. Головна різниця — <b>чи перевіряються дані під час роботи</b>.</p>
+    <table class="tbl"><thead><tr><th>Інструмент</th><th>Перевіряє під час роботи?</th><th>Для чого</th></tr></thead><tbody>
+      <tr><td><code>dict</code></td><td>❌</td><td>швидко, без гарантій</td></tr>
+      <tr><td><code>TypedDict</code></td><td>❌ лише mypy</td><td>опис ключів словника</td></tr>
+      <tr><td><code>@dataclass</code></td><td>❌ лише mypy</td><td>внутрішні об’єкти</td></tr>
+      <tr><td>DRF <code>Serializer</code></td><td>✅</td><td>API на Django (урок 36)</td></tr>
+      <tr><td>Django <code>Form</code></td><td>✅</td><td>HTML-форми (урок 35)</td></tr>
+      <tr><td><b>Pydantic</b></td><td>✅ + приведення типів</td><td>FastAPI, конфіг, JSON ззовні</td></tr>
+    </tbody></table>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Слабкі місця (натисни — що з цим робити)</span>
+    <div class="cards">${W.map((w, i) => `<button type="button" class="card pickable" data-i="${i}"><h3>${w[0]}</h3><span class="note">${w[1]}</span><span class="fix"></span></button>`).join('')}</div>
+  </div>`;
+  $$('.card.pickable', el).forEach(c => c.onclick = () => { c.classList.toggle('sel'); $('.fix', c).innerHTML = c.classList.contains('sel') ? `<span class="pill ok pop">✔ ${W[+c.dataset.i][2]}</span>` : ''; });
+});
+
+/* 6. Наш проєкт */
+add('project', 'Наш проєкт', (el, ctx) => {
+  const P = [
+    ['37', 'Парсер віддає словники без гарантій', 'Типи + модель Pydantic', '<code>TypedDict</code>, mypy, <code>NewsItem</code>, <code>validate_news</code>', 'перевірені новини'],
+    ['38', 'Новини треба віддати іншим програмам', 'HTTP API', 'FastAPI: <code>GET /api/news</code>, <code>POST /api/scrape</code>, <code>/docs</code>', 'API'],
+    ['39', 'Новини зникають після перезапуску', 'База даних', 'SQLAlchemy, унікальний <code>url</code>', 'новини в БД'],
+    ['40', 'API повільне і його можна заспамити', 'Кеш і обмеження', 'middleware, Redis, rate limit', 'швидкий захищений API'],
+    ['42', 'Зміни ламають старе', 'Тести API', 'pytest + httpx', 'зелені тести'],
+    ['44', 'Новин багато — читати ніколи', 'LLM', 'Gemini: підсумок, категорія, тональність', 'підсумки'],
+    ['48', 'Новини хочеться в телефоні', 'Telegram-бот', '<code>/news</code>, <code>/digest</code>', 'бот'],
+    ['49–51', 'Запуск «на моєму комп’ютері працює»', 'Контейнери і CI', 'Docker, Compose, CI/CD', 'деплой'],
+  ];
+  let i = 0;
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Наш проєкт</p>
+    <h2>news_hub: агрегатор новин, який росте з уроку в урок</h2>
+    <p class="lead">З цього уроку FastAPI-гілка курсу будує <b>один</b> проєкт. Починаємо не з нуля: вже є робочий парсер <code>parse_rbc_news</code> і 168 новин, які він зібрав.</p>
+    <p>Сьогодні — два рефакторинги: <b>анотації типів</b> (перевіряє mypy до запуску) і <b>модель <code>NewsItem</code></b> (перевіряє Pydantic під час роботи).</p>
+    <p class="tip green">Чому важлива саме модель? Усі наступні кроки — API, база, Gemini, бот — отримуватимуть <code>NewsItem</code>, а не словник.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel" id="wl"></span>
+    <div class="steps">${P.map(() => '<i></i>').join('')}</div>
+    <table class="tbl"><tbody>
+      <tr><td style="width:120px"><span class="pill bad">Проблема</span></td><td id="pp" style="font-weight:700"></td></tr>
+      <tr><td><span class="pill ok">Рішення</span></td><td id="ps"></td></tr>
+      <tr><td><span class="pill info">Інструмент</span></td><td id="pt"></td></tr>
+      <tr><td><span class="pill wait">Результат</span></td><td id="pr"></td></tr>
+    </tbody></table>
+    <div class="controls"><button class="btn ghost" id="b" type="button">← Назад</button><button class="btn" id="f" type="button">Наступний урок →</button><button class="btn ghost" id="auto" type="button">Програти все</button></div>
+  </div>`;
+  const show = () => {
+    const p = P[i];
+    $('#wl', el).textContent = `Урок ${p[0]} · крок ${i + 1} / ${P.length}`;
+    $$('.steps i', el).forEach((x, j) => x.classList.toggle('on', j <= i));
+    $('#pp', el).textContent = p[1]; $('#ps', el).textContent = p[2]; $('#pt', el).innerHTML = p[3]; $('#pr', el).textContent = p[4];
+    $('#b', el).disabled = i === 0; $('#f', el).disabled = i === P.length - 1;
+  };
+  $('#b', el).onclick = () => { ctx.run++; i--; show(); };
+  $('#f', el).onclick = () => { ctx.run++; i++; show(); };
+  $('#auto', el).onclick = async () => { const my = ++ctx.run; for (i = 0; i < P.length; i++) { show(); await sleep(1300); if (my !== ctx.run) return; } i = P.length - 1; };
+  show();
+});
+
+/* 7. Архітектура — карта компонентів */
+add('architecture', 'Наш проєкт', (el) => {
+  const A = {
+    site: ['🌐', 'rbc.ua (HTML)', 'Зовні', 'Сторінка стрічки новин — текст HTML. Зараз недоступна із середовища курсу.', '—', 'HTTP-відповідь', 'HTML-рядок'],
+    snap: ['💾', 'Знімок JSON', 'Зовні', '168 новин, які <code>parse_rbc_news</code> зібрала раніше. На ньому працює весь урок.', 'data/rbc_news_snapshot.json', '—', 'JSON-масив об’єктів з 5 рядками'],
+    parser: ['🧹', 'parse_rbc_news', 'Вхід', 'Шукає контейнери новин (або посилання <code>/news/</code>), відкидає пункти меню коротші за 10 символів. Дві стратегії — дві функції.', 'news_hub/parser.py', '<code>html: str</code>', '<code>list[RawNews]</code>'],
+    load: ['📂', 'load_snapshot', 'Вхід', 'Читає JSON і перевіряє <b>структуру</b> файлу через <code>TypeAdapter(list[RawNews])</code>: чи всі п’ять ключів на місці.', 'news_hub/snapshot.py', '<code>path: Path</code>', '<code>list[RawNews]</code> або <code>ValidationError</code>'],
+    raw: ['📦', 'RawNews', 'Вхід', '<code>TypedDict</code>: словник з відомими ключами, усі значення — рядки. mypy знає ключі, але під час роботи це звичайний <code>dict</code>.', 'news_hub/parser.py', '—', '<code>title, url, category, description, datetime: str</code>'],
+    model: ['🛃', 'NewsItem', 'Межа довіри', 'Pydantic-модель: типи полів, <code>Field</code>-обмеження, <code>derive_from_url</code> (before), <code>only_rbc</code> (after), <code>frozen=True</code>.', 'news_hub/models.py', '<code>RawNews</code> через <code>from_raw</code> або dict / JSON', '<code>NewsItem</code> або <code>ValidationError</code>'],
+    validate: ['⚖️', 'validate_news', 'Межа довіри', 'Проганяє кожну сиру новину через <code>NewsItem.from_raw</code> і ділить на перевірені й відхилені — нічого не губиться мовчки.', 'news_hub/models.py', '<code>list[RawNews]</code>', '<code>tuple[list[NewsItem], list[Rejected]]</code>'],
+    valid: ['✅', 'list[NewsItem]', 'Всередині', 'Перевірені новини: <code>url</code> — справжній URL з rbc.ua, <code>lang</code> — "uk"/"ru", <code>published_time</code> — <code>time</code> або <code>None</code>.', 'пам’ять процесу', '—', 'на знімку: 168 штук'],
+    rej: ['🗂️', 'list[Rejected]', 'Всередині', 'Відхилені новини: сирий словник + список причин рядками. Можна показати, записати в журнал, порахувати.', 'news_hub/models.py (клас Rejected)', '—', 'на знімку: 0 штук'],
+    tests: ['🧪', 'pytest', 'Перевірка коду', '12 тестів: парсер, моделі, увесь знімок (<code>test_snapshot_is_valid</code>).', 'tests/test_models.py, tests/test_parser.py', 'код проєкту', '<code>12 passed</code>'],
+    mypy: ['🔎', 'mypy --strict', 'Перевірка коду', 'Перевіряє <b>код</b> до запуску: кожна функція з анотаціями, жодного неявного <code>Any</code>.', 'news_hub/*.py, examples/', 'код проєкту', '<code>Success: no issues found in 4 source files</code>'],
+    api: ['🔌', 'FastAPI', 'Наступні уроки', '<code>GET /api/news</code> віддасть <code>list[NewsItem]</code> як JSON, а схема моделі з’явиться в <code>/docs</code>.', 'урок 38', '<code>NewsItem</code>', 'JSON-відповідь'],
+    db: ['🗄️', 'База', 'Наступні уроки', 'SQLAlchemy збереже новини, <code>url</code> — унікальний.', 'урок 39', '<code>NewsItem</code>', 'рядок таблиці'],
+  };
+  const ROWS = [['Зовні', ['site', 'snap']], ['Вхід (сире)', ['parser', 'load', 'raw']], ['Межа довіри', ['model', 'validate']], ['Всередині', ['valid', 'rej']], ['Перевірка коду', ['tests', 'mypy']], ['Далі', ['api', 'db']]];
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Архітектура</p>
+    <h2>З чого складається news_hub уроку 37</h2>
+    <p class="lead">Три файли коду і чітка межа: <b>над</b> пунктирною лінією — сирі рядки, <b>під</b> нею — лише перевірені об’єкти. Натисни будь-який компонент.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:28px;align-items:start">
+    <div class="widget">
+      <span class="wlabel">Карта компонентів</span>
+      <div class="amap">${ROWS.map((r, ri) => `<div class="arow${ri === 2 ? ' border' : ''}"><span class="al">${r[0]}</span><div class="ac">${r[1].map(k => `<button type="button" class="fn ${ri === 2 ? 'c-e' : ri >= 3 ? 'c-s' : 'c-m'}" data-k="${k}"><span class="ic">${A[k][0]}</span><span><b>${esc(A[k][1])}</b></span></button>`).join('')}</div></div>`).join('')}</div>
+    </div>
+    <div class="widget">
+      <span class="wlabel" id="wl"></span>
+      <h3 id="nt"></h3>
+      <p id="nd"></p>
+      <table class="tbl"><tbody>
+        <tr><td style="width:110px"><span class="pill info">Файл</span></td><td class="mono" id="nf"></td></tr>
+        <tr><td><span class="pill wait">Отримує</span></td><td id="ni"></td></tr>
+        <tr><td><span class="pill ok">Повертає</span></td><td id="no"></td></tr>
+      </tbody></table>
+      <p class="tip blue">Правило архітектури: стрілки йдуть <b>згори вниз</b>. Ніщо з нижніх рядів не бере сирий <code>dict</code> напряму — тільки через <code>NewsItem</code>.</p>
+    </div>
+  </div>`;
+  const show = k => {
+    const a = A[k];
+    $$('.fn', el).forEach(b => b.classList.toggle('on', b.dataset.k === k));
+    $('#wl', el).textContent = a[2]; $('#nt', el).textContent = `${a[0]} ${a[1]}`;
+    $('#nd', el).innerHTML = a[3]; $('#nf', el).textContent = a[4]; $('#ni', el).innerHTML = a[5]; $('#no', el).innerHTML = a[6];
+  };
+  $$('.fn', el).forEach(b => b.onclick = () => show(b.dataset.k));
+  show('model');
+});
+
+/* 8. Анотації типів */
+add('hints', 'Анотації типів', (el) => {
+  const H = [
+    ['str, int, bool', 'простий тип', 'title: str', 'Найпростіше: яке значення лежить у змінній чи параметрі.'],
+    ['list[str]', 'список рядків', 'ITEM_SELECTORS: list[tuple[str, str]]', 'У квадратних дужках — тип елементів. У парсері — список пар (тег, CSS-клас).'],
+    ['dict[str, str]', 'словник: ключ → значення', 'CATEGORIES: dict[str, str]', '<code>{"news": "Новини", "economic": "Економіка", …}</code> — розділ з URL → назва категорії.'],
+    ['set[str]', 'множина', 'seen_urls: set[str] = set()', 'Парсер пам’ятає вже бачені URL, щоб не додати новину двічі.'],
+    ['X | None', 'або X, або None', 'published_time: time | None', 'У 31 новини часу немає. <code>| None</code> чесно це каже — і mypy змусить обробити <code>None</code>.'],
+    ['Literal["uk", "ru"]', 'лише ці значення', 'lang: Literal["uk", "ru"]', 'Не будь-який рядок, а тільки один з двох.'],
+    ['TypedDict', 'словник з відомими ключами', 'class RawNews(TypedDict): …', 'Як <code>dict</code>, але mypy знає ключі й типи значень — і ловить одруківки.'],
+    ['Callable[[Tag], bool]', 'функція: аргументи → результат', 'match: Callable[[Tag], bool]', 'У парсері <code>_find_tag(item, match)</code> отримує функцію-фільтр тегів.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Рефакторинг 1</p>
+    <h2>Анотація — підказка, якого типу значення</h2>
+    <p class="lead"><code>def parse_rbc_news(html: str) -> list[RawNews]</code> — читаєш підпис і вже знаєш, що функція отримує й повертає.</p>
+    <p>Python анотації <b>зберігає, але не перевіряє</b>. Перевіряє окрема програма — <b>mypy</b>, до запуску, як лінтер.</p>
+    <div class="caption" id="cap">Натисни рядок таблиці — побачиш, де це в агрегаторі.</div>
+    <p class="note">Поглиблено: ${book('02_typing_and_pydantic/type_hints/', 'Анотації типів')} · практика: ${book('tutorials/01_typing_pydantic/type_hints_typeddict/', 'крок 1 · Анотації і TypedDict')}.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Словник анотацій — на прикладах з news_hub</span>
+    <table class="tbl"><thead><tr><th>Запис</th><th>Означає</th><th>У проєкті</th></tr></thead>
+    <tbody>${H.map((h, i) => `<tr class="click" data-i="${i}"><td class="mono">${esc(h[0])}</td><td>${h[1]}</td><td class="mono" style="font-size:13px">${esc(h[2])}</td></tr>`).join('')}</tbody></table>
+    ${codeLines([
+      ['class RawNews(TypedDict):', 'warn'],
+      ['    """Одна новина так, як її дає HTML: лише рядки, ще не перевірені."""', 'dim'],
+      ['    title: str', ''], ['    url: str', ''], ['    category: str', ''], ['    description: str', ''], ['    datetime: str', ''],
+      ['', ''],
+      ['def parse_rbc_news(html: str) -> list[RawNews]:     # було: -> list[dict]', 'ok'],
+    ])}
+  </div>`;
+  $$('tr.click', el).forEach(tr => tr.onclick = () => {
+    $$('tr.click', el).forEach(x => x.classList.toggle('sel', x === tr));
+    $('#cap', el).innerHTML = H[+tr.dataset.i][3];
+  });
+});
+
+/* 9. mypy: до і після */
+add('mypy', 'Анотації типів', (el) => {
+  const V = {
+    before: [[['def parse() -> list[dict]:', ''], ['    return [{"title": "Реформа ЗСУ", "url": "https://www.rbc.ua/rus/news/reforma-zsu", "datetime": ""}]', 'dim'], ['', ''], ['def headline(item: dict) -> str:', ''], ['    return item["titel"].upper()          # одруківка в ключі', 'warn'], ['', ''], ['def hour(item: dict) -> int:', ''], ['    return int(item["datetime"][:2])      # "" → ValueError', 'warn']],
+      '<span class="dim">$ mypy examples/before_dict.py</span>\n<span class="ok">Success: no issues found in 1 source file</span>',
+      'Для <code>dict</code> будь-який ключ «правильний». mypy мовчить — помилки чекають на запуск: <code>KeyError: \'titel\'</code> і <code>ValueError</code> на порожньому часі.', 'examples/before_dict.py'],
+    after: [[['from news_hub.models import NewsItem', 'dim'], ['from news_hub.parser import RawNews', 'dim'], ['', ''], ['', ''], ['', ''], ['', ''], ['def headline(item: RawNews) -> str:', ''], ['    return item["titel"].upper()          # та сама одруківка', 'bad'], ['', ''], ['', ''], ['def hour(item: NewsItem) -> int:', ''], ['    return item.published_time.hour       # у 31 новини часу немає (None)', 'bad']],
+      '<span class="dim">$ mypy examples/after_typed.py</span>\n<span class="bad">examples/after_typed.py:7: error: TypedDict "RawNews" has no key "titel"  [typeddict-item]</span>\n<span class="warn">examples/after_typed.py:7: note: Did you mean "title"?</span>\n<span class="bad">examples/after_typed.py:11: error: Item "None" of "time | None" has no attribute "hour"  [union-attr]</span>\nFound 2 errors in 1 file (checked 1 source file)',
+      'Ті самі помилки — тепер <b>до запуску</b>. З <code>TypedDict</code> mypy знає ключі й підказує «Did you mean "title"?». <code>time | None</code> змушує обробити випадок без часу.', 'examples/after_typed.py'],
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">mypy</p>
+    <h2>🔮 Передбач: що скаже mypy?</h2>
+    <p class="lead">Два файли з папки <code>examples/</code>. Однакові помилки: одруківка в ключі і забутий випадок «часу немає». Різниця — лише в анотаціях.</p>
+    <p>Спершу подумай, яку з помилок побачить mypy у кожному файлі. Потім натисни «Запустити mypy».</p>
+    <div class="caption" id="cap">Обери файл.</div>
+    <p class="tip blue"><code>mypy --strict news_hub</code> на проєкті: <code>Success: no issues found in 4 source files</code>. <code>--strict</code> — найсуворіший режим: кожна функція з анотаціями, жодного неявного <code>Any</code>.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs"><button class="btn ghost t" data-k="before" type="button">Було: dict</button><button class="btn ghost t" data-k="after" type="button">Стало: RawNews і NewsItem</button></div>
+    <span class="wlabel" id="wl"></span>
+    <div id="c"></div>
+    <div class="controls"><button class="btn" id="run" type="button">Запустити mypy</button></div>
+    <pre class="log" id="out"></pre>
+  </div>`;
+  let k = 'before';
+  const show = () => {
+    $$('.t', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k));
+    $('#wl', el).textContent = V[k][3]; $('#c', el).innerHTML = codeLines(V[k][0]);
+    $('#out', el).innerHTML = '<span class="dim">… натисни «Запустити mypy»</span>'; $('#cap', el).textContent = 'Подумай: знайде mypy одруківку чи ні?';
+  };
+  $$('.t', el).forEach(b => b.onclick = () => { k = b.dataset.k; show(); });
+  $('#run', el).onclick = () => { $('#out', el).innerHTML = V[k][1]; $('#cap', el).innerHTML = V[k][2]; };
+  show();
+});
+
+/* 10. Анотації не працюють під час виконання */
+add('runtime', 'Анотації типів', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Що анотації НЕ роблять</p>
+    <h2>🔮 Python пропустить title = 42?</h2>
+    <p class="lead">Анотація <code>title: str</code> — обіцянка, а не перевірка. Python її не читає під час роботи.</p>
+    <p>А дані з інтернету наш код не читали взагалі. Якщо JSON прийде з <code>"title": 42</code> — ніхто не зупинить.</p>
+    <p class="tip">Два інструменти — два моменти: <b>mypy</b> ловить помилки в <b>коді</b> до запуску; <b>Pydantic</b> — помилки в <b>даних</b> під час роботи. Одне не замінює інше.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Передбач результат</span>
+    ${codeLines([
+      ['from news_hub.parser import RawNews', 'dim'],
+      ['', ''],
+      ['item: RawNews = {"title": 42, "url": None, "category": "", "description": "", "datetime": ""}  # type: ignore', ''],
+      ['print(type(item), item["title"], item["url"])', ''],
+    ])}
+    <div class="opts">
+      <button type="button" class="opt" data-j="0">TypeError: title must be str</button>
+      <button type="button" class="opt" data-j="1">&lt;class 'dict'&gt; 42 None</button>
+    </div>
+    <pre class="log" id="out"><span class="dim">… обери відповідь</span></pre>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  $$('.opt', el).forEach(b => b.onclick = () => {
+    $$('.opt', el).forEach(x => x.classList.remove('right', 'wrong'));
+    $$('.opt', el)[1].classList.add('right'); if (b.dataset.j === '0') b.classList.add('wrong');
+    $('#out', el).innerHTML = `<span class="ok">&lt;class 'dict'&gt; 42 None</span>`;
+    $('#cap', el).innerHTML = '<b>Жодної помилки.</b> <code>RawNews</code> під час роботи — звичайний <code>dict</code>. Ось чому дані ззовні треба <b>перевіряти під час роботи</b> — це робить Pydantic.';
+  });
+});
+/* ---------- симулятор NewsItem (правила з news_hub/models.py) ---------- */
+const CATEGORIES = {news: 'Новини', economic: 'Економіка', economics: 'Економіка', politics: 'Політика', society: 'Суспільство', sport: 'Спорт', world: 'Світ', technology: 'Технології'};
+const LANGS = {ukr: 'uk', rus: 'ru'};
+const cap1 = s => s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s;
+const pyStr = s => (s.includes("'") && !s.includes('"')) ? `"${s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n')}"` : `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`;
+const pyRepr = v => v === null || v === undefined ? 'None' : v === true ? 'True' : v === false ? 'False'
+  : typeof v === 'string' ? pyStr(v) : typeof v === 'number' ? String(v)
+  : Array.isArray(v) ? '[' + v.map(pyRepr).join(', ') + ']'
+  : '{' + Object.entries(v).map(([k, x]) => `${pyStr(k)}: ${pyRepr(x)}`).join(', ') + '}';
+const pyType = v => v === null ? 'NoneType' : typeof v === 'boolean' ? 'bool' : typeof v === 'string' ? 'str' : typeof v === 'number' ? (Number.isInteger(v) ? 'int' : 'float') : Array.isArray(v) ? 'list' : 'dict';
+/* як urllib.parse.urlsplit: hostname і сегменти шляху */
+const urlsplitJS = s => {
+  s = String(s).replace(/^[\x00-\x20]+/, '');
+  let rest = s; const m = s.match(/^([A-Za-z][A-Za-z0-9+.-]*):/);
+  if (m) rest = s.slice(m[0].length);
+  let netloc = '';
+  if (rest.startsWith('//')) { const e = rest.slice(2).search(/[/?#]/); netloc = e < 0 ? rest.slice(2) : rest.slice(2, 2 + e); rest = e < 0 ? '' : rest.slice(2 + e); }
+  const path = rest.split(/[?#]/)[0];
+  let host = netloc.split('@').pop().replace(/:\d*$/, '').toLowerCase();
+  return {hostname: host || null, path: path.split('/').filter(Boolean)};
+};
+/* як HttpUrl: схема http/https, хост; повертає нормалізований URL або помилку */
+const httpUrl = v => {
+  if (typeof v !== 'string') return {err: ['url_type', 'URL input should be a string or URL']};
+  const t = v.trim(), m = t.match(/^([A-Za-z][A-Za-z0-9+.-]*):(.*)$/s);
+  if (!m) return {err: ['url_parsing', 'Input should be a valid URL, relative URL without a base']};
+  const scheme = m[1].toLowerCase();
+  if (scheme !== 'http' && scheme !== 'https') return {err: ['url_scheme', "URL scheme should be 'http' or 'https'"]};
+  let rest = m[2].replace(/^[/\\]+/, ''); const e = rest.search(/[/?#]/);
+  const auth = e < 0 ? rest : rest.slice(0, e); let tail = e < 0 ? '' : rest.slice(e);
+  let host = auth.split('@').pop(), port = '';
+  const pm = host.match(/:(\d*)$/); if (pm) { port = pm[1]; host = host.slice(0, -pm[0].length); }
+  host = host.toLowerCase();
+  if (!host) return {err: ['url_parsing', 'Input should be a valid URL, empty host']};
+  if (/[\s<>^|%"`{}]/.test(host)) return {err: ['url_parsing', 'Input should be a valid URL, invalid international domain name']};
+  if ((scheme === 'https' && port === '443') || (scheme === 'http' && port === '80')) port = '';
+  if (!tail.startsWith('/')) tail = '/' + tail;
+  return {url: `${scheme}://${host}${port ? ':' + port : ''}${tail}`, host};
+};
+/* як поле time у Pydantic (lax, JSON) */
+const pad = n => String(n).padStart(2, '0');
+const parseTime = v => {
+  const bad = m => ({err: ['time_parsing', 'Input should be in a valid time format, ' + m]});
+  if (typeof v === 'number') {
+    if (v < 0) return bad('time in seconds should be positive');
+    if (v > 86399) return bad('numeric times may not exceed 86,399 seconds');
+    const s = Math.floor(v), us = Math.round((v - s) * 1e6);
+    return {t: [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60, us], tz: 'Z'};
+  }
+  if (typeof v !== 'string') return {err: ['time_type', 'Input should be a valid time']};
+  if (v.length < 5) return bad('input is too short');
+  const D = c => c >= '0' && c <= '9';
+  if (!D(v[0]) || !D(v[1])) return bad('invalid character in hour');
+  if (v[2] !== ':') return bad('invalid time separator, expected `:`');
+  if (!D(v[3]) || !D(v[4])) return bad('invalid character in minute');
+  const h = +v.slice(0, 2), mi = +v.slice(3, 5);
+  if (h > 23) return bad('hour value is outside expected range of 0-23');
+  if (mi > 59) return bad('minute value is outside expected range of 0-59');
+  let i = 5, s = 0, us = 0;
+  if (v[i] === ':') {
+    if (!D(v[i + 1] || '') || !D(v[i + 2] || '')) return bad('invalid character in second');
+    s = +v.slice(i + 1, i + 3); i += 3;
+    if (s > 59) return bad('second value is outside expected range of 0-59');
+    if (v[i] === '.') { const f = v.slice(i + 1).match(/^\d+/); const fr = f ? f[0] : ''; us = +(fr + '000000').slice(0, 6); i += 1 + fr.length; }
+  }
+  const rest = v.slice(i);
+  if (rest === '') return {t: [h, mi, s, us], tz: ''};
+  if (rest === 'Z' || rest === 'z') return {t: [h, mi, s, us], tz: 'Z'};
+  if (/^[+-]\d\d:?\d\d$/.test(rest)) return {t: [h, mi, s, us], tz: rest.slice(0, 3) + ':' + rest.slice(-2)};
+  return bad('invalid timezone sign');
+};
+const timeRepr = r => { const [h, m, s, us] = r.t, a = [h, m]; if (s || us) a.push(s); if (us) a.push(us); return `datetime.time(${a.join(', ')}${r.tz ? ', tzinfo=…' : ''})`; };
+const timeJson = r => { const [h, m, s, us] = r.t; return `${pad(h)}:${pad(m)}:${pad(s)}${us ? '.' + String(us).padStart(6, '0') : ''}${r.tz === 'Z' ? 'Z' : r.tz}`; };
+
+const simulate = text => {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return {errors: [{loc: [], type: 'json_invalid', msg: 'Invalid JSON: ' + e.message, input: text}]}; }
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) return {errors: [{loc: [], type: 'model_type', msg: 'Input should be an object', input: data}]};
+  let merged = data;
+  if (typeof data.url === 'string') {   /* derive_from_url */
+    const p = urlsplitJS(data.url), d = {source: (p.hostname || '').replace(/^www\./, '')};
+    if (p.path.length && p.path[0] in LANGS) d.lang = LANGS[p.path[0]];
+    if (p.path.length > 1) d.category = CATEGORIES[p.path[1]] || cap1(p.path[1]);
+    merged = {...d};
+    for (const [k, v] of Object.entries(data)) if (v !== null && v !== '') merged[k] = v;
+  }
+  const errors = [], out = {}, has = k => Object.prototype.hasOwnProperty.call(merged, k);
+  const miss = k => errors.push({loc: [k], type: 'missing', msg: 'Field required', input: merged});
+  const str = (k, v) => typeof v === 'string' ? v.trim() : (errors.push({loc: [k], type: 'string_type', msg: 'Input should be a valid string', input: v}), undefined);
+  if (!has('title')) miss('title'); else { const s = str('title', merged.title); if (s !== undefined) { const n = [...s].length; if (n < 10) errors.push({loc: ['title'], type: 'string_too_short', msg: 'String should have at least 10 characters', input: merged.title}); else if (n > 300) errors.push({loc: ['title'], type: 'string_too_long', msg: 'String should have at most 300 characters', input: merged.title}); else out.title = s; } }
+  if (!has('url')) miss('url'); else { const u = httpUrl(merged.url); if (u.err) errors.push({loc: ['url'], type: u.err[0], msg: u.err[1], input: merged.url}); else if (!u.host.endsWith('rbc.ua')) errors.push({loc: ['url'], type: 'value_error', msg: 'Value error, очікуємо новину з rbc.ua', input: merged.url}); else out.url = u.url; }
+  if (!has('source')) miss('source'); else { const s = str('source', merged.source); if (s !== undefined) out.source = s; }
+  if (!has('lang')) miss('lang'); else if (merged.lang !== 'uk' && merged.lang !== 'ru') errors.push({loc: ['lang'], type: 'literal_error', msg: "Input should be 'uk' or 'ru'", input: merged.lang}); else out.lang = merged.lang;
+  if (!has('category')) miss('category'); else { const s = str('category', merged.category); if (s !== undefined) out.category = s; }
+  if (has('published_time') && merged.published_time !== null) { const t = typeof merged.published_time === 'boolean' ? {err: ['time_type', 'Input should be a valid time']} : parseTime(merged.published_time); if (t.err) errors.push({loc: ['published_time'], type: t.err[0], msg: t.err[1], input: merged.published_time}); else out.published_time = t; } else out.published_time = null;
+  if (errors.length) return {merged, errors};
+  const tr = out.published_time ? timeRepr(out.published_time) : 'None';
+  const repr = `NewsItem(title=${pyStr(out.title)}, url=HttpUrl(${pyStr(out.url)}), source=${pyStr(out.source)}, lang=${pyStr(out.lang)}, category=${pyStr(out.category)}, published_time=${tr})`;
+  const json = JSON.stringify({title: out.title, url: out.url, source: out.source, lang: out.lang, category: out.category, published_time: out.published_time ? timeJson(out.published_time) : null});
+  return {ok: true, merged, repr, json};
+};
+const trunc = s => { const b = new TextEncoder().encode(s).length; if (b <= 50) return s; const ch = [...s]; let a = '', z = '', n = 0; for (const c of ch) { n += new TextEncoder().encode(c).length; if (n > 25) break; a += c; } n = 0; for (let i = ch.length - 1; i >= 0; i--) { n += new TextEncoder().encode(ch[i]).length; if (n > 24) break; z = ch[i] + z; } return a + '...' + z; };
+const errStr = errs => `<span class="bad">${errs.length} validation error${errs.length > 1 ? 's' : ''} for NewsItem</span>\n` + errs.map(e => `${e.loc.length ? `<span class="warn">${esc(e.loc.join('.'))}</span>\n` : ''}  ${esc(e.msg)} <span class="dim">[type=${e.type}, input_value=${esc(trunc(pyRepr(e.input)))}, input_type=${pyType(e.input)}]</span>`).join('\n');
+/* 11. Модель NewsItem */
+add('model', 'Модель NewsItem', (el) => {
+  const PY = [
+    ['class NewsItem(BaseModel):', '', 'base'],
+    ['    model_config = ConfigDict(str_strip_whitespace=True, frozen=True)', 'warn', 'config'],
+    ['', '', ''],
+    ['    title: str = Field(min_length=10, max_length=300)', '', 'title'],
+    ['    url: HttpUrl', '', 'url'],
+    ['    source: str                      # домен без www', '', 'source'],
+    ['    lang: Literal["uk", "ru"]        # з /ukr/ або /rus/', '', 'lang'],
+    ['    category: str                    # /ukr/news/ → «Новини»', '', 'category'],
+    ['    published_time: time | None = None', '', 'time'],
+    ['', '', ''],
+    ['    @model_validator(mode="before")', 'ok', 'before'],
+    ['    @classmethod', 'ok', 'before'],
+    ['    def derive_from_url(cls, data: Any) -> Any: …', 'ok', 'before'],
+    ['', '', ''],
+    ['    @field_validator("url")', 'ok', 'after'],
+    ['    @classmethod', 'ok', 'after'],
+    ['    def only_rbc(cls, url: HttpUrl) -> HttpUrl: …', 'ok', 'after'],
+    ['', '', ''],
+    ['    @classmethod', 'dim', 'raw'],
+    ['    def from_raw(cls, raw: RawNews) -> "NewsItem": …', 'dim', 'raw'],
+  ];
+  const WHY = {
+    base: '<b>BaseModel</b> — базовий клас Pydantic. Поля описуються <b>звичайними анотаціями</b> — тими самими, що для mypy. Тільки тепер вони працюють під час роботи.',
+    config: '<code>str_strip_whitespace=True</code> — обрізати пробіли в усіх рядках. <code>frozen=True</code> — після створення модель не можна змінити: <code>Instance is frozen</code>.',
+    title: '<code>Field(min_length=10, max_length=300)</code> — обмеження значення. «Коротко» (7 символів) не пройде. Довжина рахується <b>після</b> обрізання пробілів.',
+    url: '<code>HttpUrl</code> — не просто рядок: Pydantic розбирає URL і вимагає схему <code>http</code> або <code>https</code> і хост.',
+    source: 'Обов’язкове поле без значення за замовчуванням. У HTML його немає — його виведе <code>derive_from_url</code>.',
+    lang: '<code>Literal["uk", "ru"]</code> — лише ці два значення. <code>"en"</code> → <code>Input should be \'uk\' or \'ru\'</code>.',
+    category: 'Обов’язкове. Стрічка категорію не дає (порожня в 168 з 168), тому теж виводимо з URL.',
+    time: '<code>time | None = None</code> — рядок <code>"14:19"</code> стане <code>time(14, 19)</code>; немає часу — <code>None</code>. Значення за замовчуванням робить поле необов’язковим.',
+    before: '<b>model_validator(mode="before")</b> отримує <b>сирий</b> словник ще до перевірки полів і доповнює його: <code>source</code>, <code>lang</code>, <code>category</code> з URL.',
+    after: '<b>field_validator("url")</b> — власне правило для одного поля. Працює <b>після</b> перевірки типу: отримує вже <code>HttpUrl</code>, а не рядок.',
+    raw: '<code>from_raw</code> — «альтернативний конструктор» (<code>@classmethod</code>, урок 24): перейменовує <code>datetime</code> → <code>published_time</code> і викликає <code>cls.model_validate(...)</code>.',
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Рефакторинг 2</p>
+    <h2>Модель: опис новини, який сам себе перевіряє</h2>
+    <p class="lead">Ти <b>описуєш</b>, якою має бути новина. Pydantic створює об’єкт <b>лише</b> якщо дані підходять — інакше кидає <code>ValidationError</code> з поясненням за полями.</p>
+    <div class="caption" id="cap">Натисни рядок моделі.</div>
+    <p class="note">Поглиблено: ${book('02_typing_and_pydantic/pydantic_models/', 'Моделі Pydantic 2')} · практика: ${book('tutorials/01_typing_pydantic/newsitem_model/', 'крок 1 · Модель NewsItem')}.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">news_hub/models.py</span>
+    ${codeLines(PY.map(l => [l[0], l[1]]), 'py')}
+    <pre class="log" id="out"><span class="dim">&gt;&gt;&gt; NewsItem.from_raw(raw_news[1])</span>
+<span class="ok">NewsItem(title='У Путіна заявили, що вихід на мирну угоду з Україною "займе багато часу"', url=HttpUrl('https://www.rbc.ua/rus/news/putina-zayavili-shcho-vihid-mirnu-ugodu-ukrayinoyu-1778325455.html'), source='rbc.ua', lang='ru', category='Новини', published_time=datetime.time(14, 19))</span></pre>
+  </div>`;
+  $$('#py .ln', el).forEach(ln => ln.onclick = () => {
+    const k = PY[+ln.dataset.i][2]; if (!k) return;
+    $$('#py .ln', el).forEach((x, j) => x.classList.toggle('pick', PY[j][2] === k));
+    $('#cap', el).innerHTML = WHY[k];
+  });
+});
+
+/* 12. Приведення типів */
+add('coercion', 'Модель NewsItem', (el) => {
+  const C = [
+    ['published_time', '"14:19"', 'datetime.time(14, 19)', 'ok', 'Рядок з часом <b>приведено</b> до <code>time</code>. У JSON назад — <code>"14:19:00"</code>.'],
+    ['published_time', '""', 'None', 'ok', 'Порожні значення <code>derive_from_url</code> відкидає, тож спрацьовує значення за замовчуванням <code>None</code>. Так 31 новина без часу проходить перевірку.'],
+    ['title', '"  Уряд затвердив новий бюджет  "', "'Уряд затвердив новий бюджет'", 'ok', '<code>str_strip_whitespace=True</code> обрізав пробіли з обох боків.'],
+    ['url', '"https://www.rbc.ua/ukr/news/budget-1.html"', "HttpUrl('https://www.rbc.ua/ukr/news/budget-1.html')", 'ok', 'Рядок став об’єктом URL: <code>item.url.host</code> → <code>\'www.rbc.ua\'</code>.'],
+    ['title', '42', 'string_type: Input should be a valid string', 'bad', '<b>Число в рядок Pydantic не перетворює</b>, навіть у м’якому режимі. Приведення — не «прийму будь-що».'],
+    ['published_time', '"9:05"', 'time_parsing: …, input is too short', 'bad', 'Формат часу — <code>HH:MM</code>. <code>"09:05"</code> пройде, <code>"9:05"</code> — ні.'],
+    ['published_time', '"25:99"', 'time_parsing: …, hour value is outside expected range of 0-23', 'bad', 'Формат правильний, значення — ні. Пояснення точне: яка частина і чому.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Coercion · приведення типів</p>
+    <h2>🔮 Що стане з цим значенням?</h2>
+    <p class="lead">Pydantic не лише <b>перевіряє</b>, а й <b>приводить</b> дані до типу поля: рядок <code>"14:19"</code> → <code>time</code>. Це режим <b>lax</b> (м’який) — за замовчуванням.</p>
+    <p>Натисни рядок: спершу передбач, що буде, потім подивись. Усі результати — справжній вивід Pydantic 2.12 на <code>NewsItem</code>.</p>
+    <div class="caption" id="cap">Натисни рядок таблиці.</div>
+    <p class="note">Поглиблено: ${book('02_typing_and_pydantic/special_types/', 'URL, email і дати')}.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Вхід → результат</span>
+    <table class="tbl"><thead><tr><th>Поле</th><th>Прийшло</th><th>Стало</th></tr></thead>
+    <tbody>${C.map((c, i) => `<tr class="click" data-i="${i}"><td class="mono">${c[0]}</td><td class="mono" style="font-size:13px">${esc(c[1])}</td><td class="r"><span class="pill wait">?</span></td></tr>`).join('')}</tbody></table>
+    <div class="controls"><button class="btn ghost" id="all" type="button">Показати все</button></div>
+  </div>`;
+  const open = tr => { const c = C[+tr.dataset.i]; $('.r', tr).innerHTML = `<span class="pill ${c[3]} pop mono" style="font-size:12px">${esc(c[2])}</span>`; $$('tr.click', el).forEach(x => x.classList.toggle('sel', x === tr)); $('#cap', el).innerHTML = c[4]; };
+  $$('tr.click', el).forEach(tr => tr.onclick = () => open(tr));
+  $('#all', el).onclick = () => $$('tr.click', el).forEach(open);
+});
+
+/* 13. ФЛОВ ДАНИХ — серце уроку */
+add('flow', 'Потік даних', (el, ctx) => {
+  const N = {
+    snap: ['💾', 'Знімок JSON', 'data/rbc_news_snapshot.json'],
+    load: ['📂', 'load_snapshot()', 'TypeAdapter(list[RawNews])'],
+    raw: ['📦', 'RawNews', 'сирий dict, лише рядки'],
+    fromraw: ['🔁', 'NewsItem.from_raw(raw)', 'datetime → published_time'],
+    before: ['🧭', 'derive_from_url', 'model_validator, mode="before"'],
+    fields: ['🔍', 'Поля: тип + Field', 'title · url · lang · published_time'],
+    after: ['🛂', 'only_rbc', 'field_validator("url"), після типу'],
+    item: ['✅', 'NewsItem', 'перевірений, frozen'],
+    valid: ['📥', 'valid.append(item)', 'validate_news: перевірені'],
+    next: ['🚀', 'model_dump_json()', 'JSON для API (урок 38)'],
+    err: ['❌', 'ValidationError', 'усі помилки разом'],
+    rej: ['🗂️', 'Rejected(raw, errors)', 'validate_news: відхилені'],
+  };
+  const COL = { snap: 'c-m', load: 'c-m', raw: 'c-m', fromraw: 'c-m', before: 'c-g', fields: 'c-g', after: 'c-g', item: 'c-s', valid: 'c-s', next: 'c-s', err: 'c-e', rej: 'c-e' };
+  const OKP = ['snap', 'load', 'raw', 'fromraw', 'before', 'fields', 'after', 'item', 'valid', 'next'];
+  const D = {
+    ok: {
+      snap: ['Новина лежить у файлі знімка — це <b>текст</b>, як прийшов зовні.', `[\n  …,\n  {\n    "title": "У Путіна заявили, що вихід на мирну угоду з Україною \\"займе багато часу\\"",\n    "url": "${RAW1.url}",\n    "category": "",\n    "description": "",\n    "datetime": "14:19"\n  },\n  …  # усього 168`, 'Файл — <b>зовнішні</b> дані, навіть якщо його збирав наш парсер.'],
+      load: ['<code>load_snapshot</code> перевіряє <b>структуру</b> файлу: список словників з п’ятьма рядковими ключами.', '_RAW_LIST = TypeAdapter(list[RawNews])\nraw_news = _RAW_LIST.validate_python(json.loads(text))\nlen(raw_news)   # 168', '<code>TypeAdapter</code> перевіряє тип без моделі — навіть <code>TypedDict</code>.'],
+      raw: ['Одна сира новина. Час — рядок, категорії й опису немає.', pyd(RAW1), 'Це досі звичайний <code>dict</code>. Нічого не гарантовано.'],
+      fromraw: ['<code>from_raw</code> бере потрібні ключі й перейменовує <code>datetime</code> → <code>published_time</code>.', `cls.model_validate(${pyd({title: RAW1.title, url: RAW1.url, category: '', published_time: '14:19'})})`, '<code>description</code> модель не зберігає — він завжди порожній.'],
+      before: ['До перевірки полів: <code>urlsplit</code> розбирає URL і виводить <code>source</code>, <code>lang</code>, <code>category</code>.', "parts.hostname   'www.rbc.ua'\npath             ['rus', 'news', 'putina-…-1778325455.html']\nderived          {'source': 'rbc.ua', 'lang': 'ru', 'category': 'Новини'}\n# порожнє category='' не перекриває виведене\n→ {'source': 'rbc.ua', 'lang': 'ru', 'category': 'Новини',\n   'title': 'У Путіна заявили…', 'url': 'https://www.rbc.ua/rus/news/…', 'published_time': '14:19'}", '<code>mode="before"</code> — бо полів <code>source</code>, <code>lang</code>, <code>category</code> у сирих даних ще немає.'],
+      fields: ['Кожне поле: тип і обмеження. Тут же — приведення.', "title           str, 72 символи (10–300)   ✓\nurl             HttpUrl                    ✓\nsource          'rbc.ua'                   ✓\nlang            'ru' ∈ {'uk', 'ru'}        ✓\ncategory        'Новини'                   ✓\npublished_time  '14:19' → time(14, 19)     ✓", 'Помилки не зупиняють перевірку — Pydantic іде всіма полями і <b>збирає</b> їх.'],
+      after: ['Власне правило для <code>url</code>: хост має закінчуватись на <code>rbc.ua</code>.', "url.host  →  'www.rbc.ua'\n'www.rbc.ua'.endswith('rbc.ua')  →  True\nreturn url", 'Валідатор отримує вже <code>HttpUrl</code> — тому може взяти <code>.host</code>, а не різати рядок.'],
+      item: ['Помилок немає — об’єкт створено.', "NewsItem(title='У Путіна заявили, що вихід на мирну угоду з Україною \"займе багато часу\"',\n  url=HttpUrl('https://www.rbc.ua/rus/news/putina-…-1778325455.html'),\n  source='rbc.ua', lang='ru', category='Новини',\n  published_time=datetime.time(14, 19))", '<code>frozen=True</code>: <code>item.title = "…"</code> → <code>ValidationError: Instance is frozen</code>.'],
+      valid: ['<code>validate_news</code> кладе новину до перевірених.', 'valid, rejected = validate_news(raw_news)\nprint("перевірених:", len(valid), "| відхилених:", len(rejected))\n# перевірених: 168 | відхилених: 0', 'Увесь знімок пройшов — і тепер це <b>доведено</b> тестом <code>test_snapshot_is_valid</code>.'],
+      next: ['Назовні модель іде як JSON — так її віддасть API в уроці 38.', '{"title":"У Путіна заявили, що вихід на мирну угоду з Україною \\"займе багато часу\\"","url":"https://www.rbc.ua/rus/news/putina-zayavili-shcho-vihid-mirnu-ugodu-ukrayinoyu-1778325455.html","source":"rbc.ua","lang":"ru","category":"Новини","published_time":"14:19:00"}', '<code>time</code> у JSON — рядок <code>"14:19:00"</code>, <code>HttpUrl</code> — рядок.'],
+    },
+    auto: {
+      snap: ['Єдина новина з піддомену <code>auto.rbc.ua</code> у знімку.', `{\n  "title": "${AUTO.title}",\n  "url": "${AUTO.url}",\n  "category": "",\n  "description": "",\n  "datetime": "08:08"\n}`, 'Саме на ній ламається розбір URL рядком (див. «Знайди помилку»).'],
+      load: ['Структура та сама — п’ять рядкових ключів. Файл пройшов.', 'raw_news = load_snapshot()\n[r for r in raw_news if "auto." in r["url"]]   # 1 новина', 'Перевірка структури файлу не знає про домени — це робота моделі.'],
+      raw: ['Сира новина з піддомену.', pyd(AUTO), 'Ніщо в словнику не підказує, що URL «інший».'],
+      fromraw: ['Перейменування <code>datetime</code> → <code>published_time</code>.', `cls.model_validate(${pyd({title: AUTO.title, url: AUTO.url, category: '', published_time: '08:08'})})`, 'Той самий код для будь-якої новини.'],
+      before: ['<code>urlsplit</code> окремо дає хост і шлях — піддомен ні на що не впливає.', "parts.hostname   'auto.rbc.ua'\npath             ['rus', 'news', 'speka-…-1778085857.html']\nderived          {'source': 'auto.rbc.ua', 'lang': 'ru', 'category': 'Новини'}\n\n# для порівняння, розбір рядком:\n[p for p in url.replace(\"https://www.rbc.ua\", \"\").split(\"/\") if p]\n→ ['https:', 'auto.rbc.ua', 'rus', …]  → категорія «Auto.rbc.ua»", 'Правило: URL, дати, JSON розбирай <b>бібліотекою</b>, а не <code>replace</code>/<code>split</code>.'],
+      fields: ['Усі поля проходять.', "title           str, 56 символів            ✓\nurl             HttpUrl                    ✓\nsource          'auto.rbc.ua'              ✓\nlang            'ru'                       ✓\ncategory        'Новини'                   ✓\npublished_time  '08:08' → time(8, 8)       ✓", ''],
+      after: ['Хост <code>auto.rbc.ua</code> теж закінчується на <code>rbc.ua</code>.', "url.host  →  'auto.rbc.ua'\n'auto.rbc.ua'.endswith('rbc.ua')  →  True", 'Піддомени rbc.ua — свої. Чужий домен не пройде.'],
+      item: ['Модель створено, <code>source</code> — справжній піддомен.', "NewsItem(title='Спека VS авто: як високі температури ламають вашу машину',\n  url=HttpUrl('https://auto.rbc.ua/rus/news/speka-…-1778085857.html'),\n  source='auto.rbc.ua', lang='ru', category='Новини',\n  published_time=datetime.time(8, 8))", 'Тест <code>test_subdomain_is_parsed_not_replaced</code> закріплює цю поведінку.'],
+      valid: ['До перевірених.', "Counter((n.source, n.lang, n.category) for n in valid)\n# ('rbc.ua', 'ru', 'Новини'): 137\n# ('rbc.ua', 'uk', 'Новини'): 30\n# ('auto.rbc.ua', 'ru', 'Новини'): 1", 'Ось і вся статистика знімка за джерелом і мовою.'],
+      next: ['JSON для API.', '{"title":"Спека VS авто: як високі температури ламають вашу машину","url":"https://auto.rbc.ua/rus/news/speka-pislya-holodiv-ryatuemo-vid-rizikiv-1778085857.html","source":"auto.rbc.ua","lang":"ru","category":"Новини","published_time":"08:08:00"}', ''],
+    },
+    err: {
+      raw: ['«Зіпсовані» дані з прикладу уроку: короткий заголовок, чужий домен, неможливий час.', pyd(BROKEN), 'Так могла б виглядати новина з іншого сайту або зламаного HTML.'],
+      fromraw: ['<code>from_raw</code> не перевіряє — лише перекладає ключі.', `cls.model_validate(${pyd({title: BROKEN.title, url: BROKEN.url, category: '', published_time: '25:99'})})`, ''],
+      before: ['URL розібрано: домен чужий, але <code>lang</code> і <code>category</code> вивелись.', "parts.hostname   'example.com'\npath             ['ukr', 'news', 'x.html']\nderived          {'source': 'example.com', 'lang': 'uk', 'category': 'Новини'}", 'Before-валідатор нічого не відхиляє — лише готує дані.'],
+      fields: ['Перевірка полів знаходить <b>дві</b> проблеми — і не зупиняється на першій.', "title           'Коротко' — 7 символів    ✗ string_too_short\nurl             HttpUrl                    ✓\nsource          'example.com'              ✓\nlang            'uk'                       ✓\ncategory        'Новини'                   ✓\npublished_time  '25:99'                    ✗ time_parsing", 'Модель <b>не створюється</b>, поки є хоч одна помилка.'],
+      after: ['<code>only_rbc</code> додає третю помилку.', "url.host  →  'example.com'\n'example.com'.endswith('rbc.ua')  →  False\nraise ValueError(\"очікуємо новину з rbc.ua\")", 'Помилка з <code>ValueError</code> у валідаторі отримує тип <code>value_error</code> і префікс «Value error,».'],
+      err: ['Одна <code>ValidationError</code> — три помилки, кожна прив’язана до поля.', "3 validation errors for NewsItem\ntitle\n  String should have at least 10 characters [type=string_too_short, input_value='Коротко', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.12/v/string_too_short\nurl\n  Value error, очікуємо новину з rbc.ua [type=value_error, input_value='https://example.com/ukr/news/x.html', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.12/v/value_error\npublished_time\n  Input should be in a valid time format, hour value is outside expected range of 0-23 [type=time_parsing, input_value='25:99', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.12/v/time_parsing", 'Для клієнта API це готовий список «що виправити». FastAPI поверне його з кодом <b>422</b>.'],
+      rej: ['<code>validate_news</code> ловить помилку і зберігає новину до відхилених — з причинами.', "Rejected(raw={'title': 'Коротко', 'url': 'https://example.com/ukr/news/x.html', …},\n  errors=['title: String should have at least 10 characters',\n          'url: Value error, очікуємо новину з rbc.ua',\n          'published_time: Input should be in a valid time format, hour value is outside expected range of 0-23'])", 'Нічого не губиться <b>мовчки</b>: відхилене можна порахувати, показати й виправити парсер.'],
+    },
+  };
+  const SC = {
+    ok: ['① Новина зі знімка ✅', OKP],
+    auto: ['② Піддомен auto.rbc.ua ✅', OKP],
+    err: ['③ Зіпсовані дані ❌', ['raw', 'fromraw', 'before', 'fields', 'after', 'err', 'rej']],
+  };
+  const ORDER = ['snap', 'load', 'raw', 'fromraw', 'before', 'fields', 'after', 'item', 'err', 'valid', 'rej', 'next'];
+  let sc = 'ok', i = 0;
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Серце уроку</p>
+    <h2>Шлях однієї новини: від файлу до перевіреного об’єкта</h2>
+    <p class="lead">Один і той самий код — три різні долі. Обери сценарій і йди кроками: на кожному видно, <b>які саме дані</b> лежать у цей момент.</p>
+    <div class="tabs">${Object.entries(SC).map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v[0]}</button>`).join('')}</div>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start">
+    <div class="widget">
+      <span class="wlabel">Схема (натисни будь-який вузол)</span>
+      <div class="fgrid" id="g"></div>
+      <p class="note">Синій — сирі дані, бірюзовий — перевірка, зелений — перевірене, червоний — відхилене.</p>
+    </div>
+    <div class="widget">
+      <span class="wlabel" id="wl"></span>
+      <div class="steps" id="st"></div>
+      <h3 id="nt"></h3>
+      <p id="nl"></p>
+      <pre class="log" id="nc"></pre>
+      <p class="tip blue" id="nn"></p>
+      <div class="controls"><button class="btn ghost" id="b" type="button">← Крок</button><button class="btn" id="f" type="button">Крок →</button><button class="btn ghost" id="auto" type="button">Програти</button></div>
+    </div>
+  </div>`;
+  $('#g', el).innerHTML = ORDER.map(k => `<button type="button" class="fn ${COL[k]}" data-k="${k}"><span class="ic">${N[k][0]}</span><span><b>${esc(N[k][1])}</b><br><span class="nd">${esc(N[k][2])}</span></span></button>`).join('');
+  const show = () => {
+    const path = SC[sc][1], k = path[i], n = N[k], d = D[sc][k];
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === sc));
+    $$('.fn', el).forEach(b => { const j = path.indexOf(b.dataset.k); b.classList.toggle('off', j < 0); b.classList.toggle('on', b.dataset.k === k); b.classList.toggle('done', j >= 0 && j < i); });
+    $('#st', el).innerHTML = path.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('');
+    $('#wl', el).textContent = `${SC[sc][0]} · крок ${i + 1} / ${path.length}`;
+    $('#nt', el).textContent = `${n[0]} ${n[1]}`;
+    $('#nl', el).innerHTML = d[0];
+    $('#nc', el).textContent = d[1];
+    $('#nn', el).innerHTML = d[2] || n[2];
+    $('#b', el).disabled = i === 0; $('#f', el).disabled = i === path.length - 1;
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => { ctx.run++; sc = b.dataset.k; i = 0; show(); });
+  $$('.fn', el).forEach(b => b.onclick = () => {
+    ctx.run++;
+    let j = SC[sc][1].indexOf(b.dataset.k);
+    if (j < 0) { sc = Object.keys(SC).find(s => SC[s][1].includes(b.dataset.k)); j = SC[sc][1].indexOf(b.dataset.k); }
+    i = j; show();
+  });
+  $('#b', el).onclick = () => { ctx.run++; i--; show(); };
+  $('#f', el).onclick = () => { ctx.run++; i++; show(); };
+  $('#auto', el).onclick = async () => { const my = ++ctx.run; for (i = 0; i < SC[sc][1].length; i++) { show(); await sleep(1600); if (my !== ctx.run) return; } i = SC[sc][1].length - 1; };
+  show();
+});
+
+/* 14. Шлях у коді */
+add('outcomes', 'Потік даних', (el) => {
+  const CODE = [
+    ['def validate_news(raw_items: list[RawNews]) -> tuple[list[NewsItem], list[Rejected]]:', '', 'all'],
+    ['    valid: list[NewsItem] = []', '', 'all'],
+    ['    rejected: list[Rejected] = []', '', 'all'],
+    ['    for raw in raw_items:', '', 'all'],
+    ['        try:', '', 'all'],
+    ['            valid.append(NewsItem.from_raw(raw))', '', 'all'],
+    ['        except ValidationError as error:', '', 'err url'],
+    ['            messages = [f"{\'.\'.join(map(str, e[\'loc\'])) or \'item\'}: {e[\'msg\']}" for e in error.errors()]', '', 'err url'],
+    ['            rejected.append(Rejected(raw=raw, errors=messages))', '', 'err url'],
+    ['    return valid, rejected', '', 'all'],
+    ['', '', ''],
+    ['# NewsItem.derive_from_url — mode="before"', 'dim', ''],
+    ['    if not isinstance(data, dict) or not isinstance(data.get("url"), str):', '', 'all'],
+    ['        return data', '', ''],
+    ['    parts = urlsplit(data["url"])', '', 'all'],
+    ['    path = [segment for segment in parts.path.split("/") if segment]', '', 'all'],
+    ['    derived = {"source": (parts.hostname or "").removeprefix("www.")}', '', 'all'],
+    ['    if path and path[0] in LANGS:', '', 'all'],
+    ['        derived["lang"] = LANGS[path[0]]', '', 'ok auto err'],
+    ['    if len(path) > 1:', '', 'all'],
+    ['        derived["category"] = CATEGORIES.get(path[1], path[1].capitalize())', '', 'ok auto err'],
+    ['    return derived | {key: value for key, value in data.items() if value not in (None, "")}', '', 'all'],
+    ['', '', ''],
+    ['# NewsItem.only_rbc — field_validator("url"), після HttpUrl', 'dim', ''],
+    ['    if not (url.host or "").endswith("rbc.ua"):', '', 'ok auto err'],
+    ['        raise ValueError("очікуємо новину з rbc.ua")', '', 'err'],
+    ['    return url', '', 'ok auto'],
+  ];
+  const O = {
+    ok: ['raw_news[1] · www.rbc.ua', '<span class="pill ok">valid +1</span> <code>NewsItem(source=\'rbc.ua\', lang=\'ru\', category=\'Новини\', published_time=time(14, 19))</code>', 'Усі гілки «щасливі»: <code>lang</code> і <code>category</code> виведено, <code>only_rbc</code> повертає <code>url</code>, <code>except</code> не виконується.'],
+    auto: ['auto.rbc.ua', '<span class="pill ok">valid +1</span> <code>NewsItem(source=\'auto.rbc.ua\', lang=\'ru\', category=\'Новини\', published_time=time(8, 8))</code>', 'Рядки ті самі, що в першому сценарії, — змінилось лише значення <code>parts.hostname</code>.'],
+    err: ['«Коротко» + example.com + 25:99', '<span class="pill bad">rejected +1</span> 3 помилки: <code>title</code>, <code>url</code>, <code>published_time</code>', '<code>only_rbc</code> кидає <code>ValueError</code>; разом з помилками полів вона потрапляє в одну <code>ValidationError</code> → гілка <code>except</code>.'],
+    url: ['url = "не посилання"', '<span class="pill bad">rejected +1</span> <code>url: Input should be a valid URL, relative URL without a base</code>, <code>lang: Field required</code>, <code>category: Field required</code>', 'Шлях у «не посиланні» — один сегмент, тож <code>lang</code> і <code>category</code> не вивелись. <code>HttpUrl</code> не пройшов — і <code>only_rbc</code> <b>навіть не викликався</b>: after-валідатор працює лише після успішної перевірки типу. (Тест <code>test_invalid_values</code>.)'],
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Код потоку</p>
+    <h2>Одна функція — чотири результати</h2>
+    <p class="lead">Ось справжній код з <code>news_hub/models.py</code>. Обери вхідні дані — підсвітяться рядки, які реально виконаються.</p>
+    <div id="res"></div>
+    <div class="caption" id="cap"></div>
+    <p class="tip">Зверни увагу: <code>validate_news</code> не має жодного <code>if</code> про поля. Усі правила — у моделі. Функція лише вирішує, <b>куди покласти</b> результат.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs">${Object.entries(O).map(([k, v]) => `<button class="btn ghost t" data-k="${k}" type="button">${esc(v[0])}</button>`).join('')}</div>
+    <span class="wlabel">news_hub/models.py (фрагменти)</span>
+    ${codeLines(CODE.map(c => [c[0], c[1]]), 'vc')}
+  </div>`;
+  const show = k => {
+    $$('.t', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k));
+    $$('#vc .ln', el).forEach((ln, j) => { const m = CODE[j][2].split(' '), on = m.includes('all') || m.includes(k); ln.classList.toggle('pick', on); ln.style.opacity = on || CODE[j][1] === 'dim' ? 1 : .35; });
+    $('#res', el).innerHTML = `<p>${O[k][1]}</p>`; $('#cap', el).innerHTML = O[k][2];
+  };
+  $$('.t', el).forEach(b => b.onclick = () => show(b.dataset.k)); show('ok');
+});
+
+/* 15. Межа довіри */
+add('trust', 'Потік даних', (el) => {
+  const ROWS = [
+    ['title', `'${RAW1.title.slice(0, 32)}…'`, `'${RAW1.title.slice(0, 32)}…' (10–300 символів, без пробілів по краях)`],
+    ['url', `'https://www.rbc.ua/rus/news/…'`, `HttpUrl, хост закінчується на rbc.ua`],
+    ['category', "''", "'Новини' (з URL)"],
+    ['description', "''", '— (не зберігаємо)'],
+    ['datetime', "'14:19'", 'published_time = time(14, 19) або None'],
+    ['—', 'немає', "source = 'rbc.ua', lang = 'ru' (з URL)"],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Trust boundary · межа довіри</p>
+    <h2>RawNews і NewsItem — дві різні зони</h2>
+    <p class="lead">Уяви митницю. Зліва — те, що прийшло ззовні (HTML, файл, тіло запиту): рядки, які міг написати будь-хто. Справа — перевірені Python-об’єкти потрібних типів.</p>
+    <p>Перейти межу можна <b>лише одним шляхом</b>: <code>NewsItem.from_raw(raw)</code> / <code>NewsItem.model_validate(...)</code>. Перевірка відбувається <b>один раз</b> — далі код працює з гарантіями.</p>
+    <p class="tip">Правило: API, база, Gemini і бот отримують <b>тільки <code>NewsItem</code></b>. Сирий <code>dict</code> далі межі — ніколи.</p>
+    <p class="note">У Django те саме: <code>request.POST</code> — сире, <code>form.cleaned_data</code> — перевірене (урок 35). Поглиблено: ${book('02_typing_and_pydantic/trust_boundary/', 'Межа довіри')}.</p>
+  </div>
+  <div class="widget">
+    <div class="zones">
+      <div class="zone rawz"><h3>🌐 RawNews (сире)</h3><div class="kv">${ROWS.map(r => `<b>${r[0]}</b><span>${esc(r[1])}</span>`).join('')}</div></div>
+      <div class="gate">🛃</div>
+      <div class="zone okz"><h3>✅ NewsItem (перевірене)</h3><div class="kv">${ROWS.map(r => `<b>${r[0] === 'datetime' ? 'time' : r[0]}</b><span>${esc(r[2])}</span>`).join('')}</div></div>
+    </div>
+    <div class="controls"><button class="btn" id="good" type="button">Пропустити raw_news[1]</button><button class="btn ghost" id="bad" type="button">Пронести BROKEN</button></div>
+    <pre class="log" id="out"><span class="dim">… обери, що нести через митницю</span></pre>
+  </div>`;
+  $('#good', el).onclick = () => { $('#out', el).innerHTML = `<span class="dim">&gt;&gt;&gt; item = NewsItem.from_raw(raw_news[1])</span>\n<span class="ok">✓ пройшло: source='rbc.ua' lang='ru' category='Новини' published_time=14:19</span>\n<span class="dim"># далі — тільки item, а не raw</span>`; };
+  $('#bad', el).onclick = () => { $('#out', el).innerHTML = `<span class="dim">&gt;&gt;&gt; NewsItem.from_raw(BROKEN)</span>\n<span class="bad">pydantic_core._pydantic_core.ValidationError: 3 validation errors for NewsItem</span>\n<span class="warn">title</span> · <span class="warn">url</span> · <span class="warn">published_time</span>\n<span class="dim"># об’єкта немає — через межу нічого не пройшло</span>`; };
+});
+/* 16. Field: обмеження */
+add('field', 'Інструменти моделі', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Field(...)</p>
+    <h2>Обмеження значення: не лише тип, а й межі</h2>
+    <p class="lead"><code>title: str</code> пропустить і порожній рядок, і пункт меню «Новини». <code>Field(min_length=10, max_length=300)</code> каже точніше, яким має бути заголовок.</p>
+    <table class="tbl"><thead><tr><th>Параметр Field</th><th>Для чого</th></tr></thead><tbody>
+      <tr><td><code>min_length</code>, <code>max_length</code></td><td>довжина рядка чи списку</td></tr>
+      <tr><td><code>ge</code>, <code>gt</code>, <code>le</code>, <code>lt</code></td><td>межі числа: ≥, &gt;, ≤, &lt;</td></tr>
+      <tr><td><code>pattern</code></td><td>регулярний вираз для рядка</td></tr>
+      <tr><td><code>default</code>, <code>default_factory</code></td><td>значення за замовчуванням (<code>default_factory=list</code>)</td></tr>
+      <tr><td><code>description</code>, <code>examples</code></td><td>потраплять у JSON Schema і <code>/docs</code></td></tr>
+    </tbody></table>
+    <p class="tip blue">Довжина рахується <b>після</b> <code>str_strip_whitespace</code>: «&nbsp;&nbsp;Коротко&nbsp;&nbsp;&nbsp;&nbsp;» — це 7 символів, а не 13.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Спробуй заголовок</span>
+    <pre class="log" style="min-height:0">title: str = Field(min_length=10, max_length=300)</pre>
+    <div class="field"><input class="wide" id="t" value="Коротко" spellcheck="false" autocomplete="off"></div>
+    <div class="controls">${['Коротко', 'Новини', '  Коротко    ', 'Реформа ЗСУ', 'Уряд затвердив новий бюджет'].map(x => `<button class="btn ghost ex" data-v="${esc(x)}" type="button">«${esc(x)}»</button>`).join('')}<button class="btn ghost" id="long" type="button">301 × «А»</button></div>
+    <div class="stats"><div class="stat"><span class="sl">Символів після strip</span><span class="big" id="n">0</span></div><div class="stat"><span class="sl">Результат</span><span id="r"></span></div></div>
+    <pre class="log" id="out"></pre>
+  </div>`;
+  const run = () => {
+    const v = $('#t', el).value, s = v.trim(), n = [...s].length;
+    $('#n', el).textContent = n;
+    let res;
+    if (n < 10) res = ['bad', 'string_too_short', 'String should have at least 10 characters'];
+    else if (n > 300) res = ['bad', 'string_too_long', 'String should have at most 300 characters'];
+    else res = ['ok', 'ok', ''];
+    $('#r', el).innerHTML = res[0] === 'ok' ? '<span class="pill ok pop">✓ пройшло</span>' : `<span class="pill bad pop">✗ ${res[1]}</span>`;
+    $('#out', el).innerHTML = res[0] === 'ok' ? `<span class="ok">title = ${esc(pyRepr(s.length > 60 ? s.slice(0, 57) + '…' : s))}</span>` : `title\n  <span class="bad">${res[2]}</span> <span class="dim">[type=${res[1]}, input_type=str]</span>`;
+  };
+  $('#t', el).oninput = run;
+  $$('.ex', el).forEach(b => b.onclick = () => { $('#t', el).value = b.dataset.v; run(); });
+  $('#long', el).onclick = () => { $('#t', el).value = 'А'.repeat(301); run(); };
+  run();
+});
+
+/* 17. Валідатори: before і after */
+add('validators', 'Інструменти моделі', (el, ctx) => {
+  const V = {
+    before: {
+      code: [['@model_validator(mode="before")', 'ok'], ['@classmethod', 'ok'], ['def derive_from_url(cls, data: Any) -> Any:', ''], ['    if not isinstance(data, dict) or not isinstance(data.get("url"), str):', ''], ['        return data', 'dim'], ['    parts = urlsplit(data["url"])', ''], ['    path = [segment for segment in parts.path.split("/") if segment]', ''], ['    derived = {"source": (parts.hostname or "").removeprefix("www.")}', ''], ['    if path and path[0] in LANGS:', ''], ['        derived["lang"] = LANGS[path[0]]', ''], ['    if len(path) > 1:', ''], ['        derived["category"] = CATEGORIES.get(path[1], path[1].capitalize())', ''], ['    return derived | {key: value for key, value in data.items() if value not in (None, "")}', 'warn']],
+      cap: '<b>mode="before"</b> — отримує <b>сирі</b> дані (тут — словник з рядками), ще до перевірки полів. Може їх доповнити чи перетворити і повертає нові «сирі» дані. Повинен бути готовим до будь-чого — тому перевірка <code>isinstance</code> на початку.',
+      demo: ['https://www.rbc.ua/ukr/news/budget-1.html', 'https://auto.rbc.ua/rus/news/speka-1778085857.html', 'https://www.rbc.ua/ukr/economic/hryvnia-2.html'],
+    },
+    after: {
+      code: [['@field_validator("url")', 'ok'], ['@classmethod', 'ok'], ['def only_rbc(cls, url: HttpUrl) -> HttpUrl:', ''], ['    if not (url.host or "").endswith("rbc.ua"):', ''], ['        raise ValueError("очікуємо новину з rbc.ua")', 'bad'], ['    return url', 'ok']],
+      cap: '<b>field_validator</b> (за замовчуванням <code>mode="after"</code>) — працює <b>після</b> перевірки типу. Отримує вже <code>HttpUrl</code>. Щоб відхилити — <code>raise ValueError(...)</code>, і Pydantic додасть помилку до поля <code>url</code>. Щоб прийняти — <b>повернути</b> значення.',
+      demo: ['https://www.rbc.ua/ukr/news/budget-1.html', 'https://auto.rbc.ua/rus/news/speka-1778085857.html', 'https://example.com/ukr/news/x.html'],
+    },
+  };
+  let k = 'before';
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Валідатори</p>
+    <h2>Власні правила: до перевірки полів і після</h2>
+    <p class="lead">Типів і <code>Field</code> не вистачає, коли правило — <b>твоє</b>: «тільки rbc.ua» або «мову бери з URL». Тоді пишемо валідатор — метод класу з декоратором.</p>
+    <div class="caption" id="cap"></div>
+    <p class="tip">Чому <code>derive_from_url</code> — саме <b>before</b>? Полів <code>source</code>, <code>lang</code>, <code>category</code> у сирих даних немає. Після перевірки полів (<code>after</code>) модель без них просто не створилася б.</p>
+    <p class="note">Поглиблено: ${book('02_typing_and_pydantic/validators/', 'Валідатори і computed_field')}.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs"><button class="btn ghost t" data-k="before" type="button">model_validator · before</button><button class="btn ghost t" data-k="after" type="button">field_validator · after</button></div>
+    <div id="c"></div>
+    <div class="controls"><button class="btn" id="run" type="button">Прогнати три URL</button></div>
+    <pre class="log" id="out"></pre>
+  </div>`;
+  const before = u => { const p = urlsplitJS(u), d = {source: (p.hostname || '').replace(/^www\./, '')}; if (p.path[0] in LANGS) d.lang = LANGS[p.path[0]]; if (p.path.length > 1) d.category = CATEGORIES[p.path[1]] || cap1(p.path[1]); return d; };
+  const show = () => {
+    $$('.t', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k));
+    $('#c', el).innerHTML = codeLines(V[k].code); $('#cap', el).innerHTML = V[k].cap;
+    $('#out', el).innerHTML = '<span class="dim">… натисни «Прогнати»</span>';
+  };
+  $$('.t', el).forEach(b => b.onclick = () => { ctx.run++; k = b.dataset.k; show(); });
+  $('#run', el).onclick = async () => {
+    const my = ++ctx.run, out = $('#out', el); out.innerHTML = '';
+    for (const u of V[k].demo) {
+      let line;
+      if (k === 'before') { const d = before(u); line = `<span class="dim">${esc(u)}</span>\n  → <span class="ok">${esc(pyRepr(d))}</span>`; }
+      else { const h = urlsplitJS(u).hostname; line = `<span class="dim">url.host = ${esc(pyRepr(h))}</span>\n  → ${h.endsWith('rbc.ua') ? '<span class="ok">return url ✓</span>' : '<span class="bad">ValueError: очікуємо новину з rbc.ua ✗</span>'}`; }
+      out.innerHTML += (out.innerHTML ? '\n' : '') + line;
+      await sleep(700); if (my !== ctx.run) return;
+    }
+  };
+  show();
+});
+
+/* 18. Анатомія ValidationError */
+add('errors', 'Інструменти моделі', (el) => {
+  const E = [
+    {type: 'string_too_short', loc: "('title',)", msg: 'String should have at least 10 characters', input: "'Коротко'", ctx: "{'min_length': 10}"},
+    {type: 'value_error', loc: "('url',)", msg: 'Value error, очікуємо новину з rbc.ua', input: "'https://example.com/ukr/news/x.html'", ctx: "{'error': ValueError('очікуємо новину з rbc.ua')}"},
+    {type: 'time_parsing', loc: "('published_time',)", msg: 'Input should be in a valid time format, hour value is outside expected range of 0-23', input: "'25:99'", ctx: "{'error': 'hour value is outside expected range of 0-23'}"},
+  ];
+  const KEYS = [
+    ['type', 'Машинний код помилки. За ним програма може вирішувати, що робити (не за текстом!).'],
+    ['loc', 'Де помилка: кортеж шляху. Для вкладених даних довший: <code>(1, \'title\')</code> — друга новина, поле title.'],
+    ['msg', 'Текст для людини. Для власного <code>ValueError</code> — з префіксом «Value error,».'],
+    ['input', 'Що саме прийшло — значення, яке не пройшло.'],
+    ['ctx', 'Подробиці правила: яке було обмеження (<code>min_length: 10</code>).'],
+    ['url', 'Посилання на документацію цього типу помилки: <code>https://errors.pydantic.dev/2.12/v/string_too_short</code>.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">ValidationError</p>
+    <h2>Анатомія помилки: як її читати</h2>
+    <p class="lead"><code>ValidationError</code> — не один рядок, а <b>список</b> помилок. Pydantic перевіряє всі поля і збирає все, що знайшов.</p>
+    <p><code>str(error)</code> — для людини (лог, консоль). <code>error.errors()</code> — список словників для програми: саме його FastAPI віддасть клієнту з кодом <b>422</b>.</p>
+    <div class="caption" id="cap">Натисни ключ словника праворуч.</div>
+    <p class="note">Поглиблено: ${book('02_typing_and_pydantic/validation_error/', 'ValidationError')}.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs"><button class="btn ghost t" data-k="str" type="button">print(error)</button><button class="btn ghost t" data-k="list" type="button">error.errors()</button><button class="btn ghost t" data-k="count" type="button">error_count() і цикл</button></div>
+    <pre class="log" id="out"></pre>
+    <div class="controls" id="keys">${KEYS.map((x, i) => `<button class="btn ghost kk" data-i="${i}" type="button">${x[0]}</button>`).join('')}</div>
+  </div>`;
+  const V = {
+    str: () => `<span class="bad">3 validation errors for NewsItem</span>\n<span class="warn">title</span>\n  String should have at least 10 characters <span class="dim">[type=string_too_short, input_value='Коротко', input_type=str]</span>\n<span class="dim">    For further information visit https://errors.pydantic.dev/2.12/v/string_too_short</span>\n<span class="warn">url</span>\n  Value error, очікуємо новину з rbc.ua <span class="dim">[type=value_error, input_value='https://example.com/ukr/news/x.html', input_type=str]</span>\n<span class="dim">    For further information visit https://errors.pydantic.dev/2.12/v/value_error</span>\n<span class="warn">published_time</span>\n  Input should be in a valid time format, hour value is outside expected range of 0-23 <span class="dim">[type=time_parsing, input_value='25:99', input_type=str]</span>\n<span class="dim">    For further information visit https://errors.pydantic.dev/2.12/v/time_parsing</span>`,
+    list: () => '[\n' + E.map(e => ` {<span class="kt">'type'</span>: '${e.type}',\n  <span class="kt">'loc'</span>: ${esc(e.loc)},\n  <span class="kt">'msg'</span>: '${esc(e.msg)}',\n  <span class="kt">'input'</span>: ${esc(e.input)},\n  <span class="kt">'ctx'</span>: ${esc(e.ctx)},\n  <span class="kt">'url'</span>: 'https://errors.pydantic.dev/2.12/v/${e.type}'}`).join(',\n') + '\n]',
+    count: () => `<span class="dim">&gt;&gt;&gt; print(error.error_count(), "помилки:")</span>\n<span class="dim">&gt;&gt;&gt; for e in error.errors():</span>\n<span class="dim">...     print("  ", e["loc"][0], "→", e["msg"])</span>\n3 помилки:\n   title → String should have at least 10 characters\n   url → Value error, очікуємо новину з rbc.ua\n   published_time → Input should be in a valid time format, hour value is outside expected range of 0-23`,
+  };
+  let cur = 'list';
+  const show = k => { cur = k; $$('.t', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('#out', el).innerHTML = V[k](); };
+  $$('.t', el).forEach(b => b.onclick = () => show(b.dataset.k));
+  $$('.kk', el).forEach(b => b.onclick = () => {
+    if (cur !== 'list') show('list');
+    const key = KEYS[+b.dataset.i][0];
+    $$('.kk', el).forEach(x => x.classList.toggle('sel', x === b));
+    $$('#out .kt', el).forEach(x => x.classList.toggle('hl', x.textContent === `'${key}'`));
+    $('#cap', el).innerHTML = `<b>${key}</b> — ${KEYS[+b.dataset.i][1]}`;
+  });
+  show('list');
+});
+
+/* 19. Пісочниця: встав JSON */
+add('sandbox', 'Інструменти моделі', (el) => {
+  const P = [
+    ['✅ справжня новина', `{\n  "title": "  Уряд затвердив новий бюджет  ",\n  "url": "https://www.rbc.ua/ukr/news/budget-1.html",\n  "published_time": "14:19"\n}`],
+    ['❌ BROKEN', `{\n  "title": "Коротко",\n  "url": "https://example.com/ukr/news/x.html",\n  "published_time": "25:99"\n}`],
+    ['title = 42', `{\n  "title": 42,\n  "url": "https://www.rbc.ua/ukr/news/budget-1.html"\n}`],
+    ['без url', `{\n  "title": "Уряд затвердив новий бюджет"\n}`],
+    ['/eng/', `{\n  "title": "Уряд затвердив новий бюджет",\n  "url": "https://www.rbc.ua/eng/news/budget-1.html"\n}`],
+    ['lang: "en"', `{\n  "title": "Уряд затвердив новий бюджет",\n  "url": "https://www.rbc.ua/ukr/news/budget-1.html",\n  "lang": "en"\n}`],
+    ['зайве поле', `{\n  "title": "Уряд затвердив новий бюджет",\n  "url": "https://www.rbc.ua/ukr/economic/hryvnia-2.html",\n  "likes": 5\n}`],
+    ['зламаний JSON', `{"title": "Уряд затвердив новий бюджет", "url": `],
+  ];
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Пісочниця · NewsItem.model_validate_json(...)</p>
+    <h2>Встав JSON — подивись, що скаже модель</h2>
+    <p class="lead">Так дані приходять у FastAPI: тіло запиту — рядок JSON. Змінюй поля, ламай час, міняй домен — і дивись, як працює кожне правило <code>NewsItem</code>.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start">
+    <div class="widget">
+      <span class="wlabel">Вхідний JSON</span>
+      <div class="controls">${P.map((p, i) => `<button class="btn ghost ex" data-i="${i}" type="button">${esc(p[0])}</button>`).join('')}</div>
+      <textarea class="jsin" id="js" spellcheck="false" aria-label="JSON новини"></textarea>
+      <div class="controls"><button class="btn" id="go" type="button">model_validate_json</button></div>
+      <p class="note">Симуляція в браузері повторює правила <code>NewsItem</code> з <code>models.py</code>; результати кнопок-прикладів звірено з Pydantic 2.12. Текст «Invalid JSON» у справжньому Pydantic трохи інший.</p>
+    </div>
+    <div class="widget">
+      <span class="wlabel">1 · derive_from_url (before): що отримають поля</span>
+      <pre class="log" id="mid" style="min-height:60px"></pre>
+      <span class="wlabel">2 · Результат</span>
+      <div id="badge"></div>
+      <pre class="log" id="out"></pre>
+    </div>
+  </div>`;
+  const run = () => {
+    const r = simulate($('#js', el).value);
+    $('#mid', el).innerHTML = r.merged ? `<span class="ok">${esc(pyRepr(r.merged))}</span>` : '<span class="dim">— до валідатора не дійшло</span>';
+    if (r.ok) {
+      $('#badge', el).innerHTML = '<span class="pill ok pop">✓ NewsItem створено</span>';
+      $('#out', el).innerHTML = `<span class="ok">${esc(r.repr)}</span>\n\n<span class="dim">&gt;&gt;&gt; item.model_dump_json()</span>\n${esc(r.json)}`;
+    } else {
+      $('#badge', el).innerHTML = `<span class="pill bad pop">✗ ValidationError · ${r.errors.length}</span>`;
+      $('#out', el).innerHTML = errStr(r.errors);
+    }
+  };
+  $$('.ex', el).forEach(b => b.onclick = () => { $('#js', el).value = P[+b.dataset.i][1]; $$('.ex', el).forEach(x => x.classList.toggle('sel', x === b)); run(); });
+  $('#go', el).onclick = run;
+  $('#js', el).value = P[0][1]; $$('.ex', el)[0].classList.add('sel'); run();
+});
+
+/* 20. lax і strict */
+add('strict', 'Інструменти моделі', (el) => {
+  const R = [
+    ['NewsItem.published_time', '"14:19"', 'datetime.time(14, 19)', 'time_type: Input should be a valid time'],
+    ['rate_limit_requests: int', '"5"', '5', 'int_type: Input should be a valid integer'],
+    ['rate_limit_requests: int', '5.0', '5', 'int_type: Input should be a valid integer'],
+    ['rate_limit_requests: int', '5.5', 'int_from_float: … got a number with a fractional part', 'int_type: Input should be a valid integer'],
+    ['rate_limit_requests: int', 'True', '1', 'int_type: Input should be a valid integer'],
+    ['rate_limit_requests: int', '"п\'ять"', 'int_parsing: … unable to parse string as an integer', 'int_type: Input should be a valid integer'],
+    ['NewsItem.title', '42', 'string_type: Input should be a valid string', 'string_type: Input should be a valid string'],
+  ];
+  let mode = 'lax';
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Режими lax і strict</p>
+    <h2>Приводити чи відмовляти?</h2>
+    <p class="lead"><b>lax</b> (за замовчуванням) — Pydantic приводить «очевидне»: <code>"5"</code> → <code>5</code>. <b>strict</b> — тип має бути точно таким, як в анотації.</p>
+    <p>Lax зручний для даних, де все — рядки: HTML, форми, змінні середовища. Strict — коли «тихе» перетворення може приховати помилку.</p>
+    <pre class="log" style="min-height:0">NewsItem.model_validate(data, strict=True)   <span class="dim"># для одного виклику</span>
+model_config = ConfigDict(strict=True)        <span class="dim"># для всієї моделі</span>
+count: int = Field(strict=True)               <span class="dim"># для одного поля</span></pre>
+    <p class="note">Рядки з <code>int</code> — маленька модель для прикладу (так у уроці 40 називатиметься змінна <code>RATE_LIMIT_REQUESTS</code>). Результати — справжній вивід Pydantic 2.12, <code>model_validate</code> з Python-словника. Поглиблено: ${book('02_typing_and_pydantic/strict_mode/', 'lax і strict')}.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs"><button class="btn ghost m" data-k="lax" type="button">lax (за замовчуванням)</button><button class="btn ghost m" data-k="strict" type="button">strict=True</button></div>
+    <table class="tbl"><thead><tr><th>Поле</th><th>Прийшло</th><th>Результат</th></tr></thead><tbody id="tb"></tbody></table>
+    <p class="tip blue">Зверни увагу: <code>True</code> → <code>1</code> у lax. А <code>42</code> → рядок не стає навіть у lax — для <code>str</code> Pydantic не перетворює числа.</p>
+  </div>`;
+  const draw = () => {
+    $$('.m', el).forEach(b => b.classList.toggle('sel', b.dataset.k === mode));
+    $('#tb', el).innerHTML = R.map(r => { const v = mode === 'lax' ? r[2] : r[3], bad = /^[a-z_]+:/.test(v); return `<tr><td class="mono" style="font-size:13px">${esc(r[0])}</td><td class="mono">${esc(r[1])}</td><td><span class="pill ${bad ? 'bad' : 'ok'} mono" style="font-size:12px">${esc(v)}</span></td></tr>`; }).join('');
+  };
+  $$('.m', el).forEach(b => b.onclick = () => { mode = b.dataset.k; draw(); });
+  draw();
+});
+
+/* 21. Вкладені дані: списки й моделі в моделях */
+add('nested', 'Інструменти моделі', (el) => {
+  const T = {
+    rej: [[['class Rejected(BaseModel):', ''], ['    """Новина, яку не пропустила перевірка, і чому."""', 'dim'], ['    raw: RawNews             # TypedDict усередині моделі', 'warn'], ['    errors: list[str]', 'warn']],
+      `<span class="dim">&gt;&gt;&gt; valid, rejected = validate_news(raw_news[:2] + [broken])</span>\n<span class="dim">&gt;&gt;&gt; rejected[0].model_dump()</span>\n{'raw': {'title': 'Коротко', 'url': 'https://example.com/ukr/news/x.html', 'category': '', 'description': '', 'datetime': '25:99'},\n 'errors': ['title: String should have at least 10 characters',\n            'url: Value error, очікуємо новину з rbc.ua',\n            'published_time: Input should be in a valid time format, hour value is outside expected range of 0-23']}`,
+      'Поле моделі може мати будь-який тип, який розуміє Pydantic: <code>TypedDict</code>, <code>list[str]</code>, іншу модель. Перевірка йде <b>вглиб</b>.'],
+    list: [[['from pydantic import TypeAdapter', 'dim'], ['', ''], ['news = TypeAdapter(list[NewsItem])', 'warn'], ['news.validate_python([', ''], ['    {"title": "Уряд затвердив новий бюджет", "url": "https://www.rbc.ua/ukr/news/budget-1.html", "published_time": "14:19"},', ''], ['    {"title": "Коротко", "url": "https://www.rbc.ua/ukr/news/x.html"},', 'bad'], ['])', '']],
+      `<span class="bad">1 validation error for list[NewsItem]</span>\n<span class="dim">&gt;&gt;&gt; error.errors()[0]["loc"]</span>\n<span class="warn">(1, 'title')</span>   <span class="dim"># елемент з індексом 1, поле title</span>\n<span class="dim">&gt;&gt;&gt; error.errors()[0]["msg"]</span>\n'String should have at least 10 characters'`,
+      '<code>loc</code> показує <b>повний шлях</b>: індекс у списку, потім поле. У відповіді FastAPI 422 буде те саме — клієнт бачить, яка саме новина зламана.'],
+    snap: [[['_RAW_LIST = TypeAdapter(list[RawNews])       # TypedDict теж можна перевірити Pydantic-ом', 'warn'], ['', ''], ['def load_snapshot(path: Path = SNAPSHOT) -> list[RawNews]:', ''], ['    """JSON-файл → список RawNews; неправильна структура файлу — ValidationError."""', 'dim'], ['    return _RAW_LIST.validate_python(json.loads(path.read_text(encoding="utf-8")))', '']],
+      `<span class="dim">&gt;&gt;&gt; _RAW_LIST.validate_python([{"title": "x", "url": "y"}])</span>\n<span class="bad">3 validation errors for list[RawNews]</span>\n<span class="warn">0.category</span>\n  Field required <span class="dim">[type=missing, …]</span>\n<span class="warn">0.description</span>\n  Field required <span class="dim">[type=missing, …]</span>\n<span class="warn">0.datetime</span>\n  Field required <span class="dim">[type=missing, …]</span>`,
+      'Файл знімка перевіряється <b>до</b> моделі: якщо хтось зіпсує JSON (забуде ключ), ми дізнаємось одразу при завантаженні, а не десь глибоко в коді.'],
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Вкладені дані</p>
+    <h2>Списки, словники й моделі всередині моделей</h2>
+    <p class="lead">Справжні дані рідко плоскі: список новин, звіт з новинами всередині. Pydantic перевіряє <b>усе дерево</b> і в помилці показує точний шлях.</p>
+    <p><code>TypeAdapter</code> — перевірка будь-якого типу <b>без</b> класу-моделі: <code>list[NewsItem]</code>, <code>list[RawNews]</code>, <code>dict[str, int]</code>.</p>
+    <div class="caption" id="cap"></div>
+    <p class="tip green">Самостійне завдання уроку: модель <code>ScrapeReport</code> з <code>items: list[NewsItem]</code> і <code>rejected: list[Rejected]</code> — відповідь майбутнього <code>POST /api/scrape</code>.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs"><button class="btn ghost t" data-k="rej" type="button">Rejected: модель з TypedDict</button><button class="btn ghost t" data-k="list" type="button">list[NewsItem]</button><button class="btn ghost t" data-k="snap" type="button">load_snapshot</button></div>
+    <div id="c"></div>
+    <pre class="log" id="out"></pre>
+  </div>`;
+  const show = k => { $$('.t', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('#c', el).innerHTML = codeLines(T[k][0]); $('#out', el).innerHTML = T[k][1]; $('#cap', el).innerHTML = T[k][2]; };
+  $$('.t', el).forEach(b => b.onclick = () => show(b.dataset.k)); show('rej');
+});
+
+/* 22. Модель → JSON і назад */
+add('dump', 'Інструменти моделі', (el) => {
+  const T = [
+    ['item.model_dump()', "{'title': 'Уряд затвердив новий бюджет',\n 'url': HttpUrl('https://www.rbc.ua/ukr/news/budget-1.html'),\n 'source': 'rbc.ua', 'lang': 'uk', 'category': 'Новини',\n 'published_time': datetime.time(14, 19)}", 'Словник з <b>Python-об’єктами</b>: <code>HttpUrl</code>, <code>time</code>. Зручно всередині програми.'],
+    ['item.model_dump(mode="json")', "{'title': 'Уряд затвердив новий бюджет',\n 'url': 'https://www.rbc.ua/ukr/news/budget-1.html',\n 'source': 'rbc.ua', 'lang': 'uk', 'category': 'Новини',\n 'published_time': '14:19:00'}", 'Словник, де все вже JSON-сумісне: рядки, числа. Можна віддати в <code>json.dumps</code>.'],
+    ['item.model_dump(include={"title", "lang"})', "{'title': 'Уряд затвердив новий бюджет', 'lang': 'uk'}", '<code>include</code> / <code>exclude</code> — лише потрібні поля.'],
+    ['item.model_dump_json(indent=2)', '{\n  "title": "Уряд затвердив новий бюджет",\n  "url": "https://www.rbc.ua/ukr/news/budget-1.html",\n  "source": "rbc.ua",\n  "lang": "uk",\n  "category": "Новини",\n  "published_time": "14:19:00"\n}', 'Одразу рядок JSON. Так FastAPI відправить модель у відповіді.'],
+    ['NewsItem.model_validate_json(text)', "NewsItem(title='Уряд затвердив новий бюджет', url=HttpUrl('https://www.rbc.ua/ukr/news/budget-1.html'),\n         source='rbc.ua', lang='uk', category='Новини', published_time=datetime.time(14, 19))", 'Зворотний шлях: рядок JSON → перевірений об’єкт. Без окремого <code>json.loads</code>.'],
+    ['NewsItem.model_json_schema()["properties"]["title"]', "{'maxLength': 300, 'minLength': 10, 'title': 'Title', 'type': 'string'}\n\n# required: ['title', 'url', 'source', 'lang', 'category']\n# lang: {'enum': ['uk', 'ru'], 'title': 'Lang', 'type': 'string'}", '<b>JSON Schema</b> — машинний опис моделі. FastAPI вставить її в <code>/docs</code> і OpenAPI (урок 38).'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Серіалізація</p>
+    <h2>Модель → словник → JSON → і назад</h2>
+    <p class="lead">Перевірити — половина роботи. Перевірене треба ще <b>віддати</b>: в API, базу, файл. Для цього в моделі є методи <code>model_*</code>.</p>
+    <table class="tbl"><thead><tr><th>Напрям</th><th>Метод</th></tr></thead><tbody>
+      <tr><td>dict → модель</td><td><code>Model.model_validate(d)</code></td></tr>
+      <tr><td>JSON → модель</td><td><code>Model.model_validate_json(s)</code></td></tr>
+      <tr><td>модель → dict</td><td><code>m.model_dump()</code></td></tr>
+      <tr><td>модель → JSON</td><td><code>m.model_dump_json()</code></td></tr>
+    </tbody></table>
+    <p class="tip">Pydantic V1 називав їх <code>parse_obj</code>, <code>parse_raw</code>, <code>.dict()</code>, <code>.json()</code>. У V2 це застарілі назви — бачиш їх у туторіалі, значить він старий.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">item = NewsItem.model_validate({"title": "Уряд затвердив новий бюджет", "url": "https://www.rbc.ua/ukr/news/budget-1.html", "published_time": "14:19"})</span>
+    <div class="tree">${T.map((t, i) => `<button type="button" data-i="${i}">&gt;&gt;&gt; ${esc(t[0])}</button>`).join('')}</div>
+    <pre class="log" id="out"></pre>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = i => { $$('.tree button', el).forEach((x, j) => x.classList.toggle('sel', j === i)); $('#out', el).textContent = T[i][1]; $('#cap', el).innerHTML = T[i][2]; };
+  $$('.tree button', el).forEach(b => b.onclick = () => show(+b.dataset.i));
+  show(0);
+});
+/* 23. Знайди помилку */
+add('findbug', 'Помилки', (el) => {
+  const B = {
+    split: {
+      code: [['url = "https://auto.rbc.ua/rus/news/speka-pislya-holodiv-ryatuemo-vid-rizikiv-1778085857.html"', ''], ['', ''], ['url_parts = [p for p in url.replace("https://www.rbc.ua", "").split("/") if p]', 'warn'], ['category_map = {"news": "Новини", "economic": "Економіка", "politics": "Політика"}', ''], ['raw_cat = url_parts[1] if len(url_parts) > 1 else (url_parts[0] if url_parts else "")', ''], ['print(url_parts[:3], "→", category_map.get(raw_cat, raw_cat.capitalize() or "Загальні"))', '']],
+      out: "['https:', 'auto.rbc.ua', 'rus'] → Auto.rbc.ua",
+      q: 'URL — справжній, зі знімка. Чому категорія «Auto.rbc.ua»?',
+      a: '<code>replace("https://www.rbc.ua", "")</code> — розбір URL <b>рядком</b>: працює лише для одного точного домену. Для <code>auto.rbc.ua</code> заміна нічого не прибирає, і «категорією» стає домен. Помилка <b>тиха</b> — жодного винятку, лише неправильні дані в дашборді. <code>NewsItem</code> розбирає URL через <code>urlsplit</code>: хост окремо, шлях окремо. Правило: URL, дати, JSON розбирай бібліотекою.',
+    },
+    host: {
+      code: [['@field_validator("url")', 'ok'], ['@classmethod', 'ok'], ['def only_rbc(cls, url: HttpUrl) -> HttpUrl:', ''], ['    if not (url.host or "").endswith("rbc.ua"):', 'warn'], ['        raise ValueError("очікуємо новину з rbc.ua")', ''], ['    return url', '']],
+      out: "NewsItem.model_validate({\"title\": \"Уряд затвердив новий бюджет\", \"url\": \"https://notrbc.ua/ukr/news/x.html\"})\n→ NewsItem(…, source='notrbc.ua', lang='uk', category='Новини', …)   # пройшло!",
+      q: 'Це наш власний валідатор. Чому чужий домен notrbc.ua пройшов перевірку?',
+      a: '<code>"notrbc.ua".endswith("rbc.ua")</code> → <code>True</code>: перевірка дивиться на <b>кінець рядка</b>, а не на межу домену. <code>rbc.ua.evil.com</code> вона відхиляє, а <code>notrbc.ua</code> — ні. Точніше: <code>host == "rbc.ua" or host.endswith(".rbc.ua")</code> — з крапкою. Допиши такий випадок у <code>test_invalid_values</code>: валідатор — теж код, і його теж тестують.',
+    },
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Знайди помилку</p>
+    <h2>🔮 Дві тихі помилки з розбором URL</h2>
+    <p class="lead">Обидві не кидають винятків — просто пропускають неправильні дані. Спершу подумай сам, потім розкрий відповідь.</p>
+    <p class="note">Перша — з уроку (розбір рядком). Друга — у самому <code>only_rbc</code>: перевірено на Pydantic 2.12.</p>
+    <p class="tip">Тихі помилки найдорожчі: їх помічають, коли зіпсовані дані вже в базі й на сторінці.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs"><button class="btn ghost t" data-k="split" type="button">1 · replace + split</button><button class="btn ghost t" data-k="host" type="button">2 · endswith</button></div>
+    <div id="c"></div>
+    <pre class="log" id="out"></pre>
+    <p class="q" id="q" style="font-size:20px"></p>
+    <details class="reveal" id="d"><summary>Показати відповідь</summary><p id="a"></p></details>
+  </div>`;
+  const show = k => { $$('.t', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('#c', el).innerHTML = codeLines(B[k].code); $('#out', el).textContent = B[k].out; $('#q', el).textContent = B[k].q; $('#a', el).innerHTML = B[k].a; $('#d', el).open = false; };
+  $$('.t', el).forEach(b => b.onclick = () => show(b.dataset.k)); show('split');
+});
+
+/* 24. Типові помилки */
+add('mistakes', 'Помилки', (el) => {
+  const M = [
+    ['PydanticUserError про TypedDict', 'Python 3.10–3.11: <code>from typing import TypedDict</code> у моделі → <code>Please use typing_extensions.TypedDict instead of typing.TypedDict on Python &lt; 3.12</code>.', 'Імпортуй з <code>typing_extensions</code> — як у <code>parser.py</code>.'],
+    ['Instance is frozen', '<code>item.title = "…"</code> на моделі з <code>frozen=True</code> → <code>ValidationError</code>.', 'Потрібна змінена копія — <code>item.model_copy(update={...})</code>; перевірена модель не має мінятися «тихо».'],
+    ['Field required: source, lang, category', 'Перенесли <code>derive_from_url</code> у <code>mode="after"</code> — поля перевіряються раніше, ніж валідатор їх додасть.', 'Те, що виводиться з сирих даних, — у <code>mode="before"</code>.'],
+    ['Поле стало None', 'У <code>field_validator</code> забули <code>return url</code>. Pydantic бере значення, яке <b>повернув</b> валідатор.', 'Валідатор завжди або <code>raise</code>, або <code>return</code> значення.'],
+    ['except Exception', 'Ловити все замість <code>ValidationError</code> — сховати справжній баг (<code>KeyError</code>, <code>TypeError</code>) серед «поганих даних».', '<code>except ValidationError as error:</code> — як у <code>validate_news</code>.'],
+    ['.dict(), .json(), @validator', 'Код з туторіалу для Pydantic V1. У V2 ці назви застарілі: працюють з попередженням <code>PydanticDeprecatedSince20</code>.', '<code>model_dump()</code>, <code>model_dump_json()</code>, <code>field_validator</code>.'],
+    ['Перевірка «десь потім»', 'Сирий <code>dict</code> пішов у кілька функцій, кожна перевіряє по-своєму — або ніяк.', 'Одна межа: <code>validate_news</code> на вході, далі тільки <code>NewsItem</code>.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Налагодження</p>
+    <h2>Сім помилок, які ти точно зустрінеш</h2>
+    <p class="lead">Читай повідомлення Pydantic уважно: у ньому вже є <b>поле</b>, <b>тип помилки</b> і <b>значення</b>, яке прийшло. Здебільшого цього досить, щоб знайти причину.</p>
+    <p>Натисни картку — побачиш, як виправити.</p>
+    <p class="tip blue">Порядок налагодження: <b>loc</b> (яке поле?) → <b>type</b> (що за правило?) → <b>input</b> (що прийшло насправді?) → звідки воно прийшло.</p>
+  </div>
+  <div class="widget">
+    <div class="cards">${M.map((m, i) => `<button type="button" class="card pickable" data-i="${i}"><h3>${m[0]}</h3><span class="note">${m[1]}</span><span class="fix"></span></button>`).join('')}</div>
+  </div>`;
+  $$('.card.pickable', el).forEach(c => c.onclick = () => { c.classList.toggle('sel'); $('.fix', c).innerHTML = c.classList.contains('sel') ? `<span class="pill ok pop">✔ ${M[+c.dataset.i][2]}</span>` : ''; });
+});
+
+/* 25. Поглиблення: налаштування зі змінних середовища */
+add('settings', 'Поглиблення', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Поглиблення · pydantic-settings</p>
+    <h2>Конфіг з .env — теж дані ззовні</h2>
+    <p class="lead">Змінні середовища — <b>завжди рядки</b>, і пише їх людина. В уроці 40 <code>news_hub</code> читатиме їх так:</p>
+    <pre class="log" style="min-height:0">RATE_LIMIT_REQUESTS = int(os.getenv("RATE_LIMIT_REQUESTS", "5"))
+<span class="dim"># RATE_LIMIT_REQUESTS="п'ять" → ValueError: invalid literal for int()… під час імпорту</span></pre>
+    <p>Та сама проблема, що з новинами: перетворення й перевірка розкидані по файлах. <code>pydantic-settings</code> описує весь конфіг <b>моделлю</b>.</p>
+    <p class="tip">Окремий пакет: <code>pip install pydantic-settings</code>. Порядок джерел: аргументи конструктора → змінні середовища → файл <code>.env</code> → значення за замовчуванням. Імена змінних за замовчуванням нечутливі до регістру. Файл <code>.env</code> з секретами — у <code>.gitignore</code>.</p>
+    <p class="note">Код праворуч — як це можна переписати; у проєкті уроку 37 його ще немає. Поглиблено: ${book('02_typing_and_pydantic/settings/', 'pydantic-settings і .env')}, ${book('02_typing_and_pydantic/config_dict/', 'ConfigDict')}.</p>
+  </div>
+  <div class="widget">
+    ${codeLines([
+      ['from pydantic import Field', 'dim'],
+      ['from pydantic_settings import BaseSettings, SettingsConfigDict', 'dim'],
+      ['', ''],
+      ['class Settings(BaseSettings):', ''],
+      ['    model_config = SettingsConfigDict(env_file=".env")', 'warn'],
+      ['    database_url: str = "sqlite+aiosqlite:///news_hub.db"', ''],
+      ['    redis_url: str = "redis://localhost:6379/0"', ''],
+      ['    rate_limit_requests: int = Field(default=5, ge=1)', ''],
+      ['    rate_limit_window: int = 60          # секунд', ''],
+      ['', ''],
+      ['settings = Settings()      # перевірка — один раз, на старті', 'ok'],
+    ])}
+    <span class="wlabel">Змінні середовища (спробуй зламати)</span>
+    <div class="field"><span class="mono" style="width:220px">RATE_LIMIT_REQUESTS=</span><input id="rq" value="10" spellcheck="false" autocomplete="off"></div>
+    <div class="field"><span class="mono" style="width:220px">RATE_LIMIT_WINDOW=</span><input id="rw" value="" placeholder="(не задано)" spellcheck="false" autocomplete="off"></div>
+    <div class="controls">${[["10", ""], ["п'ять", ""], ["0", "60"], [" 5 ", "30"]].map(p => `<button class="btn ghost ex" data-a="${esc(p[0])}" data-b="${esc(p[1])}" type="button">${esc(p[0])} / ${p[1] ? esc(p[1]) : '—'}</button>`).join('')}</div>
+    <pre class="log" id="out"></pre>
+  </div>`;
+  const conv = (name, v, def, ge) => {
+    if (v === '') return {v: def};
+    if (!/^\s*[+-]?\d+(\.0*)?\s*$/.test(v)) return {e: `${name}\n  Input should be a valid integer, unable to parse string as an integer <span class="dim">[type=int_parsing, input_value=${esc(pyStr(v))}, input_type=str]</span>`};
+    const n = parseInt(v, 10);
+    if (ge !== undefined && n < ge) return {e: `${name}\n  Input should be greater than or equal to ${ge} <span class="dim">[type=greater_than_equal, input_value=${esc(pyStr(v))}, input_type=str]</span>`};
+    return {v: n};
+  };
+  const run = () => {
+    const a = conv('rate_limit_requests', $('#rq', el).value, 5, 1), b = conv('rate_limit_window', $('#rw', el).value, 60);
+    const errs = [a, b].filter(x => x.e);
+    $('#out', el).innerHTML = errs.length
+      ? `<span class="bad">${errs.length} validation error${errs.length > 1 ? 's' : ''} for Settings</span>\n${errs.map(x => x.e).join('\n')}\n<span class="dim"># застосунок не стартує — і каже, яка саме змінна погана</span>`
+      : `<span class="dim">&gt;&gt;&gt; settings.rate_limit_requests, settings.rate_limit_window</span>\n<span class="ok">(${a.v}, ${b.v})</span>   <span class="dim"># int, а не рядки</span>`;
+  };
+  $('#rq', el).oninput = run; $('#rw', el).oninput = run;
+  $$('.ex', el).forEach(b => b.onclick = () => { $('#rq', el).value = b.dataset.a; $('#rw', el).value = b.dataset.b; run(); });
+  run();
+});
+
+/* 26. Поглиблення: у продакшні */
+add('production', 'Поглиблення', (el) => {
+  const P = {
+    api: ['FastAPI: 422 замість 500', `<span class="dim"># ендпоінт, що приймає NewsItem у тілі запиту: {"title": "Коротко", …}</span>\n<span class="warn">HTTP/1.1 422 Unprocessable Entity</span>\n{"detail": [{"type": "string_too_short",\n             "loc": ["body", "title"],\n             "msg": "String should have at least 10 characters",\n             "input": "Коротко",\n             "ctx": {"min_length": 10}}]}`, 'FastAPI сам викликає Pydantic для тіла запиту і перетворює <code>ValidationError</code> на відповідь <b>422</b>. У <code>loc</code> перший елемент — звідки дані: <code>body</code>, <code>query</code>, <code>path</code>. Детально — урок 38.'],
+    once: ['Перевіряй один раз — на межі', `HTML / JSON / .env / відповідь LLM\n        ▼\n<span class="warn">NewsItem · Settings · модель відповіді</span>   ← межа\n        ▼\n<span class="ok">сервіси, база, бот працюють з моделями</span>`, 'Не перевіряй ту саму новину в кожній функції. Перевірка на вході дає гарантії всьому коду далі — і не витрачає час на повтори.'],
+    log: ['Відхилене — в лог, не в смітник', `<span class="dim">valid, rejected = validate_news(parse_rbc_news(html))</span>\nlogger.warning("rbc: відхилено %d з %d", len(rejected), len(valid) + len(rejected))\n<span class="dim"># раптом 150 з 168? — сайт змінив верстку, парсер треба лагодити</span>`, 'Різке зростання відхилених — найкращий сигнал, що джерело змінилось. Саме тому <code>validate_news</code> повертає <code>Rejected</code> з причинами.'],
+    llm: ['Вихід LLM — теж дані ззовні', `<span class="dim"># урок 44: Gemini повертає JSON з підсумком і категорією</span>\nanswer = NewsSummary.model_validate_json(response_text)\n<span class="dim"># модель може «вигадати» поле або повернути не той тип</span>`, 'Відповідь мовної моделі — така сама «сира» строка, як HTML. Її теж пропускають через Pydantic-модель, перш ніж зберегти.'],
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Поглиблення · у продакшні</p>
+    <h2>Де Pydantic стоїть у справжньому сервісі</h2>
+    <p class="lead">У навчальному проєкті модель перевіряє новини з файлу. У живому сервісі таких «входів» кілька — і на кожному стоїть модель.</p>
+    <p>Ядро Pydantic 2 написане на Rust, тож перевірка швидка. Але це все одно робота — тому її роблять <b>на межах</b>, а не всередині гарячих циклів.</p>
+    <p class="note">Для уроку 37 достатньо <code>NewsItem</code> і <code>validate_news</code>. Це карта на майбутні уроки.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs">${Object.entries(P).map(([k, v]) => `<button class="btn ghost t" data-k="${k}" type="button">${v[0]}</button>`).join('')}</div>
+    <pre class="log" id="out"></pre>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = k => { $$('.t', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('#out', el).innerHTML = P[k][1]; $('#cap', el).innerHTML = P[k][2]; };
+  $$('.t', el).forEach(b => b.onclick = () => show(b.dataset.k)); show('api');
+});
+
+/* 27. Що далі */
+add('next', 'Що далі', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Маршрут</p>
+    <h2>Наступний крок: NewsItem стає відповіддю API</h2>
+    <p class="lead">Урок 38 — FastAPI над <code>NewsItem</code>: <code>GET /api/news</code>, <code>POST /api/scrape</code>, <code>/docs</code> з JSON Schema моделі, Postman. Той самий Pydantic — тепер на вході й виході HTTP.</p>
+    <p>Цей урок — огляд. Повний шлях — книга <a href="${TUT}" target="_blank" rel="noopener"><b>News Hub: FastAPI Zero to Hero</b></a>, крок 1.</p>
+    <p class="tip green">Практика: ноутбук заняття і самостійне завдання — модель <code>ScrapeReport</code> з <code>@computed_field total</code>; плюс <code>"eng": "en"</code> у <code>LANGS</code> і валідатор проти заголовків КАПСОМ.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Де читати в книзі</span>
+    <table class="tbl"><thead><tr><th>Тема</th><th>Практика</th><th>Як працює</th></tr></thead><tbody>
+      <tr><td>Анотації і TypedDict</td><td>${book('tutorials/01_typing_pydantic/type_hints_typeddict/', '1 · Анотації і TypedDict')}</td><td>${book('02_typing_and_pydantic/type_hints/', 'Анотації типів')}</td></tr>
+      <tr><td>Модель NewsItem</td><td>${book('tutorials/01_typing_pydantic/newsitem_model/', '1 · Модель NewsItem')}</td><td>${book('02_typing_and_pydantic/pydantic_models/', 'Моделі')} · ${book('02_typing_and_pydantic/validators/', 'Валідатори')} · ${book('02_typing_and_pydantic/special_types/', 'URL і дати')} · ${book('02_typing_and_pydantic/strict_mode/', 'lax/strict')}</td></tr>
+      <tr><td>Межа довіри</td><td>${book('tutorials/01_typing_pydantic/trust_boundary/', '1 · Межа довіри')}</td><td>${book('02_typing_and_pydantic/trust_boundary/', 'Межа довіри')} · ${book('02_typing_and_pydantic/validation_error/', 'ValidationError')}</td></tr>
+      <tr><td>Налаштування з .env</td><td>—</td><td>${book('02_typing_and_pydantic/settings/', 'pydantic-settings')} · ${book('02_typing_and_pydantic/config_dict/', 'ConfigDict')}</td></tr>
+    </tbody></table>
+    <p>Далі: ${book('tutorials/01_typing_pydantic/checkpoint/', 'контрольна точка кроку 1')} · ${book('reference/pydantic_cheatsheet/', 'шпаргалка Pydantic')} · ${book('tutorials/02_fastapi_basics/', 'крок 2: перший API')}</p>
+    <span class="wlabel">А як це в Django</span>
+    <table class="tbl"><tbody>
+      <tr><td>Модель з перевіркою</td><td><code>Form</code> / DRF <code>Serializer</code>: <code>is_valid()</code> → <code>validated_data</code> — ${djbook('04_forms_and_validation/django_forms_full/', 'Forms')}, ${djbook('06_application_architecture/django_serializers_full/', 'Serializers')}</td></tr>
+      <tr><td>Валідатори полів</td><td><code>clean_&lt;поле&gt;()</code>, <code>validate_&lt;поле&gt;()</code></td></tr>
+      <tr><td>Межа довіри</td><td><code>request.POST</code> → <code>cleaned_data</code> — ${djbook('tutorials/04_templates_and_forms/forms_evolution/', 'Еволюція форм')}</td></tr>
+    </tbody></table>
+    <p class="note">Повна таблиця — ${book('reference/django_to_fastapi/#serializers', 'Від Django до FastAPI')}.</p>
+  </div>`;
+});
+
+/* 28. Квіз */
+add('quiz', 'Перевір себе', (el) => {
+  const Q = [
+    ['Чим відрізняється перевірка mypy від перевірки Pydantic?', ['Нічим, це одне й те саме', 'mypy — код до запуску, Pydantic — дані під час роботи', 'mypy — дані, Pydantic — код', 'Pydantic замінює mypy'], 1, 'Код може бути бездоганно типізований, а дані з інтернету — будь-якими. Потрібні обидва.'],
+    ['item: RawNews = {"title": 42, …}. Що зробить Python під час роботи?', ['TypeError', 'ValidationError', 'Нічого — це звичайний dict', 'Перетворить 42 на "42"'], 2, 'Анотації — лише підказки. <code>TypedDict</code> під час роботи — звичайний <code>dict</code>.'],
+    ['Що дає TypedDict порівняно з dict?', ['Перевірку під час роботи', 'mypy знає ключі й ловить одруківки до запуску', 'Швидший доступ', 'Незмінність'], 1, '<code>item["titel"]</code> → <code>TypedDict "RawNews" has no key "titel"</code> ще до запуску.'],
+    ['Чому published_time: time | None, а не time?', ['Так коротше', 'У 31 новини часу немає — None чесно це описує', 'time не можна без None', 'Для JSON'], 1, 'А mypy змусить обробити <code>None</code> — помилка <code>union-attr</code>, якщо забудеш.'],
+    ['Навіщо derive_from_url саме mode="before"?', ['Так швидше', 'source, lang, category треба додати ДО перевірки полів', 'after не існує', 'Щоб перевірити url'], 1, 'Після перевірки полів модель без обов’язкових <code>source</code>, <code>lang</code>, <code>category</code> не створилася б.'],
+    ['NewsItem з title="Коротко", чужим url і "25:99". Скільки помилок у ValidationError?', ['1 — перша', '3 — усі разом', '0 — lax усе виправить', '2'], 1, 'Pydantic перевіряє всі поля і збирає всі помилки в одну <code>ValidationError</code>.'],
+    ['Чому validate_news повертає відхилені, а не просто пропускає їх?', ['Щоб нічого не губилось мовчки', 'Так вимагає Pydantic', 'Для швидкості', 'Щоб зберегти їх у базу'], 0, 'Відхилене можна порахувати, показати й виправити парсер. Різкий ріст відхилених — сигнал, що сайт змінив верстку.'],
+    ['url.replace("https://www.rbc.ua", "").split("/") на auto.rbc.ua дає категорію «Auto.rbc.ua». Чому?', ['Баг Python', 'Розбір рядком працює лише для точного домену', 'Сайт повернув неправильний URL', 'Через кодування'], 1, '<code>urlsplit</code> розбирає URL за стандартом: хост окремо, шлях окремо.'],
+  ];
+  let i = 0, score = 0, answered = false;
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Перевір себе</p>
+    <h2>Вісім питань</h2>
+    <p class="lead">Спершу відповідь — потім пояснення.</p>
+    <div class="stats"><div class="stat"><span class="sl">Правильно</span><span class="big" id="sc">0 / ${Q.length}</span></div></div>
+  </div>
+  <div class="widget">
+    <span class="wlabel" id="qn"></span>
+    <p class="q" id="qq"></p>
+    <div class="opts" id="qo"></div>
+    <p class="fb" id="fb"></p>
+    <div class="controls"><button class="btn" id="qnext" type="button">Наступне питання</button></div>
+  </div>`;
+  const show = () => {
+    answered = false;
+    const [q, opts] = Q[i];
+    $('#qn', el).textContent = `Питання ${i + 1} / ${Q.length}`;
+    $('#qq', el).textContent = q;
+    $('#qo', el).innerHTML = opts.map((o, j) => `<button type="button" class="opt" data-j="${j}">${esc(o)}</button>`).join('');
+    $('#fb', el).textContent = '';
+    $('#qnext', el).disabled = true;
+    $('#qnext', el).textContent = i === Q.length - 1 ? 'Пройти ще раз' : 'Наступне питання';
+    $$('.opt', el).forEach(b => b.onclick = () => {
+      if (answered) return; answered = true;
+      const j = +b.dataset.j, ok = j === Q[i][2];
+      if (ok) score++;
+      $$('.opt', el).forEach((x, n) => { if (n === Q[i][2]) x.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      $('#fb', el).innerHTML = `<b>${ok ? 'Так.' : 'Не зовсім.'}</b> ${Q[i][3]}`;
+      $('#sc', el).textContent = `${score} / ${Q.length}`;
+      $('#qnext', el).disabled = false;
+    });
+  };
+  $('#qnext', el).onclick = () => { if (i === Q.length - 1) { i = 0; score = 0; $('#sc', el).textContent = `0 / ${Q.length}`; } else i++; show(); };
+  show();
+});
+
+/* 29. Підсумок */
+add('summary', 'Перевір себе', (el, ctx) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Уся картина</p>
+    <h2>П’ять речень, які варто запам’ятати</h2>
+    <div class="sumlist">
+      <div class="sumrow"><span class="sn">1</span><span>Дані ззовні — <b>сирі</b>: HTML, JSON, форми, <code>.env</code>, відповідь LLM.</span></div>
+      <div class="sumrow"><span class="sn">2</span><span>Анотації — підказки: <b>mypy</b> перевіряє код до запуску, Python — ні.</span></div>
+      <div class="sumrow"><span class="sn">3</span><span><b>Pydantic</b> перевіряє й приводить дані під час роботи; помилка — одна <code>ValidationError</code> з усіма полями.</span></div>
+      <div class="sumrow"><span class="sn">4</span><span>Правила — у моделі: тип, <code>Field</code>, <code>field_validator</code>, <code>model_validator(mode="before")</code>.</span></div>
+      <div class="sumrow"><span class="sn">5</span><span>Перевіряй <b>один раз на межі</b>, відхилене не губи — далі лише <code>NewsItem</code>.</span></div>
+    </div>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Ланцюг уроку</span>
+    <div id="ch" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="controls"><button class="btn ghost" id="again" type="button">Ще раз</button><button class="btn" id="home" type="button">На початок</button></div>
+  </div>`;
+  const L = ['знімок: 168 новин як list[dict]', 'RawNews (TypedDict) + mypy --strict', 'NewsItem: типи, Field, frozen', 'derive_from_url (before) + only_rbc (after)', 'ValidationError: усі помилки разом', 'validate_news → перевірені + Rejected', 'model_dump_json → API в уроці 38'];
+  const play = async () => {
+    const my = ++ctx.run, box = $('#ch', el); box.innerHTML = '';
+    for (let i = 0; i < L.length; i++) {
+      await sleep(i ? 380 : 100); if (my !== ctx.run) return;
+      box.insertAdjacentHTML('beforeend', `<div class="card pop" style="padding:8px 14px;flex-direction:row;align-items:center;gap:10px"><span class="pill ${i === L.length - 1 ? 'ok' : 'info'}">${i + 1}</span>${esc(L[i])}</div>`);
+    }
+  };
+  $('#again', el).onclick = play; $('#home', el).onclick = () => go(0);
+  play();
+});
+
+/* ---------- навігація ---------- */
+const main = $('#main'), dots = $('#dots');
+let cur = -1; const ctx = { run: 0 };
+dots.innerHTML = S.map((s, i) => `<button type="button" class="dot ${i > 0 && S[i - 1].section !== s.section ? 'sec' : ''}" aria-label="Екран ${i + 1}" title="${esc(s.section)}"></button>`).join('');
+$$('.dot').forEach((d, i) => d.onclick = () => go(i));
+function go(i, fromHash) {
+  i = Math.max(0, Math.min(S.length - 1, i));
+  if (i === cur) return;
+  cur = i; ctx.run++;
+  const sc = S[i];
+  const el = document.createElement('section');
+  el.className = 'stage scene-enter';
+  sc.render(el, ctx);
+  main.replaceChildren(el); main.scrollTop = 0;
+  $('#sect').textContent = sc.section;
+  $('#counter').textContent = `${i + 1} / ${S.length}`;
+  $$('.dot').forEach((d, j) => { d.classList.toggle('on', j === i); d.setAttribute('aria-current', j === i ? 'step' : 'false'); });
+  $('#prev').disabled = i === 0; $('#next').disabled = i === S.length - 1;
+  if (!fromHash && location.hash !== '#' + sc.id) { try { history.replaceState(null, '', '#' + sc.id); } catch (e) { location.hash = sc.id; } }
+}
+$('#prev').onclick = () => go(cur - 1);
+$('#next').onclick = () => go(cur + 1);
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea, select')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+});
+const fromHash = () => { const id = location.hash.slice(1); const i = S.findIndex(s => s.id === id); return i < 0 ? 0 : i; };
+window.addEventListener('hashchange', () => go(fromHash(), true));
+go(fromHash(), true);
+})();
+</script>
+</body>
+</html>

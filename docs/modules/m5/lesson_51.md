@@ -28,6 +28,9 @@
 
 **Ноутбук заняття:** [Відкрити вправи в Colab](https://colab.research.google.com/github/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_5/lessons/lesson_51_ci_cd/note_lesson_51_ci_cd_student.ipynb){ .md-button .md-button--primary } [Переглянути розв’язки](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_5/lessons/lesson_51_ci_cd/note_lesson_51_ci_cd.ipynb){ .solutions-link } — workflow як дані: чи запуститься він на цей PR (`branches`, `paths`, `concurrency`), у якому порядку й скільки часу підуть jobs, що буде, коли job упав, що розгорне matrix, ключі кешу, права токена; кроки CI локально — ruff і pytest на міні-проєкті, перевірки `Dockerfile`, маскування секретів і `$GITHUB_ENV`.
 
+!!! tip "Презентація уроку"
+    Файл **`Як працює CI-CD.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_5/lessons/lesson_51_ci_cd). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 31 екран: анімований pipeline з кнопкою «зламати тест», карта архітектури і шлях коміту крок за кроком (зелений PR, червоний PR, merge → образ у ghcr.io), workflow рядок за рядком, `needs`, matrix, кеш, права, секрети, branch protection.
+
 ## Де читати в книзі { #book }
 
 Цей урок — **огляд**. Повний шлях FastAPI веде книга [News Hub: FastAPI Zero to Hero](https://nikoriakviktor.github.io/news_hub/tutorials/) — для цього уроку це крок 12 Zero to Hero (`news_hub`) і крок 6 книги Django (нотатки). Для кожної теми уроку нижче: **практика** — крок маршруту, де ти збираєш той самий код; **як працює** — розділ довідника книги, де пояснено, що відбувається всередині.
