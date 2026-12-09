@@ -34,6 +34,7 @@
 | Bootstrap 5 | [4 · Bootstrap Advanced](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/bootstrap_advanced/) | [Bootstrap 5](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/bootstrap_5_full/): [сітка](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/bootstrap_5_full/#grid), [Django → браузер](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/bootstrap_5_full/#django-flow), [розбір проєкту](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/bootstrap_5_full/#project-map)<br>[HTML основи](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/html_basics_full/)<br>[CSS основи](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/css_basics_full/) | сітка, картки, форми, `base.html` з Bootstrap — повний код проєкту 1 |
 | Три рівні форм і crispy | [4 · Еволюція форм](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/forms_evolution/)<br>[4 · Crispy Forms](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/crispy_forms/) | [Crispy Forms](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/crispy_forms_full/) | `as_p` → ручний HTML → `{% crispy %}`; `FormHelper`, `Layout`, `form_tag = False` |
 | Dashboard, context processor, компоненти | [4 · Dashboard](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/dashboard_architecture/)<br>[4 · Context Processors](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/context_processor/)<br>[4 · Компоненти](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/components/) | [Advanced Templates](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/advanced_templates_full/) | sidebar на кожній сторінці без коду у view, активний пункт меню, `{% include %}`-компоненти |
+| Макет, Figma, безкоштовні UI-набори | — | [Від макета до шаблону](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/ui_design_tools_full/): [Bootstrap чи Tailwind](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/ui_design_tools_full/#one-button), [Figma](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/ui_design_tools_full/#figma), [безкоштовний стек](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/ui_design_tools_full/#free), [макет → шаблони](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/ui_design_tools_full/#to-django) | живий конструктор кнопки, карта інструментів, Figma і Penpot покроково, як розрізати готовий HTML на `base.html` / `include` / `{% for %}` |
 | Адмінка Unfold | — | [Django Admin Unfold](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/django_admin_unfold_full/) | сучасна тема адмінки: встановлення, `ModelAdmin` з Unfold |
 | Вхід у crispy-проєкті (`@login_required`) | [5 · Auth Basics та Sessions](https://nikoriakviktor.github.io/notes_chat_app/tutorials/05_auth_and_security/auth_basics/) | [Сесії, Login/Logout](https://nikoriakviktor.github.io/notes_chat_app/07_auth_and_security/sessions_flow_full/) | хто ставить `request.user`, як працює `@login_required`, вбудовані view входу |
 
@@ -627,6 +628,40 @@ flowchart TD
 
 Правило, яке тримається на всіх етапах: **view координує** — бере запит, віддає дані формі, передає перевірене далі, повертає відповідь. Перевірка — у формі, збереження — у моделі чи сервісі, розмітка — у шаблонах.
 
+## Інтерфейс без фронтенд-болю: макет, Figma, готові UI { #ui-tools }
+
+Backend-розробнику не треба вміти малювати — треба знати **шлях**: макет → HTML з Bootstrap → Django-шаблон з даними. У рефакторингу 1 ми вже пройшли його з готовими класами Bootstrap. Звідки брати сам вигляд сторінки:
+
+| Що потрібно | Безкоштовно | Що отримуєш |
+|---|---|---|
+| Готова сторінка, яку лише адаптувати | [Bootstrap Examples](https://getbootstrap.com/docs/5.3/examples/), [Tabler](https://tabler.io/), [AdminLTE](https://adminlte.io/) | HTML, який уже працює на телефоні й моніторі |
+| Інший колір і шрифти всього сайту | [Bootswatch](https://bootswatch.com/) | замінюєш один `<link>` у `base.html` |
+| Спробувати компонент перед шаблоном | [CodePen](https://codepen.io/pen/), [Codeply](https://www.codeply.com/), [Tailwind Play](https://play.tailwindcss.com/) | перевірений шматок HTML |
+| Ескіз власної сторінки | [Figma](https://www.figma.com/) (план Starter), [Penpot](https://penpot.app/) (open source) | макет: коробки, сітка 12 колонок, компоненти |
+| Сторінка мишкою | Bootstrap Studio (платний; є в GitHub Student Developer Pack), [Windbase](https://windbase.dev/) (Tailwind, open source) | статичний HTML, який ще треба розрізати на шаблони |
+
+**Figma за п'ять понять** — кожне має відповідник у нашому коді:
+
+| Figma | Bootstrap | Django |
+|---|---|---|
+| Frame `Desktop 1440` + Layout grid 12 колонок | `container → row → col-*` | `base.html` |
+| Auto Layout, gap 24 | `row g-4`, `d-flex gap-4` | — |
+| Component (`Ctrl`+`Alt`+`K`) | картка `card` | `{% include "components/…" %}` |
+| Variants (primary / danger) | `btn-primary`, `btn-danger` | параметр `with` в `include` |
+| Prototype (стрілка між фреймами) | посилання | `{% url … %}` |
+
+**HTML з UI-набору чи конструктора → Django**, мінімальний чек-лист:
+
+1. спільні `<head>`, navbar, footer → `base.html`, сторінки → `{% extends %}`;
+2. однакові картки/рядки → один блок у `{% for %}` + `{% empty %}`;
+3. `assets/...` → `static/` і `{% static %}`; `about.html` → `{% url %}`;
+4. кожна `POST`-форма — `{% csrf_token %}` і поля Django-форми.
+
+!!! tip "Bootstrap чи Tailwind?"
+    У курсі — Bootstrap: підключається одним `<link>`, має готові компоненти й `crispy-bootstrap5`. Tailwind дає більше свободи, але в продакшні потребує збірки CSS. Порівняй обидва наживо в [конструкторі кнопки](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/ui_design_tools_full/#one-button).
+
+**Поглиблено:** [Від макета до шаблону](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/ui_design_tools_full/) — Figma і Penpot покроково, карта інструментів (платні й безкоштовні), алгоритм «макет → `base.html` / `layouts` / `components`», типові помилки і практика на вечір.
+
 ## Практика { #practice }
 
 ### Розібраний приклад: форма записника
@@ -770,12 +805,14 @@ if form.is_valid():
 
 - Покроковий запуск обох проєктів — [`django_bootstrap_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/django_bootstrap_project/README.md) і [`crispy_notes_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/crispy_notes_project/README.md).
 - Презентації уроку — `Як працює Bootstrap.html` («Від дизайну до Bootstrap», 25 екранів: дизайн → HTML → CSS руками → Bootstrap як готовий CSS; сітка, breakpoints, шлях від view до пікселів, розбір `note_list.html`), `Як працюють форми.html` (22 екрани) і `Django Form Data Flow.html` (схема флову) у папці уроку.
+- Інтерфейс: [Від макета до шаблону](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/ui_design_tools_full/) — Figma, Penpot, безкоштовні UI-набори, як готовий HTML стає Django-шаблоном.
 - Урок 36 — наступний рефакторинг того самого застосунку: нотатки віддаємо як REST API (DRF), не чіпаючи моделей.
 - Урок 41 — вхід, реєстрація, власник і спільний доступ (крок 5 книги); урок 45 — services/selectors і CBV (крок 3).
 
 ## Документація і джерела
 
 - Код: [`django_bootstrap_project`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_35_django_forms/django_bootstrap_project) і [`crispy_notes_project`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_35_django_forms/crispy_notes_project) — стартовий код; у курсі додано тести.
-- Django-книга: [крок 2](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/), [крок 4](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/), [Django Forms](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/django_forms_full/), [Crispy Forms](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/crispy_forms_full/), [Bootstrap 5](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/bootstrap_5_full/)
+- Django-книга: [крок 2](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/), [крок 4](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/), [Django Forms](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/django_forms_full/), [Crispy Forms](https://nikoriakviktor.github.io/notes_chat_app/04_forms_and_validation/crispy_forms_full/), [Bootstrap 5](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/bootstrap_5_full/), [Від макета до шаблону](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/ui_design_tools_full/)
 - Django: [Working with forms](https://docs.djangoproject.com/en/5.2/topics/forms/), [ModelForm](https://docs.djangoproject.com/en/5.2/topics/forms/modelforms/), [The messages framework](https://docs.djangoproject.com/en/5.2/ref/contrib/messages/), [Template inheritance](https://docs.djangoproject.com/en/5.2/ref/templates/language/#template-inheritance), [Context processors](https://docs.djangoproject.com/en/5.2/ref/templates/api/#writing-your-own-context-processors), [CSRF protection](https://docs.djangoproject.com/en/5.2/ref/csrf/)
+- UI: [Bootstrap Examples](https://getbootstrap.com/docs/5.3/examples/), [Tabler](https://tabler.io/), [Bootswatch](https://bootswatch.com/), [Figma](https://www.figma.com/), [Penpot](https://penpot.app/)
 - [Bootstrap 5.3](https://getbootstrap.com/docs/5.3/getting-started/introduction/), [django-crispy-forms](https://django-crispy-forms.readthedocs.io/), [crispy-bootstrap5](https://github.com/django-crispy-forms/crispy-bootstrap5), [Post/Redirect/Get](https://en.wikipedia.org/wiki/Post/Redirect/Get)
