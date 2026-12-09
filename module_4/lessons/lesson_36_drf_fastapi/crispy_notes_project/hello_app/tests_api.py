@@ -34,6 +34,10 @@ class NoteApiTests(APITestCase):
         self.assertEqual(self.client.delete(f"/api/notes/{self.bob_note.pk}/").status_code, status.HTTP_404_NOT_FOUND)
         self.assertTrue(Note.objects.filter(pk=self.bob_note.pk).exists())
 
+    def test_non_numeric_id_is_404(self):
+        # pk у DRF — рядок; без lookup_value_regex "abc" дійшов би до ORM → ValueError → 500
+        self.assertEqual(self.client.get("/api/notes/abc/").status_code, status.HTTP_404_NOT_FOUND)
+
     def test_create_sets_owner_from_request(self):
         response = self.client.post("/api/notes/", {"title": "Нова", "priority": 4, "user": self.bob.pk}, format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)

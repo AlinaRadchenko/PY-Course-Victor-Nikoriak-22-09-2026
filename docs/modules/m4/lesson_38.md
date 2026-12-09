@@ -101,8 +101,8 @@ python bridge_drf_vs_fastapi.py
 | `POST /api/notes/` `{"title": "", "priority": 9}` | **400** — помилки по полях | **422** — `loc: ["body", "title"]`, `["body", "priority"]` |
 | `POST /api/notes/` `{"title": "Новий урок", "priority": "3"}` | **201**, `priority: 3` | **201**, `priority: 3` |
 
-!!! warning "Знахідка в коді уроку 36"
-    У `crispy_notes_project/hello_app/api.py` `NoteViewSet` не перевіряє `pk`: роутер DRF пропускає будь-який текст (`[^/.]+`), і `GET /api/notes/abc/` дійде до ORM → `ValueError: Field 'id' expected a number but got 'abc'.` → **500**. У DRF за тип параметра шляху відповідаєш ти: `lookup_value_regex = r"\d+"` у ViewSet — і роутер поверне 404. У FastAPI це робить анотація `note_id: int`.
+!!! warning "У DRF тип параметра шляху — твоя відповідальність"
+    Роутер DRF типово пропускає в `pk` будь-який текст (`[^/.]+`). Без перевірки `GET /api/notes/abc/` дійде до ORM → `ValueError: Field 'id' expected a number but got 'abc'.` → **500**. Тому в `crispy_notes_project/hello_app/api.py` у `NoteViewSet` стоїть `lookup_value_regex = r"\d+"` — роутер не пропускає не-числа і повертає 404 (тест `test_non_numeric_id_is_404`). У FastAPI це робить анотація `note_id: int`.
 
 **Один GET — два шляхи даних:**
 

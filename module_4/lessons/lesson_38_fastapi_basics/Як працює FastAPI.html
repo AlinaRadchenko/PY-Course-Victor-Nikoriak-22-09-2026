@@ -403,7 +403,7 @@ add('predict', BR_SEC, (el) => {
       { q: 'Які статуси?', o: ['обидва 404', 'DRF 404, FastAPI 422', 'обидва 422'], a: 1 },
       ['404  {"detail": "Нотатку не знайдено."}'],
       ['422  [{"loc": ["path", "note_id"],', '       "msg": "Input should be a valid integer, unable to parse string as an integer"}]'],
-      'У DRF <code>pk</code> приходить <b>рядком</b>, і перевірити його маєш ти (у скрипті — <code>isdigit()</code> → 404). У FastAPI <code>note_id: int</code> перевіряє фреймворк: не число → 422, функція не викликається. Увага: в <code>api.py</code> уроку 36 такої перевірки немає — <code>"abc"</code> дійде до ORM і впаде з <code>ValueError</code> → <b>500</b>. Лік у DRF: <code>lookup_value_regex = r"\\d+"</code> у ViewSet.'],
+      'У DRF <code>pk</code> приходить <b>рядком</b>, і перевірити його маєш ти (у скрипті — <code>isdigit()</code> → 404). У FastAPI <code>note_id: int</code> перевіряє фреймворк: не число → 422, функція не викликається. Без перевірки <code>"abc"</code> дійшов би до ORM і впав з <code>ValueError</code> → <b>500</b>. Тому в <code>api.py</code> уроку 36 у ViewSet стоїть <code>lookup_value_regex = r"\\d+"</code>: роутер не пропускає не-числа → 404.'],
     ['Нотатки немає', 'GET /api/notes/99/',
       { q: 'Хто вирішує, що це 404?', o: ['фреймворк автоматично', 'твій код в обох', 'база даних'], a: 1 },
       ['404  {"detail": "Нотатку не знайдено."}', '# raise NotFound("Нотатку не знайдено.")'],
@@ -475,9 +475,9 @@ add('twoflows', BR_SEC, (el, ctx) => {
     bad: {
       req: ['🧑‍💻', 'GET /api/notes/abc/', 'id — не число', null, 'Помилка користувача або бота.'],
       srv: ['🐍', 'runserver / gunicorn → WSGI', 'Django: middleware', ['SessionMiddleware → AuthenticationMiddleware'], 'Те саме, що й у першому сценарії.'],
-      route: ['🗺️', 'DefaultRouter', '^api/notes/(?P<pk>[^/.]+)/$', ['# [^/.]+ — будь-що без / і крапки', 'pk = "abc"'], 'Регулярка роутера пропускає <b>будь-який</b> текст.'],
+      route: ['🗺️', 'DefaultRouter', '^api/notes/(?P<pk>[^/.]+)/$', ['# [^/.]+ — будь-що без / і крапки', 'pk = "abc"'], 'Типова регулярка роутера пропускає <b>будь-який</b> текст. В <code>api.py</code> уроку 36 її звужено: <code>lookup_value_regex = r"\\d+"</code>.'],
       par: ['✋', 'pk = "abc"', 'рядок, без перевірки', ['def retrieve(self, request, pk=None):  # pk — str'], 'Тип не перевірено — це твоя робота.'],
-      call: ['🧭', 'NoteViewSet.retrieve(request, pk="abc")', 'викликано', ['if not str(pk).isdigit(): raise NotFound(...)   # у скрипті'], 'У скрипті є перевірка → 404. В уроці 36 її немає → ORM → <code>ValueError</code> → 500.'],
+      call: ['🧭', 'NoteViewSet.retrieve(request, pk="abc")', 'викликано', ['if not str(pk).isdigit(): raise NotFound(...)   # у скрипті'], 'У скрипті — <code>isdigit()</code> → 404. Без жодної перевірки — ORM → <code>ValueError</code> → 500.'],
       err: ['❌', '404 Not Found', 'бо так написав ти', ['HTTP 404  {"detail": "Нотатку не знайдено."}', '# без перевірки: 500 ValueError: Field \'id\' expected a number but got \'abc\'.'], 'Лік: <code>lookup_value_regex = r"\\d+"</code> — тоді роутер не пропустить «abc» (404).'],
     },
   };

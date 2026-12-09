@@ -200,6 +200,7 @@ class NoteInputSerializer(serializers.Serializer):
 class NoteViewSet(viewsets.ViewSet):
     permission_classes = [permissions.IsAuthenticated]
     queryset = Note.objects.none()   # лише для схеми: тип {id} у шляху; дані беруть selectors
+    lookup_value_regex = r"\d+"      # /api/notes/abc/ → 404 від роутера, а не ValueError в ORM → 500
 
     def _get_note(self, request, pk):
         try:
