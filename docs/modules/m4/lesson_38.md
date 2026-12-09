@@ -33,7 +33,7 @@
 **Довідник:** [FastAPI: архітектура, async і production-патерни](fastapi/fastapi_documentation.md): розділи 1–5 — до цього уроку.
 
 !!! tip "Презентація уроку"
-    Файл **`Як працює FastAPI.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_38_fastapi_basics). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 30 екранів, пара до «Як працює Django»: звідки FastAPI і навіщо, `news_hub`, карта архітектури і шлях запиту uvicorn → ASGI → маршрут → Depends → Pydantic → функція → JSON у чотирьох сценаріях (успіх, 422, scrape, SSRF-422), перший ендпоінт по кроках, `/docs`, Postman, `async def` чи `def`.
+    Файл **`Як працює FastAPI.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_38_fastapi_basics). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 37 екранів, пара до «Як працює Django». На початку 7 екранів мосту з уроку 36 («пригадай» → «передбач» статуси п'яти запитів → один GET у DRF і FastAPI поруч → спільне і відмінне → методи ViewSet на функції), далі звідки FastAPI і навіщо, `news_hub`, карта архітектури і шлях запиту uvicorn → ASGI → маршрут → Depends → Pydantic → функція → JSON у чотирьох сценаріях (успіх, 422, scrape, SSRF-422), перший ендпоінт по кроках, `/docs`, Postman, `async def` чи `def`.
 
 ## Де читати в книзі { #book }
 
@@ -82,6 +82,62 @@
     1. Нічого — кине `ValidationError` (`title`: мінімум 10 символів). `validate_news` не губить такі новини, а складає в `rejected` з причинами.
     2. `await asyncio.sleep` віддає керування циклу подій — поки корутина спить, виконуються інші. `time.sleep` зупиняє весь потік разом із циклом подій. Сьогодні побачимо це на сервері в цифрах.
     3. `201 Created`; неправильні дані — `400` або `422`. FastAPI для помилок перевірки завжди повертає `422`.
+
+## Міст з уроку 36: ViewSet → функції FastAPI { #bridge }
+
+Як і в уроці 37, спершу міняємо **лише інструмент**: той самий API нотаток з уроку 36, але дивимось, як його розбирає DRF і як — FastAPI. Коротко: **FastAPI — це ViewSet, розкладений на функції**, і адресу, параметри й тіло розбирає фреймворк за анотаціями — ще до виклику твоєї функції.
+
+Файл [`bridge_drf_vs_fastapi.py`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_38_fastapi_basics/bridge_drf_vs_fastapi.py) у папці уроку: `NoteViewSet` (DRF) і функції з `fastapi_notes.py`, нотатки в словнику, запити йдуть через тестові клієнти — сервер не потрібен. Пакети: `django`, `djangorestframework`, `fastapi`, `httpx`. Спершу **передбач** статуси, потім запусти:
+
+```bash
+python bridge_drf_vs_fastapi.py
+```
+
+| Запит | DRF | FastAPI |
+|---|---|---|
+| `GET /api/notes/?search=молоко` | **200** — `request.query_params.get("search", "")` | **200** — аргумент `search: str = ""` |
+| `GET /api/notes/abc/` | **404** — `pk` приходить рядком, перевіряє твій код | **422** — `note_id: int`, `loc: ["path", "note_id"]`, функція не викликалась |
+| `GET /api/notes/99/` | **404** — `raise NotFound(...)` | **404** — `raise HTTPException(404, ...)` |
+| `POST /api/notes/` `{"title": "", "priority": 9}` | **400** — помилки по полях | **422** — `loc: ["body", "title"]`, `["body", "priority"]` |
+| `POST /api/notes/` `{"title": "Новий урок", "priority": "3"}` | **201**, `priority: 3` | **201**, `priority: 3` |
+
+!!! warning "Знахідка в коді уроку 36"
+    У `crispy_notes_project/hello_app/api.py` `NoteViewSet` не перевіряє `pk`: роутер DRF пропускає будь-який текст (`[^/.]+`), і `GET /api/notes/abc/` дійде до ORM → `ValueError: Field 'id' expected a number but got 'abc'.` → **500**. У DRF за тип параметра шляху відповідаєш ти: `lookup_value_regex = r"\d+"` у ViewSet — і роутер поверне 404. У FastAPI це робить анотація `note_id: int`.
+
+**Один GET — два шляхи даних:**
+
+| Фаза | DRF (урок 36) | FastAPI |
+|---|---|---|
+| Маршрут | `router.register("api/notes", NoteViewSet)` → метод `list` / `retrieve` | `@app.get("/api/notes/")`, `@app.get("/api/notes/{note_id}/")` |
+| Параметри | рядки: `request.query_params`, `pk` — дістаєш і перевіряєш сам | аргументи з типами: `search: str = ""`, `note_id: int` — перевіряє фреймворк |
+| Виклик | view отримує сирий `request` | функція отримує готові значення — або не викликається (422) |
+| Дані | `selectors` → ORM | словник `NOTES`; сьогодні — `NewsStore` через `Depends` |
+| Відповідь | `NoteOutputSerializer(..., many=True).data` | `response_model=list[NoteOut]` |
+
+**Де аналогія ламається:** спільні речі (сховище, сесія бази, користувач) у DRF живуть у `permission_classes` і `get_queryset`, у FastAPI — у `Depends`; старт і зупинка — `lifespan` замість `AppConfig.ready()`; документація `/docs` будується з тих самих анотацій, без `extend_schema`.
+
+**Перенеси сам.** Перепиши методи ViewSet на функції FastAPI: `retrieve` → `get_note` (розібрано в презентації), `destroy` → `delete_note` (204), дію `pin` → `POST /api/notes/{note_id}/pin/`. Перевір у `/docs`: `POST /api/notes/abc/pin/` → 422.
+
+??? success "Розв'язок"
+
+    ```python
+    @app.delete("/api/notes/{note_id}/", status_code=204)
+    def delete_note(note_id: int):
+        get_note(note_id)              # 404, якщо немає
+        del NOTES[note_id]
+        return Response(status_code=204)
+
+
+    @app.post("/api/notes/{note_id}/pin/", response_model=NoteOut)
+    def pin_note(note_id: int):
+        note = get_note(note_id)
+        note["is_pinned"] = not note["is_pinned"]
+        return note
+    ```
+
+    Так само — у `lesson_36_drf_fastapi/fastapi_notes.py`.
+
+Маршрути, параметри й 422 знайомі — тепер міняємо **дані**: замість `NOTES` — `NewsStore` зі 168 новинами, замість `NoteOut` — `NewsItem` з уроку 37.
 
 ## Старт: з якого коду починаємо
 

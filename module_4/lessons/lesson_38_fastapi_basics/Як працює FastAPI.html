@@ -313,6 +313,347 @@ const playNodes = async (el, ctx, ms, onStep) => {
 };
 const nodeHtml = n => `<div class="node"><span class="ic">${n[0]}</span><span><span class="nt">${n[1]}</span><br><span class="nd">${n[2]}</span></span></div>`;
 
+/* ================= МІСТ З УРОКУ 36: ViewSet DRF → функції FastAPI ================= */
+const BR_SEC = 'Міст з уроку 36';
+const djb = (path, text) => `<a href="${DJ}${path}" target="_blank" rel="noopener">${text}</a>`;
+const DRF_VS = [
+  ['class NoteViewSet(viewsets.ViewSet):', ''],
+  ['    def list(self, request):', ''],
+  ['        search = request.query_params.get("search", "")', ''],
+  ['        ...', 'dim'],
+  ['    def retrieve(self, request, pk=None):   # pk — рядок', ''],
+  ['        ...', 'dim'],
+  ['    def create(self, request):', ''],
+  ['        data = NoteInputSerializer(data=request.data)', ''],
+  ['        data.is_valid(raise_exception=True)', ''],
+  ['        ...', 'dim'],
+  ['', ''],
+  ['router.register("api/notes", NoteViewSet, basename="note")', ''],
+];
+const FA_FN = [
+  ['@app.get("/api/notes/", response_model=list[NoteOut])', ''],
+  ['def list_notes(search: str = ""):', ''],
+  ['    ...', 'dim'],
+  ['', ''],
+  ['@app.get("/api/notes/{note_id}/", response_model=NoteOut)', ''],
+  ['def get_note(note_id: int):', ''],
+  ['    ...', 'dim'],
+  ['', ''],
+  ['@app.post("/api/notes/", status_code=201, response_model=NoteOut)', ''],
+  ['def create_note(body: NoteIn):', ''],
+  ['    ...', 'dim'],
+  ['', ''],
+];
+
+/* М0. Вхід у міст */
+add('bridge', BR_SEC, (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Урок 38 · перші 20 хвилин</p>
+    <h1>FastAPI — це ViewSet, розкладений на функції</h1>
+    <p class="lead">В уроці 36 ти вже бачив API нотаток двічі: <code>NoteViewSet</code> у DRF і <code>fastapi_notes.py</code>. В уроці 37 — Pydantic на нотатках. Тепер так само: спершу FastAPI на <b>знайомих нотатках</b>, потім — <code>news_hub</code>.</p>
+    <p class="tip">Головне речення: <span class="key">у DRF адресу, параметри й тіло розбираєш ти</span>, у FastAPI — <b>фреймворк, за анотаціями</b>, ще до виклику твоєї функції.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">План мосту</span>
+    <div class="sumlist">
+      <div class="sumrow"><span class="sn">1</span><span><b>Пригадай</b> ендпоінти API нотаток з уроку 36.</span></div>
+      <div class="sumrow"><span class="sn">2</span><span><b>Передбач</b> статуси п’яти запитів у DRF і FastAPI.</span></div>
+      <div class="sumrow"><span class="sn">3</span><span><b>Простеж</b> один GET у двох підходах — крок за кроком.</span></div>
+      <div class="sumrow"><span class="sn">4</span><span><b>Порівняй</b>: що спільне, а де аналогія ламається.</span></div>
+      <div class="sumrow"><span class="sn">5</span><span><b>Перенеси</b> сам: методи ViewSet → функції FastAPI.</span></div>
+    </div>
+    <p class="note">Код для запуску: <code>bridge_drf_vs_fastapi.py</code> у папці уроку. Книга: ${book('03_fastapi_core/fastapi_vs_drf/', 'FastAPI і DRF')} · ${book('reference/django_to_fastapi/#urls-views', 'Від Django до FastAPI · urls і views')}.</p>
+  </div>`;
+});
+
+/* М1. Пригадай */
+add('recall', BR_SEC, (el) => {
+  const ITEMS = ['GET /api/notes/?search=… — список', 'GET /api/notes/{id}/ — одна нотатка', 'POST /api/notes/ → 201', 'PATCH /api/notes/{id}/ — часткова зміна', 'DELETE /api/notes/{id}/ → 204', 'POST /api/notes/{id}/pin/ — закріпити'];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">1 · Пригадай</p>
+    <h2>Які ендпоінти мав API нотаток в уроці 36?</h2>
+    <p class="lead">Дві хвилини, без конспекту: метод, адреса, що повертає і з яким статусом. І де в DRF це було описано — в одному класі чи в кількох функціях?</p>
+    <p class="note">Пригадування закріплює краще, ніж перечитування.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Твій список</span>
+    <textarea id="mine" spellcheck="false" style="width:100%;min-height:150px;font-family:var(--mono);font-size:14px;border-radius:12px;border:2px solid var(--line);padding:10px" placeholder="GET /api/notes/ → ..."></textarea>
+    <details class="reveal" id="rv"><summary>Показати, що було в уроці 36</summary>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px">${codeLines(DRF_VS)}${codeLines(FA_FN)}</div>
+      <p class="note">Файли: <code>lesson_36_drf_fastapi/crispy_notes_project/hello_app/api.py</code> і <code>lesson_36_drf_fastapi/fastapi_notes.py</code> (там ще PATCH, DELETE і pin).</p></details>
+    <div class="controls" id="ck" style="display:none;flex-wrap:wrap">${ITEMS.map(t => `<label><input type="checkbox"> ${esc(t)}</label>`).join('')}</div>
+    <p class="tip green" id="ckr" style="display:none"></p>
+  </div>`;
+  const upd = () => { const n = $$('#ck input:checked', el).length; $('#ckr', el).innerHTML = `Згадав <b>${n} / ${ITEMS.length}</b>. ${n >= 4 ? 'Чудово — у DRF це методи одного ViewSet, у FastAPI — окремі функції з декораторами.' : 'Нічого: зараз ці самі ендпоінти пройдемо в обох фреймворках.'}`; };
+  $('#rv', el).addEventListener('toggle', () => { const o = $('#rv', el).open; $('#ck', el).style.display = o ? 'flex' : 'none'; $('#ckr', el).style.display = o ? '' : 'none'; upd(); });
+  $$('#ck input', el).forEach(c => c.onchange = upd);
+});
+
+/* М2. Передбач — справжній вивід bridge_drf_vs_fastapi.py */
+add('predict', BR_SEC, (el) => {
+  const C = [
+    ['Пошук', 'GET /api/notes/?search=молоко',
+      { q: 'Звідки кожен фреймворк бере search?', o: ['обидва з request.query_params', 'DRF — з request.query_params, FastAPI — з аргументу функції', 'обидва з аргументу функції'], a: 1 },
+      ['200  [{"id": 1, "title": "Купити молоко", "content": "", "priority": 2, "is_pinned": false}]'],
+      ['200  [{"title": "Купити молоко", "content": "", "priority": 2, "is_pinned": false, "id": 1}]'],
+      'Результат однаковий. У DRF ти <b>сам дістаєш</b> <code>request.query_params.get("search", "")</code>. У FastAPI достатньо написати <code>search: str = ""</code> — параметр без <code>{…}</code> у шляху стає query-параметром.'],
+    ['id не число', 'GET /api/notes/abc/',
+      { q: 'Які статуси?', o: ['обидва 404', 'DRF 404, FastAPI 422', 'обидва 422'], a: 1 },
+      ['404  {"detail": "Нотатку не знайдено."}'],
+      ['422  [{"loc": ["path", "note_id"],', '       "msg": "Input should be a valid integer, unable to parse string as an integer"}]'],
+      'У DRF <code>pk</code> приходить <b>рядком</b>, і перевірити його маєш ти (у скрипті — <code>isdigit()</code> → 404). У FastAPI <code>note_id: int</code> перевіряє фреймворк: не число → 422, функція не викликається. Увага: в <code>api.py</code> уроку 36 такої перевірки немає — <code>"abc"</code> дійде до ORM і впаде з <code>ValueError</code> → <b>500</b>. Лік у DRF: <code>lookup_value_regex = r"\\d+"</code> у ViewSet.'],
+    ['Нотатки немає', 'GET /api/notes/99/',
+      { q: 'Хто вирішує, що це 404?', o: ['фреймворк автоматично', 'твій код в обох', 'база даних'], a: 1 },
+      ['404  {"detail": "Нотатку не знайдено."}', '# raise NotFound("Нотатку не знайдено.")'],
+      ['404  {"detail": "Нотатку не знайдено."}', '# raise HTTPException(404, "Нотатку не знайдено.")'],
+      'Число правильне — тип перевірено. Чи <b>існує</b> така нотатка — знає лише твій код. Формат помилки навіть однаковий: <code>{"detail": …}</code>.'],
+    ['Погане тіло', 'POST /api/notes/  {"title": "", "priority": 9}',
+      { q: 'Які статуси?', o: ['обидва 400', 'DRF 400, FastAPI 422', 'обидва 422'], a: 1 },
+      ['400  {"title": ["Це поле не може бути порожнім."],', '      "priority": ["\\"9\\" не є коректним вибором."]}'],
+      ['422  [{"loc": ["body", "title"], "msg": "String should have at least 1 character"},', '      {"loc": ["body", "priority"], "msg": "Input should be less than or equal to 4"}]'],
+      'Це вже знайоме з уроку 37. Нове — <code>loc</code>: FastAPI каже, <b>звідки</b> помилка: <code>path</code>, <code>query</code> чи <code>body</code>.'],
+    ['Добре тіло', 'POST /api/notes/  {"title": "Новий урок", "priority": "3"}',
+      { q: 'Що з priority = "3"?', o: ['помилка: рядок', 'обидва → 3 і статус 201', 'DRF 201, FastAPI 422'], a: 1 },
+      ['201  {"id": 3, "title": "Новий урок", "content": "", "priority": 3, "is_pinned": false}'],
+      ['201  {"title": "Новий урок", "content": "", "priority": 3, "is_pinned": false, "id": 3}'],
+      'Статус 201 в обох задаєш ти: <code>Response(..., status=201)</code> або <code>status_code=201</code> у декораторі.'],
+  ];
+  let i = 0;
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">2 · Передбач</p>
+    <h2>П’ять запитів — два фреймворки. Який статус?</h2>
+    <p class="lead">Спершу <b>обери відповідь</b>, потім дивись справжній вивід <code>bridge_drf_vs_fastapi.py</code>.</p>
+    <div class="tabs">${C.map((c, j) => `<button class="btn ghost sc" data-j="${j}" type="button">${j + 1}. ${c[0]}</button>`).join('')}</div>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Запит</span>
+    <pre class="log" id="in" style="min-height:0"></pre>
+    <p class="q" id="q"></p>
+    <div class="opts" id="o"></div>
+    <div id="res" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px">
+      <div><span class="wlabel">DRF · NoteViewSet</span><pre class="log" id="d" style="white-space:pre-wrap;min-height:0"></pre></div>
+      <div><span class="wlabel">FastAPI · функції</span><pre class="log" id="p" style="white-space:pre-wrap;min-height:0"></pre></div>
+    </div>
+    <p class="tip blue" id="ex"></p>
+  </div>`;
+  const show = () => {
+    const c = C[i];
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', +b.dataset.j === i));
+    $('#in', el).textContent = c[1]; $('#q', el).textContent = c[2].q;
+    $('#o', el).innerHTML = c[2].o.map((o, j) => `<button type="button" class="opt" data-j="${j}">${esc(o)}</button>`).join('');
+    $('#res', el).style.visibility = 'hidden'; $('#ex', el).style.visibility = 'hidden';
+    $$('.opt', el).forEach(b => b.onclick = () => {
+      if ($('.opt.right', el)) return;
+      $$('.opt', el)[c[2].a].classList.add('right');
+      if (+b.dataset.j !== c[2].a) b.classList.add('wrong');
+      $('#d', el).textContent = c[3].join('\n'); $('#p', el).textContent = c[4].join('\n'); $('#ex', el).innerHTML = c[5];
+      $('#res', el).style.visibility = 'visible'; $('#ex', el).style.visibility = 'visible';
+    });
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => { i = +b.dataset.j; show(); });
+  show();
+});
+
+/* М3. Один GET — два шляхи */
+add('twoflows', BR_SEC, (el, ctx) => {
+  const PH = { req: 'Запит', srv: 'Сервер', route: 'Маршрут', par: 'Параметри', call: 'Обробник', data: 'Дані', out: 'Відповідь', res: 'Результат', err: 'Помилка' };
+  const D = {
+    ok: {
+      req: ['🧑‍💻', 'GET /api/notes/?search=молоко', 'усе в адресі — рядки', null, 'Той самий запит, що й до FastAPI.'],
+      srv: ['🐍', 'runserver / gunicorn → WSGI', 'Django: middleware', ['SessionMiddleware → AuthenticationMiddleware'], 'Запит іде крізь middleware Django.'],
+      route: ['🗺️', 'DefaultRouter', '^api/notes/$ + GET → list', ['router.register("api/notes", NoteViewSet, basename="note")'], 'Роутер сам створює адреси для методів ViewSet.'],
+      par: ['✋', 'request.query_params', 'дістаєш сам', ['search = request.query_params.get("search", "")'], 'Параметр — рядок; тип і межі перевіряєш ти.'],
+      call: ['🧭', 'NoteViewSet.list(request)', 'викликано одразу', ['def list(self, request):'], 'View отримує сирий <code>request</code>.'],
+      data: ['🔎', 'selectors.get_user_notes(...)', 'ORM → SELECT', ['notes = selectors.get_user_notes(request.user, search=search)'], 'В уроці 36 — справжня база і лише свої нотатки.'],
+      out: ['📐', 'NoteOutputSerializer(many=True)', 'об’єкти → список dict', ['return Response(NoteOutputSerializer(notes, many=True).data)'], 'Форму відповіді описує окремий серіалізатор.'],
+      res: ['📤', '200 OK', 'JSON-список', ['[{"id": 1, "title": "Купити молоко", ...}]'], 'Успіх.'],
+    },
+    bad: {
+      req: ['🧑‍💻', 'GET /api/notes/abc/', 'id — не число', null, 'Помилка користувача або бота.'],
+      srv: ['🐍', 'runserver / gunicorn → WSGI', 'Django: middleware', ['SessionMiddleware → AuthenticationMiddleware'], 'Те саме, що й у першому сценарії.'],
+      route: ['🗺️', 'DefaultRouter', '^api/notes/(?P<pk>[^/.]+)/$', ['# [^/.]+ — будь-що без / і крапки', 'pk = "abc"'], 'Регулярка роутера пропускає <b>будь-який</b> текст.'],
+      par: ['✋', 'pk = "abc"', 'рядок, без перевірки', ['def retrieve(self, request, pk=None):  # pk — str'], 'Тип не перевірено — це твоя робота.'],
+      call: ['🧭', 'NoteViewSet.retrieve(request, pk="abc")', 'викликано', ['if not str(pk).isdigit(): raise NotFound(...)   # у скрипті'], 'У скрипті є перевірка → 404. В уроці 36 її немає → ORM → <code>ValueError</code> → 500.'],
+      err: ['❌', '404 Not Found', 'бо так написав ти', ['HTTP 404  {"detail": "Нотатку не знайдено."}', '# без перевірки: 500 ValueError: Field \'id\' expected a number but got \'abc\'.'], 'Лік: <code>lookup_value_regex = r"\\d+"</code> — тоді роутер не пропустить «abc» (404).'],
+    },
+  };
+  const F = {
+    ok: {
+      req: ['🧑‍💻', 'GET /api/notes/?search=молоко', 'усе в адресі — рядки', null, 'Той самий запит.'],
+      srv: ['🦄', 'uvicorn → ASGI', 'FastAPI-застосунок', ['uvicorn fastapi_notes:app --reload'], 'Middleware в <code>fastapi_notes.py</code> немає (урок 40).'],
+      route: ['🧭', '@app.get("/api/notes/")', 'маршрут = декоратор', ['@app.get("/api/notes/", response_model=list[NoteOut])'], 'Адреса стоїть просто над функцією.'],
+      par: ['📖', 'search: str = ""', 'FastAPI читає підпис', ['def list_notes(search: str = ""):', '# немає {search} у шляху → це query-параметр'], 'Фреймворк сам бере <code>search</code> з адреси і перевіряє тип.'],
+      call: ['⚙️', 'list_notes(search="молоко")', 'викликано вже з аргументами', ['list_notes(search="молоко")'], 'Жодного <code>request</code> — лише потрібні значення.'],
+      data: ['🗂️', 'NOTES (словник)', 'пам’ять', ['[n for n in NOTES.values() if search.lower() in n["title"].lower()]'], 'Бази поки немає — сьогодні буде <code>NewsStore</code> через <code>Depends</code>, база — урок 39.'],
+      out: ['📐', 'response_model=list[NoteOut]', 'dict → перевірений JSON', ['class NoteOut(NoteIn):', '    id: int'], 'Pydantic-модель відповіді — у декораторі.'],
+      res: ['📤', '200 OK', 'JSON-список', ['[{"title": "Купити молоко", ..., "id": 1}]'], 'Успіх.'],
+    },
+    bad: {
+      req: ['🧑‍💻', 'GET /api/notes/abc/', 'id — не число', null, 'Той самий запит.'],
+      srv: ['🦄', 'uvicorn → ASGI', 'FastAPI-застосунок', ['uvicorn fastapi_notes:app --reload'], 'Те саме, що й у першому сценарії.'],
+      route: ['🧭', '@app.get("/api/notes/{note_id}/")', 'шаблон шляху', ['@app.get("/api/notes/{note_id}/", response_model=NoteOut)'], 'Шаблон теж пропускає «abc» — але тип ще попереду.'],
+      par: ['🛃', 'note_id: int', 'Pydantic: "abc" → int?', ['def get_note(note_id: int):', '# "abc" → int_parsing error'], 'Перевірку робить фреймворк — за анотацією.'],
+      call: ['🚫', 'get_note — НЕ викликано', 'аргумент не зібрався', null, 'Твоя функція навіть не стартувала.'],
+      err: ['❌', '422 Unprocessable Content', 'автоматично', ['HTTP 422  {"detail": [{"type": "int_parsing",', '  "loc": ["path", "note_id"],', '  "msg": "Input should be a valid integer, unable to parse string as an integer"}]}'], '<code>loc</code> каже, де помилка: <code>path</code>, параметр <code>note_id</code>.'],
+    },
+  };
+  const SC = {
+    ok: ['① GET ?search — успіх', ['req', 'srv', 'route', 'par', 'call', 'data', 'out', 'res']],
+    bad: ['② GET /abc/ — id не число', ['req', 'srv', 'route', 'par', 'call', 'err']],
+  };
+  const KEY = {
+    par: 'Головна різниця: у DRF параметри — це <b>рядки, які ти дістаєш і перевіряєш сам</b>. У FastAPI вони — <b>аргументи функції з типами</b>, і перевіряє їх фреймворк.',
+    call: 'У DRF view викликається <b>з сирим request</b>. У FastAPI функція викликається <b>лише з уже перевіреними аргументами</b> — або не викликається зовсім.',
+    err: 'DRF: що буде з «abc», вирішує твій код (404 — якщо подбав, 500 — якщо ні). FastAPI: <b>422 автоматично</b>, бо <code>note_id: int</code>.',
+    out: 'DRF — окремий серіалізатор для відповіді. FastAPI — <code>response_model</code> у декораторі, та сама Pydantic-модель.',
+  };
+  let sc = 'ok', i = 0;
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">3 · Серце мосту</p>
+    <h2>Один GET — два підходи: як течуть дані</h2>
+    <p class="lead">Ліворуч — DRF з уроку 36, праворуч — FastAPI. Фази ті самі, виконавці різні. Дивись, <b>хто</b> перетворює рядки з адреси на значення.</p>
+    <div class="tabs">${Object.entries(SC).map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v[0]}</button>`).join('')}</div>
+  </div>
+  <div class="widget">
+    <span class="wlabel" id="wl"></span>
+    <div class="steps" id="st"></div>
+    <div class="controls"><button class="btn ghost" id="b" type="button">← Крок</button><button class="btn" id="f" type="button">Крок →</button><button class="btn ghost" id="auto" type="button">Програти</button></div>
+    <p class="tip green" id="key"></p>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start">
+    <div class="widget"><span class="wlabel">DRF · крок</span><h3 id="dt"></h3><p id="dd"></p><pre class="log" id="dc" style="white-space:pre-wrap;min-height:0"></pre><p class="tip" id="dn"></p></div>
+    <div class="widget"><span class="wlabel">FastAPI · крок</span><h3 id="ft"></h3><p id="fd"></p><pre class="log" id="fc" style="white-space:pre-wrap;min-height:0"></pre><p class="tip blue" id="fn"></p></div>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Увесь шлях: та сама фаза — різні виконавці</span>
+    <div style="display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:8px 14px;align-items:stretch" id="g"></div>
+    <p class="note">Код: <code>lesson_36_drf_fastapi/crispy_notes_project/hello_app/api.py</code>, <code>lesson_36_drf_fastapi/fastapi_notes.py</code>, <code>bridge_drf_vs_fastapi.py</code>. Книга: ${book('03_fastapi_core/routes_and_validation/', 'Маршрути і валідація')} · ${djb('06_application_architecture/django_serializers_full/', 'Serializers (книга Django)')}.</p>
+  </div>`;
+  const node = (n, act) => `<div class="fn ${act}" style="cursor:default"><span class="ic">${n[0]}</span><span><b>${esc(n[1])}</b><br><span class="nd">${esc(n[2])}</span></span></div>`;
+  const show = () => {
+    const path = SC[sc][1], k = path[i];
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === sc));
+    $('#st', el).innerHTML = path.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('');
+    $('#wl', el).textContent = `${SC[sc][0]} · крок ${i + 1} / ${path.length} · ${PH[k]}`;
+    $('#g', el).innerHTML = '<span class="wlabel">Фаза</span><span class="wlabel">DRF</span><span class="wlabel">FastAPI</span>' +
+      path.map((p, j) => { const act = j === i ? 'on' : j < i ? 'done' : ''; return `<span class="note" style="align-self:center"><b>${PH[p]}</b></span>${node(D[sc][p], act)}${node(F[sc][p], act)}`; }).join('');
+    const fill = (pre, n) => { $('#' + pre + 't', el).textContent = `${n[0]} ${n[1]}`; $('#' + pre + 'd', el).textContent = n[2]; $('#' + pre + 'c', el).style.display = n[3] ? '' : 'none'; $('#' + pre + 'c', el).textContent = (n[3] || []).join('\n'); $('#' + pre + 'n', el).innerHTML = n[4]; };
+    fill('d', D[sc][k]); fill('f', F[sc][k]);
+    $('#key', el).innerHTML = KEY[k] || 'Та сама фаза в обох підходах — порівняй, <b>хто</b> її виконує і <b>що</b> на виході.';
+    $('#b', el).disabled = i === 0; $('#f', el).disabled = i === path.length - 1;
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => { ctx.run++; sc = b.dataset.k; i = 0; show(); });
+  $('#b', el).onclick = () => { ctx.run++; i--; show(); };
+  $('#f', el).onclick = () => { ctx.run++; i++; show(); };
+  $('#auto', el).onclick = async () => { const my = ++ctx.run; for (i = 0; i < SC[sc][1].length; i++) { show(); await sleep(1800); if (my !== ctx.run) return; } i = SC[sc][1].length - 1; };
+  show();
+});
+
+/* М4. Спільне і межі аналогії */
+add('samediff', BR_SEC, (el) => {
+  const R = [
+    ['Статус відповіді', 'Response(..., status=201)', '@app.post(..., status_code=201)', 'same', 'Статус успіху задаєш ти в обох. Різниця лише в місці: у відповіді чи в декораторі.'],
+    ['Своя помилка', 'raise NotFound("…")', 'raise HTTPException(404, "…")', 'same', 'Однаковий формат: <code>{"detail": "…"}</code>. «Чи існує запис» знає лише твій код.'],
+    ['Маршрути', 'router.register + методи ViewSet', 'декоратор над кожною функцією', 'diff', 'DRF генерує адреси для набору методів. FastAPI: <b>одна функція — один маршрут</b>, адреса видна поруч з кодом.'],
+    ['Параметри шляху', 'pk — рядок', 'note_id: int — перевірено', 'diff', 'У DRF <code>"abc"</code> доходить до твого коду; без перевірки → ORM → 500. У FastAPI → 422 до виклику.'],
+    ['Query-параметри', 'request.query_params.get(...)', 'аргументи функції', 'diff', '<code>limit: int = Query(50, ge=1, le=1000)</code> — тип, межі й опис для /docs в одному рядку.'],
+    ['Тіло запиту', 'Serializer(data=…).is_valid()', 'body: NoteIn', 'diff', 'Урок 37: перевірку запускає фреймворк, функція отримує готовий об’єкт.'],
+    ['Спільні речі', 'permission_classes, get_queryset', 'Depends(...)', 'diff', 'Сховище, сесія бази, користувач — FastAPI передає їх через <code>Depends</code>. Сьогодні: <code>store: StoreDep</code>.'],
+    ['Старт і зупинка', 'AppConfig.ready(), settings', 'lifespan', 'diff', 'Що створити до першого запиту і що закрити після зупинки — <code>lifespan</code> (сьогодні: <code>NewsStore</code>).'],
+    ['Документація', 'drf-spectacular + extend_schema', '/docs з коробки', 'diff', 'У DRF ми описували параметри для схеми окремо. FastAPI будує OpenAPI з тих самих анотацій.'],
+  ];
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">4 · Порівняй</p>
+    <h2>Що спільне — і де аналогія ламається</h2>
+    <p class="lead">«FastAPI = ViewSet, розкладений на функції» — корисна аналогія, доки не назвеш її межі. Натисни рядок.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:24px;align-items:start">
+    <div class="widget">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px">${codeLines(DRF_VS)}${codeLines(FA_FN)}</div>
+      <table class="tbl"><thead><tr><th></th><th>DRF</th><th>FastAPI</th></tr></thead>
+      <tbody>${R.map((r, j) => `<tr class="click" data-j="${j}"><td><span class="pill ${r[3] === 'same' ? 'ok' : 'hot'}">${r[3] === 'same' ? 'спільне' : 'різне'}</span> <b>${esc(r[0])}</b></td><td><code>${esc(r[1])}</code></td><td><code>${esc(r[2])}</code></td></tr>`).join('')}</tbody></table>
+    </div>
+    <div class="widget"><span class="wlabel">Пояснення</span><p id="x" class="tip"></p>
+      <p class="note">Книга: ${book('03_fastapi_core/fastapi_vs_drf/', 'FastAPI і DRF')} · ${book('03_fastapi_core/dependencies/', 'Залежності і lifespan')} · ${book('reference/django_to_fastapi/', 'Від Django до FastAPI')}.</p></div>
+  </div>`;
+  const pick = j => { $$('tr.click', el).forEach(t => t.classList.toggle('sel', +t.dataset.j === j)); $('#x', el).innerHTML = R[j][4]; };
+  $$('tr.click', el).forEach(t => t.onclick = () => pick(+t.dataset.j));
+  pick(3);
+});
+
+/* М5. Перенеси сам: метод ViewSet → функція FastAPI */
+add('faded', BR_SEC, (el) => {
+  const L = {
+    1: ['Рівень 1 · повний приклад', 'DRF <code>retrieve</code> → FastAPI. Поясни кожен рядок: куди зник <code>request</code>, хто перевіряє <code>pk</code>?',
+      ['def retrieve(self, request, pk=None):', '    if not str(pk).isdigit() or int(pk) not in NOTES:', '        raise NotFound("Нотатку не знайдено.")', '    return Response(NOTES[int(pk)])'],
+      ['@app.get("/api/notes/{note_id}/", response_model=NoteOut)', 'def get_note(note_id: int):', '    if note_id not in NOTES:', '        raise HTTPException(404, "Нотатку не знайдено.")', '    return NOTES[note_id]']],
+    2: ['Рівень 2 · з пропусками', 'DRF <code>destroy</code> → FastAPI. Заповни <code>___</code>: метод, статус, тип параметра.',
+      ['def destroy(self, request, pk=None):', '    services.delete_note(self._get_note(request, pk))', '    return Response(status=status.HTTP_204_NO_CONTENT)'],
+      ['@app.___("/api/notes/{note_id}/", status_code=___)', 'def delete_note(note_id: ___):', '    get_note(note_id)          # 404, якщо немає', '    del NOTES[note_id]', '    return Response(status_code=204)']],
+    3: ['Рівень 3 · самостійно', 'DRF-дія <code>@action(detail=True, methods=["post"]) def pin</code> перемикає <code>is_pinned</code>. Напиши FastAPI-версію і перевір у <code>/docs</code>: <code>POST /api/notes/1/pin/</code> → 200, <code>POST /api/notes/abc/pin/</code> → 422.',
+      ['@action(detail=True, methods=["post"])', 'def pin(self, request, pk=None):', '    ...  # перемкнути is_pinned'],
+      ['# твій код', '...']],
+  };
+  const ANS = {
+    2: ['@app.delete("/api/notes/{note_id}/", status_code=204)', 'def delete_note(note_id: int):', '    get_note(note_id)', '    del NOTES[note_id]', '    return Response(status_code=204)'],
+    3: ['@app.post("/api/notes/{note_id}/pin/", response_model=NoteOut)', 'def pin_note(note_id: int):', '    note = get_note(note_id)', '    note["is_pinned"] = not note["is_pinned"]', '    return note', '# так само у fastapi_notes.py (урок 36)'],
+  };
+  let lv = 1;
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">5 · Перенеси</p>
+    <h2>Метод ViewSet → функція FastAPI: підказки зникають</h2>
+    <p class="lead">Спершу готовий приклад, потім з пропусками, потім сам. Сильнішим можна одразу рівень 3.</p>
+    <div class="tabs">${Object.keys(L).map(k => `<button class="btn ghost sc" data-l="${k}" type="button">${L[k][0]}</button>`).join('')}</div>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start">
+    <div class="widget"><span class="wlabel">DRF</span><div id="dl"></div></div>
+    <div class="widget"><span class="wlabel" id="lt"></span><p id="ld"></p><div id="lc"></div>
+      <details class="reveal" id="ans"><summary>Перевірити себе</summary><div id="ac"></div></details></div>
+  </div>`;
+  const show = () => {
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', +b.dataset.l === lv));
+    $('#dl', el).innerHTML = codeLines(L[lv][2].map(l => [l, '']));
+    $('#lt', el).textContent = 'FastAPI · ' + L[lv][0]; $('#ld', el).innerHTML = L[lv][1];
+    $('#lc', el).innerHTML = codeLines(L[lv][3].map(l => [l, l.includes('___') ? 'warn' : l.startsWith('#') ? 'dim' : '']));
+    $('#ans', el).style.display = lv === 1 ? 'none' : ''; $('#ans', el).open = false;
+    if (ANS[lv]) $('#ac', el).innerHTML = codeLines(ANS[lv].map(l => [l, l.startsWith('#') ? 'dim' : 'ok']));
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => { lv = +b.dataset.l; show(); });
+  show();
+});
+
+/* М6. Перехід: знайомий інструмент — нові дані */
+add('switch', BR_SEC, (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Міст пройдено</p>
+    <h2>Тепер той самий FastAPI — над новинами</h2>
+    <p class="lead">Маршрути, параметри й 422 ти вже бачив на нотатках. Далі міняємо <b>дані</b>: замість словника <code>NOTES</code> — <code>NewsStore</code> зі 168 новинами, замість <code>NoteOut</code> — <code>NewsItem</code> з уроку 37.</p>
+  </div>
+  <div class="widget">
+    <table class="tbl"><thead><tr><th></th><th>Що змінюється</th><th>Що лишається</th></tr></thead><tbody>
+      <tr><td><b>Урок 37</b></td><td>інструмент: серіалізатор → Pydantic</td><td>дані: нотатки</td></tr>
+      <tr><td><b>Міст (щойно)</b></td><td>інструмент: ViewSet → функції FastAPI</td><td>дані: нотатки</td></tr>
+      <tr><td><b>Далі в уроці</b></td><td>дані: нотатки → новини (<code>NewsStore</code>, <code>NewsItem</code>)</td><td>інструмент: FastAPI</td></tr>
+      <tr><td><b>Нове сьогодні</b></td><td><code>Depends</code>, <code>lifespan</code>, <code>/docs</code> і Postman, <code>async def</code></td><td>—</td></tr>
+    </tbody></table>
+    <p class="tip">За один крок — одна зміна. Глобальний <code>NOTES</code> був зручний для прикладу, але кожна функція залежала від нього напряму — сьогодні це виправить <code>Depends</code>.</p>
+    <div class="controls"><button class="btn" id="nx" type="button">До news_hub →</button></div>
+  </div>`;
+  $('#nx', el).onclick = () => go(S.findIndex(s => s.id === 'start'));
+});
+
+
 /* 1. Титул */
 add('start', 'Навіщо FastAPI', (el, ctx) => {
   el.innerHTML = `
