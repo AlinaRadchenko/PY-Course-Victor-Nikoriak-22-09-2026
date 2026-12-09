@@ -47,6 +47,8 @@
 | Повний CRUD | [3 · Повний CRUD](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/crud/) | [Колекції і пагінація](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/collections/) | створення, читання, оновлення, видалення, пагінація |
 | Міграції Alembic | [3 · Міграції Alembic](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/alembic/) | [Міграції Alembic](https://nikoriakviktor.github.io/news_hub/05_databases/migrations/) | autogenerate, upgrade/downgrade, міграції в команді |
 
+**Оглядова презентація FastAPI-гілки:** [`module_4/FastAPI — від Pydantic до Redis.html`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/FastAPI%20%E2%80%94%20%D0%B2%D1%96%D0%B4%20Pydantic%20%D0%B4%D0%BE%20Redis.html) (завантаж і відкрий у браузері): як `news_hub` росте в уроках 37 → 40, один запит на кожному етапі, межі довіри і карта «урок → крок книги → розділ довідника».
+
 **Порядок читання після уроку:**
 
 1. [Крок 3. SQLAlchemy і Alembic](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/03_sqlalchemy_alembic/checkpoint/)

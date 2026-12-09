@@ -47,6 +47,8 @@
 | Rate limit: 429 і `Retry-After` | [4 · Rate limit](https://nikoriakviktor.github.io/news_hub/tutorials/04_middleware_redis/rate_limit/) | [Rate limit](https://nikoriakviktor.github.io/news_hub/06_middleware_cache_jobs/rate_limiting/) | алгоритми обмеження частоти, відповідь 429 |
 | Фоновий збір: 202 і статус задачі | [4 · Фоновий збір](https://nikoriakviktor.github.io/news_hub/tutorials/04_middleware_redis/background_jobs/) | [Фонові задачі й черги](https://nikoriakviktor.github.io/news_hub/06_middleware_cache_jobs/background_jobs/) | `BackgroundTasks` vs черга, 202 Accepted, статус задачі |
 
+**Оглядова презентація FastAPI-гілки:** [`module_4/FastAPI — від Pydantic до Redis.html`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/FastAPI%20%E2%80%94%20%D0%B2%D1%96%D0%B4%20Pydantic%20%D0%B4%D0%BE%20Redis.html) (завантаж і відкрий у браузері): як `news_hub` росте в уроках 37 → 40, один запит на кожному етапі, межі довіри і карта «урок → крок книги → розділ довідника».
+
 **Порядок читання після уроку:**
 
 1. [Крок 4. Middleware, кеш і Redis](https://nikoriakviktor.github.io/news_hub/tutorials/04_middleware_redis/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/04_middleware_redis/checkpoint/)

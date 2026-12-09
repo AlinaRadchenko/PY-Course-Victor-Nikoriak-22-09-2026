@@ -48,6 +48,8 @@
 | Async чи blocking | [2 · Async чи blocking](https://nikoriakviktor.github.io/news_hub/tutorials/02_fastapi_basics/async_measurements/) | [Три типи ендпоінтів](https://nikoriakviktor.github.io/news_hub/04_async/endpoint_types/)<br>[Блокуючий код](https://nikoriakviktor.github.io/news_hub/04_async/blocking_code/)<br>[ASGI і WSGI](https://nikoriakviktor.github.io/news_hub/04_async/asgi_vs_wsgi/) | `def` vs `async def`, що блокує event loop, заміри |
 | FastAPI, Flask, Django, DRF | — | [FastAPI, Flask і Django](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/fastapi_flask_django/)<br>[FastAPI і DRF](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/fastapi_vs_drf/)<br>[Від Django до FastAPI](https://nikoriakviktor.github.io/news_hub/reference/django_to_fastapi/) | чим відрізняються фреймворки і коли що брати |
 
+**Оглядова презентація FastAPI-гілки:** [`module_4/FastAPI — від Pydantic до Redis.html`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/FastAPI%20%E2%80%94%20%D0%B2%D1%96%D0%B4%20Pydantic%20%D0%B4%D0%BE%20Redis.html) (завантаж і відкрий у браузері): як `news_hub` росте в уроках 37 → 40, один запит на кожному етапі, межі довіри і карта «урок → крок книги → розділ довідника».
+
 **Порядок читання після уроку:**
 
 1. [Крок 2. Перший API на FastAPI](https://nikoriakviktor.github.io/news_hub/tutorials/02_fastapi_basics/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/02_fastapi_basics/checkpoint/)

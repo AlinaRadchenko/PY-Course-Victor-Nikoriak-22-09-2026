@@ -236,6 +236,7 @@ a { color: var(--signal); }
 .fn.c-g { border-left-color: #2693ad; }
 .fn.c-s { border-left-color: var(--ok); }
 .fn.c-e { border-left-color: var(--bad); }
+.fn.c-a { border-left-color: var(--hot); }
 .fn.off { opacity: .3; }
 .fn.done { background: var(--ok-soft); }
 .fn.on { border-color: var(--hot); background: var(--hot-soft); transform: translateX(4px); opacity: 1; }
@@ -338,6 +339,7 @@ a { color: var(--signal); }
 .who.dj { background: #DDEFE3; color: #0C4B33; }
 .who.br { background: var(--signal-soft); color: var(--signal); }
 .who.bs { background: #EDE3F5; color: #6A3E8F; }
+.who.ai { background: var(--hot-soft); color: var(--hot-ink); }
 .fn.c-b { border-left-color: #6A3E8F; }
 .sketch { font-family: var(--mono); font-size: 13px; background: #fff; border: 2px dashed var(--line); border-radius: 12px; padding: 10px 14px; white-space: pre; overflow-x: auto; margin: 0; line-height: 1.35; }
 
@@ -1500,6 +1502,147 @@ add('recipe', 'Алгоритм верстки', (el) => {
   </div>`;
 });
 
+/* 10a. Claude Design → Django: як дизайн з чату стає шаблоном */
+add('cdesign', 'Claude Design → Django', (el, ctx) => {
+  const CDB = '05_frontend_and_templates/claude_design_django_full/';
+  const N = {
+    prompt: ['✍️', 'Промпт + контракт', 'ти пишеш у чаті', 'me', 'У Claude обираєш <b>Output → Design</b> (або вкладка Artifacts → шаблон Design). Промпт починається з двох блоків: <b>контракт Django</b> (правила для коду) і <b>модель</b> (справжні поля з <code>forms.py</code>).',
+      ['КОНТРАКТ DJANGO: Bootstrap 5.3.3 з CDN, без React і Tailwind;', '  повтори → <!-- django:for note in notes -->', '  посилання → <!-- url: notes_app:note_detail pk=note.pk -->', '  форми → method="post" + <!-- csrf_token -->, id="id_<поле>"', 'МОДЕЛЬ Note: title (обов\'язкове) · content · priority · notebook · tags · group · is_pinned', '', 'Екран «Нова нотатка»: поля рівно як у NoteForm.', 'Покажи стан з помилкою «Це поле обов\'язкове.» під title.'],
+      'Без контракту вийде гарна картинка з вигаданими полями й власним CSS — переносити її в Django важко.'],
+    promptL: ['✍️', 'Промпт + контракт', 'ти пишеш у чаті', 'me', 'Той самий контракт, інше завдання: список. Головне — попросити <b>позначити повтор</b>, а не «намалювати 6 карток».',
+      ['[КОНТРАКТ DJANGO + МОДЕЛЬ Note]', '', 'Екран «Мої нотатки»: сітка карток 1 / 2 / 3 в ряд.', 'Картку обгорни <!-- django:for note in notes --> … <!-- django:endfor -->.', 'Порожній стан — під <!-- django:empty -->.', 'Кнопка «Нова нотатка» → <!-- url: notes_app:note_create -->'],
+      'Мітки — це «інструкція для перекладу»: на наступних кроках кожна стає тегом шаблонізатора.'],
+    canvas: ['🎨', 'Полотно Claude Design', 'дизайн + HTML', 'ai', 'Claude малює екран на полотні поруч із чатом. Під капотом — звичайний HTML з класами Bootstrap і мітками з контракту.',
+      ['<form method="post">', '  <!-- csrf_token -->', '  <label class="form-label" for="id_title">Заголовок *</label>', '  <input class="form-control is-invalid" id="id_title" name="title">', '  <div class="invalid-feedback">Це поле обов\'язкове.</div>', '  <label class="form-label" for="id_content">Зміст</label>', '  <textarea class="form-control" id="id_content" rows="8"></textarea>', '  <button class="btn btn-primary">Зберегти</button>', '</form>'],
+      'Перевір: поля ті самі, що в NoteForm? <code>id="id_title"</code> — саме такий <code>id</code> генерує Django.'],
+    canvasL: ['🎨', 'Полотно Claude Design', 'дизайн + HTML', 'ai', 'На полотні — 6 карток з тестовими даними, але в коді видно, що це <b>один блок</b>, позначений мітками.',
+      ['<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">', '  <!-- django:for note in notes -->', '  <div class="col"><div class="card h-100 shadow-sm">', '    <h5 class="card-title">Купити молоко</h5>', '    <a href="#" class="btn btn-sm btn-outline-primary">Відкрити</a>', '    <!-- url: notes_app:note_detail pk=note.pk -->', '  </div></div>', '  <!-- django:empty --> … «Ще немає нотаток» …', '  <!-- django:endfor -->', '</div>'],
+      '«Купити молоко» — тестові дані. У шаблоні їх замінить <code>{{ note.title }}</code>.'],
+    edit: ['💬', 'Правки', 'чат · коментар · полотно', 'ai', 'Структуру змінюєш у чаті, один компонент — коментарем по кліку на елементі, пікселі — прямо на полотні.',
+      ['чат:       «Дай 2 варіанти: картка по центру або на всю ширину»', 'коментар:  на полі content → «зроби 8 рядків висоти»', 'полотно:   перетягнути кнопку «Скасувати» ліворуч'],
+      'Історії версій немає: перед великою зміною попроси «Save what we have and try a completely different approach».'],
+    export: ['📦', 'Export', 'HTML · .zip · Handoff', 'ai', 'Кнопка <b>Export</b> угорі праворуч. Один екран — <b>standalone HTML</b>. Кілька екранів і є Claude Code — <b>Handoff to Claude Code → Send to local coding agent</b>.',
+      ['Export ▾', '  Download as .zip', '  Export as standalone HTML', '  Handoff to Claude Code', '    → Send to local coding agent', '    → Send to Claude Code Web'],
+      'PDF, PPTX, Google Slides для Django не потрібні. Експорту у Figma немає.'],
+    recon: ['🔎', 'Claude Code: розвідка', 'читає проєкт, не змінює', 'cc', 'Перший промпт після Handoff — <b>нічого не змінювати</b>, а прочитати проєкт: які блоки в шаблонах, які маршрути, які поля форми, що передає view.',
+      ['settings.py   → crispy_forms, crispy_bootstrap5, MESSAGE_TAGS', 'base.html     → {% block title %} {% block content %} {% block extra_js %}', 'urls.py       → app_name = "notes_app"; note_list, note_create, note_detail…', 'forms.py      → NoteForm: title, content, priority, notebook, tags, group, is_pinned', 'views.py      → note_create: context = {form, title}'],
+      'Розвідка ловить розбіжності до того, як з’являться <code>NoReverseMatch</code> і вигадані поля.'],
+    tpl: ['🧩', 'Шаблон Django', 'мітки → теги', 'dj', 'Claude Code переносить дизайн у шаблон: мітки стають тегами, тестові дані — змінними, поля форми — з <code>NoteForm</code>.',
+      ['{% extends "layouts/dashboard.html" %}', '{% block content %}', '<form method="post">', '  {% csrf_token %}', '  {% for field in form %}', '    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>', '    {{ field }}', '    {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}', '  {% endfor %}', '  <button class="btn btn-primary">Зберегти</button>', '</form>', '{% endblock %}'],
+      'У проєкті з crispy весь цикл замінює один тег <code>{% crispy form %}</code>, а розкладка з дизайну стає <code>Layout</code> у forms.py.'],
+    tplL: ['🧩', 'Шаблон Django', 'мітки → теги', 'dj', 'Мітка <code>django:for</code> стала <code>{% for %}</code>, <code>url:</code> — тегом <code>{% url %}</code>, тестовий заголовок — <code>{{ note.title }}</code>.',
+      ['<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">', '  {% for note in notes %}', '  <div class="col"><div class="card h-100 shadow-sm">', '    <h5 class="card-title">{{ note.title }}</h5>', '    <a href="{% url \'notes_app:note_detail\' note.pk %}" class="btn btn-sm btn-outline-primary">Відкрити</a>', '  </div></div>', '  {% empty %}', '    {% include "components/empty_state.html" %}', '  {% endfor %}', '</div>'],
+      'Класи Bootstrap <b>не змінились</b> — змінились лише дані. Шість копій картки стали одним блоком.'],
+    post: ['🧭', 'POST → NoteForm', 'Django перевіряє', 'dj', 'Користувач надсилає порожній заголовок. Перевіряє <b>Django-форма на сервері</b>, а не дизайн.',
+      ['POST /notes/new/   title=""', 'form = NoteForm(request.POST)', 'form.is_valid()  → False', "form.errors      → {'title': ['Це поле обов'язкове.']}", 'render(request, "notes_app/note_form.html", {"form": form})  → 200'],
+      'Дизайн лише <b>показує</b> результат перевірки — той самий червоний стан, що був на полотні.'],
+    get: ['🧭', 'GET → note_list()', 'дані з бази', 'dj', 'View бере нотатки й передає їх у шаблон — так само, як і без Claude Design.',
+      ['GET /notes/', "notes = Note.objects.filter(...)", "render(request, 'notes_app/note_list.html', {'notes': notes})"],
+      'View не знає, звідки взявся дизайн: для нього це звичайний шаблон.'],
+    page: ['🖼️', 'Браузер', 'сторінка як на полотні', 'br', '', [], ''],
+    check: ['✅', 'Перевірка', 'check · тести · сторінки', 'cc', 'Останній промпт — перевірити й звітувати, що реально запущено.',
+      ['python manage.py check', 'тести: notes_app.tests.test_views, notes_app.tests.test_forms', 'пошук: method="post" без {% csrf_token %}', 'пошук: href="#", «Купити молоко», |safe на даних користувача'],
+      'AI дає чернетку. Комітиш лише після перевірки.'],
+  };
+  const SC = {
+    form: ['① Форма нотатки', ['prompt', 'canvas', 'edit', 'export', 'recon', 'tpl', 'post', 'page', 'check'], { page: 'form', formErr: true }],
+    list: ['② Список нотаток', ['promptL', 'canvasL', 'edit', 'export', 'recon', 'tplL', 'get', 'page', 'check'], { notes: 3 }],
+  };
+  const ORDER = ['prompt', 'promptL', 'canvas', 'canvasL', 'edit', 'export', 'recon', 'tpl', 'tplL', 'post', 'get', 'page', 'check'];
+  const COL = { me: 'c-m', ai: 'c-a', cc: 'c-g', dj: 'c-s', br: 'c-m' };
+  const WHO = { me: '<span class="who br">ти</span>', ai: '<span class="who ai">Claude Design</span>', cc: '<span class="who bs">Claude Code · твій репозиторій</span>', dj: '<span class="who dj">Django · сервер</span>', br: '<span class="who br">браузер</span>' };
+  let sc = 'form', i = 0;
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Дизайн за описом</p>
+    <h2>Claude Design → Django: як промпт стає шаблоном</h2>
+    <p class="lead">Помаранчеве — <b>Claude Design</b> (полотно в чаті), фіолетове — <b>Claude Code</b> у твоєму репозиторії, зелене — <b>Django</b>. Обери екран і йди кроками: стеж, як мітка з промпту стає тегом шаблону.</p>
+    <div class="tabs">${Object.entries(SC).map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v[0]}</button>`).join('')}</div>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px;align-items:start">
+    <div class="widget">
+      <span class="wlabel">Шлях дизайну (натисни вузол)</span>
+      <div class="fgrid" id="g" style="grid-template-columns:1fr"></div>
+    </div>
+    <div class="widget">
+      <span class="wlabel" id="wl"></span>
+      <div class="steps" id="st"></div>
+      <h3 id="nt"></h3>
+      <p id="nl"></p>
+      <pre class="log" id="nc"></pre>
+      <div class="vpwrap" id="pv"></div>
+      <p class="tip blue" id="nn"></p>
+      <div class="controls"><button class="btn ghost" id="b" type="button">← Крок</button><button class="btn" id="f" type="button">Крок →</button><button class="btn ghost" id="auto" type="button">Програти</button></div>
+      <p class="note">Повністю — ${book(CDB, 'Claude Design → Django')}: контракт, готові промпти для сторінок і форм, Export, перенесення в шаблони, чек-лист.</p>
+    </div>
+  </div>`;
+  $('#g', el).innerHTML = ORDER.map(k => `<button type="button" class="fn ${COL[N[k][3]]}" data-k="${k}"><span class="ic">${N[k][0]}</span><span><b>${esc(N[k][1])}</b><br><span class="nd">${esc(N[k][2])}</span></span></button>`).join('');
+  const show = () => {
+    const path = SC[sc][1], k = path[i], n = N[k], o = SC[sc][2];
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === sc));
+    $$('.fn', el).forEach(b => { const j = path.indexOf(b.dataset.k); b.classList.toggle('off', j < 0); b.classList.toggle('on', b.dataset.k === k); b.classList.toggle('done', j >= 0 && j < i); });
+    $('#st', el).innerHTML = path.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('');
+    $('#wl', el).textContent = `${SC[sc][0]} · крок ${i + 1} / ${path.length}`;
+    $('#nt', el).innerHTML = `${n[0]} ${esc(n[1])} &nbsp;${WHO[n[3]]}`;
+    const isPage = k === 'page';
+    $('#nl', el).innerHTML = isPage ? (o.page === 'form' ? 'Браузер малює форму з помилкою — так само, як вона виглядала на полотні Claude Design, але тепер текст помилки прийшов з <code>form.errors</code>.' : 'Браузер малює картки — стільки, скільки нотаток у базі, у розкладці з дизайну.') : n[4];
+    $('#nc', el).style.display = isPage || !n[5].length ? 'none' : '';
+    $('#nc', el).textContent = n[5].join('\n');
+    $('#pv', el).innerHTML = isPage ? site(1280, Object.assign({ disp: 520 }, o)) : '';
+    $('#nn', el).innerHTML = isPage ? 'Дизайн → шаблон → дані з бази → той самий вигляд. Дизайн не замінює Django, він лише вирішує, <b>як</b> показати дані.' : n[6];
+    $('#b', el).disabled = i === 0; $('#f', el).disabled = i === path.length - 1;
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => { ctx.run++; sc = b.dataset.k; i = 0; show(); });
+  $$('.fn', el).forEach(b => b.onclick = () => {
+    ctx.run++;
+    let j = SC[sc][1].indexOf(b.dataset.k);
+    if (j < 0) { sc = Object.keys(SC).find(s => SC[s][1].includes(b.dataset.k)); j = SC[sc][1].indexOf(b.dataset.k); }
+    i = j; show();
+  });
+  $('#b', el).onclick = () => { ctx.run++; i--; show(); };
+  $('#f', el).onclick = () => { ctx.run++; i++; show(); };
+  $('#auto', el).onclick = async () => { const my = ++ctx.run; for (i = 0; i < SC[sc][1].length; i++) { show(); await sleep(1900); if (my !== ctx.run) return; } i = SC[sc][1].length - 1; };
+  show();
+});
+
+/* 10b. Перекладач міток: рядок дизайну ↔ рядок шаблону */
+add('cmarks', 'Claude Design → Django', (el) => {
+  const P = [
+    ['<form method="post">', '<form method="post">', 'Без змін: метод POST був у контракті.'],
+    ['  <!-- csrf_token -->', '  {% csrf_token %}', 'Мітка → тег. Без токена Django поверне 403 на кожен POST.'],
+    ['  <label for="id_title">Заголовок *</label>', '  <label for="{{ form.title.id_for_label }}">{{ form.title.label }} *</label>', 'Текст підпису — з <code>labels</code> у NoteForm, <code>id_title</code> — з <code>id_for_label</code>. Тому контракт вимагав <code>id="id_&lt;поле&gt;"</code>.'],
+    ['  <input class="form-control is-invalid" id="id_title">', '  {{ form.title }}', 'Поле малює Django: <code>name</code>, <code>id</code>, <code>maxlength</code>, значення після помилки. Клас <code>form-control</code> — у <code>widgets</code> або crispy.'],
+    ['  <div class="invalid-feedback">Це поле обов\'язкове.</div>', '  {% for e in form.title.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}', 'Текст помилки — не з дизайну, а з <code>form.errors</code> після <code>is_valid()</code>.'],
+    ['  <a href="#">Скасувати</a> <!-- url: notes_app:note_list -->', '  <a href="{% url \'notes_app:note_list\' %}">Скасувати</a>', 'Мітка з іменем маршруту → <code>{% url %}</code>. Ніяких <code>href="#"</code> і <code>.html</code>.'],
+    ['<!-- django:for note in notes -->', '{% for note in notes %}', 'Повтор → цикл. Скільки нотаток у базі — стільки карток.'],
+    ['  <h5 class="card-title">Купити молоко</h5>', '  <h5 class="card-title">{{ note.title }}</h5>', 'Тестові дані → змінна. Класи Bootstrap лишаються як були.'],
+    ['<!-- django:empty -->', '{% empty %}', 'Порожній стан з дизайну → гілка <code>{% empty %}</code>.'],
+    ['<!-- block content -->', '{% block content %}…{% endblock %}', 'Місце для вмісту сторінки в <code>base.html</code> / <code>layouts/dashboard.html</code>.'],
+  ];
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Перекладач</p>
+    <h2>Мітка в дизайні → тег у шаблоні</h2>
+    <p class="lead">Ліворуч — HTML з полотна Claude Design за контрактом Django. Праворуч — той самий рядок у Django-шаблоні. Натисни рядок з будь-якого боку.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start">
+    <div class="widget"><span class="wlabel">Дизайн (HTML з мітками)</span>${codeLines(P.map(p => [p[0], p[0].includes('<!--') ? 'warn' : '']), 'dl')}</div>
+    <div class="widget"><span class="wlabel">Django-шаблон</span>${codeLines(P.map(p => [p[1], /\{[%{]/.test(p[1]) ? 'ok' : '']), 'tl')}</div>
+  </div>
+  <div class="widget">
+    <p id="cap" class="tip"></p>
+    <p class="note">Правило: <b>дизайн вирішує, як виглядає</b>; дані, поля, помилки й посилання дає Django. Якщо в шаблоні лишився текст з дизайну — це баг.</p>
+  </div>`;
+  const pick = i => {
+    $$('.ln', el).forEach(l => l.classList.toggle('pick', +l.dataset.i === i));
+    $('#cap', el).innerHTML = `<b>Рядок ${i + 1}.</b> ${P[i][2]}`;
+  };
+  $$('.ln', el).forEach(l => l.onclick = () => pick(+l.dataset.i));
+  pick(1);
+});
+
 /* 11. Перевір себе */
 add('quiz', 'Перевір себе', (el) => {
   const Q = [
@@ -1509,6 +1652,7 @@ add('quiz', 'Перевір себе', (el) => {
     ['Де в Django-проєкті вирішується, скільки карток у ряд на телефоні?', ['у view', 'у моделі Note', 'у класах шаблону, а застосовує браузер', 'у settings.py'], 2, 'View і модель дають лише <b>дані</b>. Шаблон пише класи, браузер міряє ширину і застосовує CSS Bootstrap.'],
     ['Текст поклали прямо в <code>.row</code>, без <code>.col</code>. Що буде?', ['нічого, все ок', 'текст вилізе за лінію контейнера на 12px', 'Django видасть помилку', 'текст сховається'], 1, '<code>.row</code> має margin −12px. Повернути відступ мала колонка — її немає.'],
     ['Телефон — 1, планшет — 2, ноутбук — 4 картки в ряд. Які класи на <code>.row</code>?', ['row-cols-1 row-cols-md-2 row-cols-lg-4', 'row-cols-4 row-cols-md-2 row-cols-1', 'row-cols-lg-4', 'col-1 col-md-2 col-lg-4'], 0, 'Mobile first: базовий клас для телефона, далі — ширші. <code>col-1</code> означав би ширину 1/12, а не «1 в ряд».'],
+    ['Ти просиш Claude Design намалювати список нотаток. Що додати до промпту, щоб дизайн легко став Django-шаблоном?', ['«зроби красиво і сучасно»', 'контракт Django (Bootstrap з CDN, мітки <code>django:for</code>, <code>url:</code>, <code>csrf_token</code>) + справжні поля моделі', 'попросити React-компоненти', 'нічого, Claude Code сам здогадається'], 1, 'Контракт задає правила коду, модель — справжні поля. Тоді мітки з дизайну стають <code>{% for %}</code>, <code>{% url %}</code>, <code>{% csrf_token %}</code>, а тестові дані — <code>{{ note.title }}</code>.'],
     ['Звідки в проєкті 1 клас <code>form-control</code> на <code>&lt;input&gt;</code>?', ['Bootstrap сам знаходить інпути', 'з <code>widgets</code> у forms.py', 'з base.html', 'з models.py'], 1, '<code>forms.TextInput(attrs={\'class\': \'form-control\'})</code> — Django друкує цей атрибут у HTML. Bootstrap лише має правило для <code>.form-control</code>.'],
   ];
   let i = 0, score = 0;
@@ -1571,6 +1715,8 @@ add('summary', 'Підсумок', (el) => {
       <tr><td>Коробки, сітка, breakpoints з живими прикладами</td><td>${book(CH + '#grid', 'Bootstrap 5 · Сітка')}</td></tr>
       <tr><td>Від view до пікселів, розбір шаблонів цього проєкту</td><td>${book(CH + '#django-flow', 'Bootstrap 5 · Django → браузер')}</td></tr>
       <tr><td>Компоненти: navbar, card, форми, alerts, modal</td><td>${book(CH + '#components', 'Bootstrap 5 · Компоненти')}</td></tr>
+      <tr><td>Дизайн за описом: Claude Design, промпти для Django, перенесення в шаблони</td><td>${book('05_frontend_and_templates/claude_design_django_full/', 'Claude Design → Django')}</td></tr>
+      <tr><td>Figma, Penpot, безкоштовні UI-набори</td><td>${book('05_frontend_and_templates/ui_design_tools_full/', 'Від макета до шаблону')}</td></tr>
       <tr><td>Покроково весь проєкт</td><td>${book('tutorials/02_first_model/modelform_and_crud/', 'Zero to Hero · крок 2')}</td></tr>
       <tr><td>Офіційно: сітка</td><td><a href="https://getbootstrap.com/docs/5.3/layout/grid/" target="_blank" rel="noopener">getbootstrap.com · Grid</a></td></tr>
     </tbody></table>

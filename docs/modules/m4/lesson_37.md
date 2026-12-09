@@ -46,6 +46,8 @@
 | Межа довіри, `ValidationError` | [1 · Межа довіри](https://nikoriakviktor.github.io/news_hub/tutorials/01_typing_pydantic/trust_boundary/) | [Межа довіри](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/trust_boundary/)<br>[ValidationError](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/validation_error/) | де сирі дані стають перевіреними, як читати помилку валідації |
 | Налаштування з `.env` | — | [pydantic-settings і .env](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/settings/)<br>[ConfigDict](https://nikoriakviktor.github.io/news_hub/02_typing_and_pydantic/config_dict/) | конфіг через змінні середовища, `ConfigDict` |
 
+**Оглядова презентація FastAPI-гілки:** [`module_4/FastAPI — від Pydantic до Redis.html`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/FastAPI%20%E2%80%94%20%D0%B2%D1%96%D0%B4%20Pydantic%20%D0%B4%D0%BE%20Redis.html) (завантаж і відкрий у браузері): як `news_hub` росте в уроках 37 → 40, один запит на кожному етапі, межі довіри і карта «урок → крок книги → розділ довідника».
+
 **Порядок читання після уроку:**
 
 1. [Крок 1. Типи і Pydantic](https://nikoriakviktor.github.io/news_hub/tutorials/01_typing_pydantic/) → [контрольна точка](https://nikoriakviktor.github.io/news_hub/tutorials/01_typing_pydantic/checkpoint/)
