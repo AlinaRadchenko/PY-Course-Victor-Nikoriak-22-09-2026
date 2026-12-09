@@ -319,6 +319,304 @@ const playNodes = async (el, ctx, sel, ms, onStep) => {
 const S = [];
 const add = (id, section, render) => S.push({ id, section, render });
 
+/* ================= МІСТ З УРОКУ 36: серіалізатор DRF → модель Pydantic ================= */
+const BR_SEC = 'Міст з уроку 36';
+const DRF_SER = [
+  ['class NoteInputSerializer(serializers.Serializer):', ''],
+  ['    title = serializers.CharField(max_length=200)', ''],
+  ['    content = serializers.CharField(required=False, allow_blank=True, default="")', ''],
+  ['    priority = serializers.ChoiceField(choices=Note.PRIORITY_CHOICES, default=1)', ''],
+  ['    is_pinned = serializers.BooleanField(required=False, default=False)', ''],
+];
+const PYD_MODEL = [
+  ['class NoteIn(BaseModel):', ''],
+  ['    title: str = Field(min_length=1, max_length=200)', ''],
+  ['    content: str = ""', ''],
+  ['    priority: int = Field(1, ge=1, le=4)', ''],
+  ['    is_pinned: bool = False', ''],
+];
+
+/* М0. Вхід у міст */
+add('bridge', BR_SEC, (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Урок 37 · перші 20 хвилин</p>
+    <h1>Pydantic — це серіалізатор без Django</h1>
+    <p class="lead">В уроці 36 той самий API нотаток ти бачив двічі: DRF і FastAPI. У DRF дані перевіряв <code>NoteInputSerializer</code>, у FastAPI — <code>NoteIn(BaseModel)</code>. Почнемо з <b>знайомих нотаток</b>, а вже потім — новини з чужого сайту.</p>
+    <p class="tip">Правило уроку: <b>за один крок міняємо одне</b>. Спершу новий інструмент на знайомих даних, потім знайомий інструмент на нових даних.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">План мосту</span>
+    <div class="sumlist">
+      <div class="sumrow"><span class="sn">1</span><span><b>Пригадай</b> серіалізатор з уроку 36 — без підглядання.</span></div>
+      <div class="sumrow"><span class="sn">2</span><span><b>Передбач</b>, що скажуть DRF і Pydantic на ті самі дані.</span></div>
+      <div class="sumrow"><span class="sn">3</span><span><b>Простеж</b> шлях одного POST у двох підходах — крок за кроком.</span></div>
+      <div class="sumrow"><span class="sn">4</span><span><b>Порівняй</b>: що спільне, а де аналогія ламається.</span></div>
+      <div class="sumrow"><span class="sn">5</span><span><b>Перенеси</b> сам: <code>Notebook</code> → Pydantic.</span></div>
+    </div>
+    <p class="note">Код для запуску: <code>bridge_serializer_vs_pydantic.py</code> у папці уроку. Книга: ${book('reference/django_to_fastapi/#serializers', 'Від Django до FastAPI · серіалізатори')}.</p>
+  </div>`;
+});
+
+/* М1. Пригадай (retrieval practice) */
+add('recall', BR_SEC, (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">1 · Пригадай</p>
+    <h2>Напиши серіалізатор нотатки з уроку 36 — з пам’яті</h2>
+    <p class="lead">Дві хвилини, без конспекту. Які поля клієнт може надіслати в <code>POST /api/notes/</code>? Які в них обмеження?</p>
+    <p class="note">Пригадування закріплює краще, ніж перечитування: мозок «дістає» знання — і наступного разу дістане швидше.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Твоя версія</span>
+    <textarea id="mine" spellcheck="false" style="width:100%;min-height:170px;font-family:var(--mono);font-size:14px;border-radius:12px;border:2px solid var(--line);padding:10px" placeholder="class NoteInputSerializer(serializers.Serializer):&#10;    title = ..."></textarea>
+    <details class="reveal" id="rv"><summary>Показати справжній з уроку 36</summary>${codeLines(DRF_SER)}<p class="note">Файл: <code>lesson_36_drf_fastapi/crispy_notes_project/hello_app/api.py</code> (там ще поле <code>notebook</code> — лише свої записники).</p></details>
+    <div class="controls" id="ck" style="display:none">
+      <label><input type="checkbox"> title з max_length=200</label>
+      <label><input type="checkbox"> content необов’язковий</label>
+      <label><input type="checkbox"> priority — вибір 1–4</label>
+      <label><input type="checkbox"> is_pinned — bool</label>
+      <label><input type="checkbox"> немає user</label>
+    </div>
+    <p class="tip green" id="ckr" style="display:none"></p>
+  </div>`;
+  const upd = () => { const n = $$('#ck input:checked', el).length; $('#ckr', el).innerHTML = `Згадав <b>${n} / 5</b>. ${n >= 4 ? 'Чудово — саме ці правила зараз перепишемо на Pydantic.' : 'Нічого: зараз побачиш ті самі правила в Pydantic — і запам’ятаєш обидва.'}`; };
+  $('#rv', el).addEventListener('toggle', () => { const o = $('#rv', el).open; $('#ck', el).style.display = o ? '' : 'none'; $('#ckr', el).style.display = o ? '' : 'none'; upd(); });
+  $$('#ck input', el).forEach(c => c.onchange = upd);
+});
+
+/* М2. Передбач (prediction → contrasting cases) */
+add('predict', BR_SEC, (el) => {
+  const C = [
+    ['Рядки замість чисел', '{"title": "Купити молоко", "priority": "2", "is_pinned": "true"}',
+      { q: 'Що буде з priority = "2"?', o: ['помилка: це рядок', 'обидва перетворять на число 2', 'DRF — 2, Pydantic — "2"'], a: 1 },
+      ["validated_data = {'title': 'Купити молоко', 'content': '', 'priority': 2, 'is_pinned': True}"],
+      ["NoteIn(title='Купити молоко', content='', priority=2, is_pinned=True)"],
+      'Обидва <b>приводять типи</b>: з HTML-форми і JSON числа часто приходять рядками. Різниця — у формі результату: DRF дає <b>словник</b>, Pydantic — <b>об’єкт</b> (<code>note.priority</code>).'],
+    ['Погані дані', '{"title": "", "priority": 9}',
+      { q: 'Що повернуть DRF і FastAPI клієнту?', o: ['обидва 400', 'DRF 400, FastAPI 422', 'обидва 500'], a: 1 },
+      ['serializer.errors → 400 Bad Request', "title: ['Це поле не може бути порожнім.']", "priority: ['\"9\" не є коректним вибором.']"],
+      ['ValidationError → 422 Unprocessable Content', "('title',): String should have at least 1 character", "('priority',): Input should be less than or equal to 4"],
+      'Помилки <b>по полях</b> в обох. Статус різний за домовленістю фреймворків: DRF — 400, FastAPI — 422. Тексти DRF перекладені (<code>LANGUAGE_CODE = "uk"</code>), Pydantic — англійською.'],
+    ['Зайве поле user', '{"title": "Чужа нотатка", "user": 1}',
+      { q: 'Що станеться з полем user?', o: ['обидва видадуть помилку', 'обидва мовчки відкинуть', 'обидва збережуть user = 1'], a: 1 },
+      ["validated_data = {'title': 'Чужа нотатка', 'content': '', 'priority': 1, 'is_pinned': False}"],
+      ["NoteIn(title='Чужа нотатка', content='', priority=1, is_pinned=False)"],
+      'Обидва <b>відкидають невідомі поля</b> — тому підробити власника не вийде. Якщо треба помилку: у Pydantic <code>model_config = ConfigDict(extra="forbid")</code> → <code>Extra inputs are not permitted</code>.'],
+  ];
+  let i = 0;
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">2 · Передбач</p>
+    <h2>Ті самі дані — два перевіряльники. Що скаже кожен?</h2>
+    <p class="lead">Спершу <b>обери відповідь</b>, потім дивись справжній вивід <code>bridge_serializer_vs_pydantic.py</code>. Передбачення вмикає увагу і показує, де інтуїція помиляється.</p>
+    <div class="tabs">${C.map((c, j) => `<button class="btn ghost sc" data-j="${j}" type="button">${j + 1}. ${c[0]}</button>`).join('')}</div>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Вхідні дані</span>
+    <pre class="log" id="in" style="min-height:0"></pre>
+    <p class="q" id="q"></p>
+    <div class="opts" id="o"></div>
+    <div id="res" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px">
+      <div><span class="wlabel">DRF · NoteInputSerializer</span><pre class="log" id="d" style="white-space:pre-wrap;min-height:0"></pre></div>
+      <div><span class="wlabel">Pydantic · NoteIn</span><pre class="log" id="p" style="white-space:pre-wrap;min-height:0"></pre></div>
+    </div>
+    <p class="tip blue" id="ex"></p>
+  </div>`;
+  const show = () => {
+    const c = C[i];
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', +b.dataset.j === i));
+    $('#in', el).textContent = c[1];
+    $('#q', el).textContent = c[2].q;
+    $('#o', el).innerHTML = c[2].o.map((o, j) => `<button type="button" class="opt" data-j="${j}">${o}</button>`).join('');
+    $('#res', el).style.visibility = 'hidden'; $('#ex', el).style.visibility = 'hidden';
+    $$('.opt', el).forEach(b => b.onclick = () => {
+      if ($('.opt.right', el)) return;
+      $$('.opt', el)[c[2].a].classList.add('right');
+      if (+b.dataset.j !== c[2].a) b.classList.add('wrong');
+      $('#d', el).textContent = c[3].join('\n'); $('#p', el).textContent = c[4].join('\n');
+      $('#ex', el).innerHTML = c[5];
+      $('#res', el).style.visibility = 'visible'; $('#ex', el).style.visibility = 'visible';
+    });
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => { i = +b.dataset.j; show(); });
+  show();
+});
+
+/* М3. Два флови поруч — як течуть дані (за зразком «Як працюють форми», урок 35) */
+add('twoflows', BR_SEC, (el, ctx) => {
+  /* кожен крок: [фаза, DRF-вузол, FastAPI-вузол]; вузол: [іконка, назва, опис, код[], примітка] */
+  const D = {
+    req: ['🧑‍💻', 'POST /api/notes/', 'клієнт надсилає JSON', null, 'HTTP — текст: тіло приходить рядком JSON.'],
+    mw: ['🛡️', 'Middleware Django', 'сесія · аутентифікація', ['SessionMiddleware → AuthenticationMiddleware', 'request.user = <User: olena>'], 'До твого коду запит іде крізь «охорону» Django.'],
+    urls: ['🗺️', 'router → NoteViewSet', 'DefaultRouter: POST → create()', ['router.register("notes", NoteViewSet, basename="note")'], 'Маршрут генерує роутер DRF.'],
+    perm: ['🔐', 'permission_classes', 'IsAuthenticated', ['permission_classes = [permissions.IsAuthenticated]'], 'Не увійшов — 403, до серіалізатора справа не дійде.'],
+    view: ['🧭', 'NoteViewSet.create()', 'твій код викликається', ['def create(self, request):', '    note = services.create_note(user=request.user, **self._input(request))'], 'View викликається <b>завжди</b> — перевірку запускаєш ти.'],
+    ser: ['📋', 'NoteInputSerializer(data=request.data)', 'зв’язати з даними', ['data = NoteInputSerializer(data=request.data, context={"request": request})'], 'Як <code>NoteForm(request.POST)</code> в уроці 35: «bound» з сирими даними.'],
+    valid: ['❓', 'is_valid(raise_exception=True)', 'перевірка полів', ['data.is_valid(raise_exception=True)'], '<code>raise_exception=True</code>: помилка — виняток, DRF сам зробить 400.'],
+    vd: ['✅', 'validated_data', 'словник чистих даних', ["{'title': 'Купити молоко', 'content': '', 'priority': 2, 'is_pinned': False}"], 'Словник — <code>data["title"]</code>, без підказок IDE.'],
+    svc: ['⚙️', 'services.create_note()', 'ORM → INSERT', ['note = Note.objects.create(user=request.user, **validated_data)', 'INSERT INTO hello_app_note (...) VALUES (...)'], 'Власника ставить сервер: <code>user=request.user</code>.'],
+    out: ['📐', 'NoteOutputSerializer(note).data', 'об’єкт → dict', ["{'id': 42, 'title': 'Купити молоко', 'priority': 2, 'priority_label': '🟡 Середній', …}"], 'Окремий серіалізатор для відповіді — явний список полів.'],
+    r201: ['📤', 'Response(…, 201)', 'JSON клієнту', ['HTTP/1.1 201 Created', '{"id": 42, "title": "Купити молоко", "priority": 2, …}'], 'Успіх.'],
+    err: ['❌', 'ValidationError → 400', 'DRF ловить виняток', ['HTTP/1.1 400 Bad Request', '{"title": ["Це поле не може бути порожнім."],', ' "priority": ["\\"9\\" не є коректним вибором."]}'], 'Помилки по полях, українською — бо <code>LANGUAGE_CODE = "uk"</code>.'],
+  };
+  const F = {
+    req: ['🧑‍💻', 'POST /api/notes/', 'клієнт надсилає JSON', null, 'Той самий запит, те саме тіло.'],
+    mw: ['🦄', 'uvicorn → FastAPI', 'ASGI, middleware немає', ['uvicorn fastapi_notes:app --reload'], 'У <code>fastapi_notes.py</code> немає входу — це урок 41.'],
+    urls: ['🧭', '@app.post("/api/notes/")', 'маршрут = декоратор', ['@app.post("/api/notes/", status_code=201, response_model=NoteOut)', 'def create_note(body: NoteIn):'], 'Маршрут і обробник — в одному місці.'],
+    perm: ['—', '(немає)', 'вхід — урок 41', null, 'Захист додамо пізніше через <code>Depends</code>.'],
+    view: ['📖', 'FastAPI читає анотацію', 'body: NoteIn → «тіло — це NoteIn»', ['def create_note(body: NoteIn):   # ← FastAPI бачить тип'], 'Твій код <b>ще не викликався</b>: FastAPI спершу готує аргументи.'],
+    ser: ['📋', 'NoteIn.model_validate(json)', 'Pydantic отримує тіло', ['NoteIn.model_validate({"title": "Купити молоко", "priority": "2"})'], 'Перевірку запускає <b>фреймворк</b>, не ти.'],
+    valid: ['❓', 'Pydantic: перевірка полів', 'типи, Field(ge, le, min_length)', ['title: str = Field(min_length=1, max_length=200)', 'priority: int = Field(1, ge=1, le=4)'], 'Правила — це анотації типів і <code>Field</code>.'],
+    vd: ['✅', 'body: NoteIn', 'об’єкт з типами', ["NoteIn(title='Купити молоко', content='', priority=2, is_pinned=False)", 'body.priority  # 2 (int), IDE підказує поля'], 'Тепер функція <b>викликається</b> — з уже перевіреним об’єктом.'],
+    svc: ['⚙️', 'NOTES[note_id] = {...}', 'словник у пам’яті', ['note_id = max(NOTES, default=0) + 1', 'NOTES[note_id] = {"id": note_id, **body.model_dump()}'], 'Бази поки немає — урок 39. <code>model_dump()</code> → dict.'],
+    out: ['📐', 'response_model=NoteOut', 'dict → перевірена відповідь', ['class NoteOut(NoteIn):', '    id: int'], 'Модель відповіді — у декораторі, окремий клас не обов’язковий.'],
+    r201: ['📤', '201 Created', 'JSON клієнту', ['HTTP/1.1 201 Created', '{"title": "Купити молоко", "content": "", "priority": 2, "is_pinned": false, "id": 1}'], 'Успіх.'],
+    err: ['❌', 'RequestValidationError → 422', 'функція НЕ викликалась', ['HTTP/1.1 422 Unprocessable Content', '{"detail": [', '  {"loc": ["body", "title"], "msg": "String should have at least 1 character"},', '  {"loc": ["body", "priority"], "msg": "Input should be less than or equal to 4"}]}'], 'Помилки — у <code>detail</code> зі шляхом <code>loc</code>. <code>create_note</code> так і не запустилась.'],
+  };
+  const PH = { req: 'Запит', mw: 'Вхід', urls: 'Маршрут', perm: 'Доступ', view: 'Обробник', ser: 'Зв’язати дані', valid: 'Перевірити', vd: 'Чисті дані', svc: 'Зберегти', out: 'Відповідь', r201: 'Результат', err: 'Помилка' };
+  const SC = {
+    ok: ['① POST — успіх', ['req', 'mw', 'urls', 'perm', 'view', 'ser', 'valid', 'vd', 'svc', 'out', 'r201']],
+    bad: ['② POST — погані дані', ['req', 'mw', 'urls', 'perm', 'view', 'ser', 'valid', 'err']],
+  };
+  let sc = 'ok', i = 0;
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">3 · Серце мосту</p>
+    <h2>Один POST — два підходи: як течуть дані</h2>
+    <p class="lead">Ліворуч — DRF з уроку 36, праворуч — FastAPI + Pydantic. Кроки йдуть паралельно: та сама фаза, різні виконавці. Як «Шлях даних форми» з уроку 35 — лише без HTML.</p>
+    <div class="tabs">${Object.entries(SC).map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v[0]}</button>`).join('')}</div>
+  </div>
+  <div class="widget">
+    <span class="wlabel" id="wl"></span>
+    <div class="steps" id="st"></div>
+    <div class="controls"><button class="btn ghost" id="b" type="button">← Крок</button><button class="btn" id="f" type="button">Крок →</button><button class="btn ghost" id="auto" type="button">Програти</button></div>
+    <p class="tip green" id="key"></p>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start">
+    <div class="widget"><span class="wlabel">DRF · крок</span><h3 id="dt"></h3><p id="dd"></p><pre class="log" id="dc" style="white-space:pre-wrap;min-height:0"></pre><p class="tip" id="dn"></p></div>
+    <div class="widget"><span class="wlabel">FastAPI + Pydantic · крок</span><h3 id="ft"></h3><p id="fd"></p><pre class="log" id="fc" style="white-space:pre-wrap;min-height:0"></pre><p class="tip blue" id="fn"></p></div>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Увесь шлях: та сама фаза — різні виконавці</span>
+    <div style="display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:8px 14px;align-items:stretch" id="g"></div>
+    <p class="note">Код: <code>lesson_36_drf_fastapi/crispy_notes_project/hello_app/api.py</code> і <code>lesson_36_drf_fastapi/fastapi_notes.py</code>. Книга: ${book('03_fastapi_core/fastapi_vs_drf/', 'FastAPI і DRF')}, ${djbook('06_application_architecture/django_serializers_full/', 'Serializers (книга Django)')}.</p>
+  </div>`;
+  const KEY = {
+    view: 'Головна різниця: у DRF <b>твоя view вже працює</b> і сама просить перевірку. У FastAPI <b>твоя функція ще не викликана</b> — фреймворк спершу перевіряє дані за анотацією.',
+    err: 'DRF: view запустилась, <code>is_valid</code> кинув виняток → 400. FastAPI: <code>create_note</code> <b>не запускалась узагалі</b> → 422. В обох — помилки по полях, у базу нічого не потрапило.',
+    vd: 'DRF дає <b>словник</b> <code>validated_data</code>, Pydantic — <b>об’єкт</b> <code>body</code> з атрибутами й типами.',
+  };
+  const node = (n, act) => `<div class="fn ${n[0] === '—' ? 'off' : ''} ${act}" style="cursor:default"><span class="ic">${n[0]}</span><span><b>${esc(n[1])}</b><br><span class="nd">${esc(n[2])}</span></span></div>`;
+  const show = () => {
+    const path = SC[sc][1], k = path[i];
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === sc));
+    $('#st', el).innerHTML = path.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('');
+    $('#wl', el).textContent = `${SC[sc][0]} · крок ${i + 1} / ${path.length} · ${PH[k]}`;
+    $('#g', el).innerHTML = '<span class="wlabel">Фаза</span><span class="wlabel">DRF</span><span class="wlabel">FastAPI + Pydantic</span>' +
+      path.map((p, j) => { const act = j === i ? 'on' : j < i ? 'done' : ''; return `<span class="note" style="align-self:center"><b>${PH[p]}</b></span>${node(D[p], act)}${node(F[p], act)}`; }).join('');
+    const fill = (pre, n) => { $('#' + pre + 't', el).textContent = `${n[0]} ${n[1]}`; $('#' + pre + 'd', el).textContent = n[2]; $('#' + pre + 'c', el).style.display = n[3] ? '' : 'none'; $('#' + pre + 'c', el).textContent = (n[3] || []).join('\n'); $('#' + pre + 'n', el).innerHTML = n[4]; };
+    fill('d', D[k]); fill('f', F[k]);
+    $('#key', el).innerHTML = KEY[k] || 'Та сама фаза в обох підходах — порівняй, <b>хто</b> її виконує і <b>що</b> на виході.';
+    $('#b', el).disabled = i === 0; $('#f', el).disabled = i === path.length - 1;
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => { ctx.run++; sc = b.dataset.k; i = 0; show(); });
+  $('#b', el).onclick = () => { ctx.run++; i--; show(); };
+  $('#f', el).onclick = () => { ctx.run++; i++; show(); };
+  $('#auto', el).onclick = async () => { const my = ++ctx.run; for (i = 0; i < SC[sc][1].length; i++) { show(); await sleep(1800); if (my !== ctx.run) return; } i = SC[sc][1].length - 1; };
+  show();
+});
+
+/* М4. Спільне і межі аналогії */
+add('samediff', BR_SEC, (el) => {
+  const R = [
+    ['Опис полів', 'поле = serializers.CharField(max_length=200)', 'поле: str = Field(max_length=200)', 'same', 'Правила ті самі, запис інший: у Pydantic правило — це <b>анотація типу</b> + <code>Field</code>.'],
+    ['Приведення типів', '"2" → 2', '"2" → 2', 'same', 'Обидва приводять рядки до потрібних типів (у Pydantic це «lax mode»; суворий — <code>strict=True</code>).'],
+    ['Невідомі поля', 'відкидає мовчки', 'відкидає мовчки', 'same', 'Підробити <code>user</code> не вийде в обох. Заборонити зайве: <code>ConfigDict(extra="forbid")</code>.'],
+    ['Де живе', 'лише всередині Django', 'будь-де: скрипт, парсер, FastAPI', 'diff', '<b>Головна межа аналогії.</b> Pydantic перевіряє будь-який dict — тому в цьому уроці ним перевірятимемо новини з парсера, де HTTP немає зовсім.'],
+    ['Результат', 'validated_data — dict', 'об’єкт: note.title', 'diff', 'Об’єкт з типами: IDE і mypy підказують поля, одруківка <code>note.titel</code> видна одразу.'],
+    ['Хто запускає перевірку', 'ти: is_valid()', 'FastAPI — до виклику функції', 'diff', 'У FastAPI ти не пишеш <code>is_valid()</code>: анотація <code>body: NoteIn</code> і є запуском перевірки.'],
+    ['Помилка', 'errors → 400', 'ValidationError → 422', 'diff', 'Різні статуси за домовленістю фреймворків. Сам виняток Pydantic — <code>ValidationError</code>.'],
+    ['Збереження', 'serializer.save() → create()', 'save() немає', 'diff', 'Pydantic лише перевіряє. Збереження — окремий шар (у курсі — репозиторій, урок 39).'],
+  ];
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">4 · Порівняй</p>
+    <h2>Що спільне — і де аналогія ламається</h2>
+    <p class="lead">Аналогія «Pydantic = серіалізатор» допомагає, доки не назвеш її межі. Зелене — спільне, помаранчеве — різне. Натисни рядок.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:24px;align-items:start">
+    <div class="widget">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${codeLines(DRF_SER)}${codeLines(PYD_MODEL)}</div>
+      <table class="tbl"><thead><tr><th></th><th>DRF</th><th>Pydantic</th></tr></thead>
+      <tbody>${R.map((r, j) => `<tr class="click" data-j="${j}"><td><span class="pill ${r[3] === 'same' ? 'ok' : 'hot'}">${r[3] === 'same' ? 'спільне' : 'різне'}</span> <b>${esc(r[0])}</b></td><td><code>${esc(r[1])}</code></td><td><code>${esc(r[2])}</code></td></tr>`).join('')}</tbody></table>
+    </div>
+    <div class="widget"><span class="wlabel">Пояснення</span><p id="x" class="tip"></p>
+      <p class="note">Книга: ${book('02_typing_and_pydantic/pydantic_models/', 'Моделі Pydantic 2')} · ${book('02_typing_and_pydantic/strict_mode/', 'lax і strict')} · ${book('reference/django_to_fastapi/#serializers', 'Від Django до FastAPI')}.</p></div>
+  </div>`;
+  const pick = j => { $$('tr.click', el).forEach(t => t.classList.toggle('sel', +t.dataset.j === j)); $('#x', el).innerHTML = R[j][4]; };
+  $$('tr.click', el).forEach(t => t.onclick = () => pick(+t.dataset.j));
+  pick(3);
+});
+
+/* М5. Перенеси сам: приклад із поступовим зникненням підказок (faded worked example) */
+add('faded', BR_SEC, (el) => {
+  const DRF_NB = ['class NotebookInputSerializer(serializers.Serializer):', '    title = serializers.CharField(max_length=100)', '    description = serializers.CharField(required=False, allow_blank=True, default="")', '    color = serializers.CharField(max_length=7, default="#4A90E2")', '    is_default = serializers.BooleanField(required=False, default=False)'];
+  const L = {
+    1: ['Рівень 1 · повний приклад', 'Прочитай і поясни кожен рядок сусідові: яке правило DRF перейшло в яку анотацію?', ['class NotebookIn(BaseModel):', '    title: str = Field(min_length=1, max_length=100)', '    description: str = ""', '    color: str = Field("#4A90E2", pattern=r"^#[0-9A-Fa-f]{6}$")', '    is_default: bool = False']],
+    2: ['Рівень 2 · з пропусками', 'Заповни <code>___</code>. Підказка: обмеження довжини — у <code>Field</code>, значення за замовчуванням — після <code>=</code>.', ['class NotebookIn(BaseModel):', '    title: ___ = Field(min_length=1, max_length=___)', '    description: str = ___', '    color: str = Field(___, pattern=r"^#[0-9A-Fa-f]{6}$")', '    is_default: ___ = False']],
+    3: ['Рівень 3 · самостійно', 'Тепер <code>Tag</code>: поля <code>name</code> (до 50 символів, обов’язкове) і <code>color</code> (7 символів, за замовчуванням <code>#808080</code>). Напиши <code>TagIn</code> без підказок і перевір на <code>{"name": ""}</code>.', ['class TagIn(BaseModel):', '    ...']],
+  };
+  const ANS3 = ['class TagIn(BaseModel):', '    name: str = Field(min_length=1, max_length=50)', '    color: str = Field("#808080", pattern=r"^#[0-9A-Fa-f]{6}$")', '', 'TagIn.model_validate({"name": ""})', '# ValidationError: name — String should have at least 1 character'];
+  let lv = 1;
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">5 · Перенеси</p>
+    <h2>Notebook → Pydantic: підказки зникають крок за кроком</h2>
+    <p class="lead">Спершу готовий приклад, потім з пропусками, потім сам. Так новачок не губиться, а сильніший студент може одразу перейти на рівень 3.</p>
+    <div class="tabs">${Object.keys(L).map(k => `<button class="btn ghost sc" data-l="${k}" type="button">${L[k][0]}</button>`).join('')}</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+    <div class="widget"><span class="wlabel">DRF (модель Notebook з уроку 36)</span>${codeLines(DRF_NB.map(l => [l, '']))}</div>
+    <div class="widget"><span class="wlabel" id="lt"></span><p id="ld"></p><div id="lc"></div>
+      <details class="reveal" id="ans"><summary>Перевірити себе</summary><div id="ac"></div></details></div>
+  </div>`;
+  const show = () => {
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', +b.dataset.l === lv));
+    $('#lt', el).textContent = L[lv][0]; $('#ld', el).innerHTML = L[lv][1];
+    $('#lc', el).innerHTML = codeLines(L[lv][2].map(l => [l, l.includes('___') ? 'warn' : '']));
+    $('#ans', el).style.display = lv === 1 ? 'none' : ''; $('#ans', el).open = false;
+    $('#ac', el).innerHTML = codeLines((lv === 2 ? L[1][2] : ANS3).map(l => [l, l.startsWith('#') ? 'dim' : 'ok']));
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => { lv = +b.dataset.l; show(); });
+  show();
+});
+
+/* М6. Перехід: знайомий інструмент — нові дані */
+add('switch', BR_SEC, (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Міст пройдено</p>
+    <h2>Тепер міняємо дані, а не інструмент</h2>
+    <p class="lead">Нотатки приходили з нашої ж форми. Новини приходять з <b>чужого сайту</b>: порожні заголовки, час <code>"14:19"</code> замість дати, посилання на інший домен. Серіалізатор DRF тут не допоможе — HTTP-запиту немає. Pydantic — допоможе.</p>
+  </div>
+  <div class="widget">
+    <table class="tbl"><thead><tr><th></th><th>Що змінюється</th><th>Що лишається</th></tr></thead><tbody>
+      <tr><td><b>Міст (щойно)</b></td><td>інструмент: серіалізатор → Pydantic</td><td>дані: нотатки</td></tr>
+      <tr><td><b>Далі в уроці</b></td><td>дані: нотатки → новини rbc.ua</td><td>інструмент: Pydantic</td></tr>
+      <tr><td><b>Урок 38</b></td><td>додається HTTP: FastAPI над <code>NewsItem</code></td><td>модель <code>NewsItem</code></td></tr>
+    </tbody></table>
+    <p class="tip">За один крок — одна зміна. Так нове знання чіпляється за вже знайоме.</p>
+    <div class="controls"><button class="btn" id="nx" type="button">До новин →</button></div>
+  </div>`;
+  $('#nx', el).onclick = () => go(S.findIndex(s => s.id === 'start'));
+});
+
+
 /* 1. Титул */
 add('start', 'Навіщо Pydantic', (el, ctx) => {
   el.innerHTML = `

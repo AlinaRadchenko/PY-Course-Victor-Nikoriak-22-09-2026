@@ -33,7 +33,7 @@
     Сайт `www.rbc.ua` зараз недоступний із середовища, де збирався курс, тому агрегатор працює на **знімку** — 168 новинах, які `parse_rbc_news` зібрала раніше (`data/rbc_news_snapshot.json`). Код парсера той самий; як запустити його на свіжій сторінці — у [`README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_37_typing_pydantic/news_hub/README.md) проєкту.
 
 !!! tip "Презентація уроку"
-    Файл **`Як Pydantic перевіряє дані.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_37_typing_pydantic). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 29 екранів: анотації типів, модель `NewsItem`, шлях сирих даних через валідацію крок за кроком (реальна новина, `auto.rbc.ua`, зламані дані), межа `RawNews` → `NewsItem` і пісочниця «встав JSON — побач помилки Pydantic».
+    Файл **`Як Pydantic перевіряє дані.html`** у [папці уроку](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/tree/main/module_4/lessons/lesson_37_typing_pydantic). Завантаж і відкрий у браузері: працює без інтернету, гортається стрілками ← →. 36 екранів: на початку 7 екранів мосту з уроку 36 («пригадай» → «передбач» → один POST у DRF і FastAPI поруч → спільне і відмінне → `Notebook` на Pydantic), далі анотації типів, модель `NewsItem`, шлях сирих даних через валідацію крок за кроком (реальна новина, `auto.rbc.ua`, зламані дані), межа `RawNews` → `NewsItem` і пісочниця «встав JSON — побач помилки Pydantic».
 
 ## Де читати в книзі { #book }
 
@@ -79,6 +79,58 @@
     1. `KeyError: 'titel'` — лише коли рядок виконається, тобто в найгірший момент: у роботі, на справжніх даних.
     2. Отримує клас (`cls`), а не об'єкт — типовий спосіб написати «альтернативний конструктор», як `NewsItem.from_raw(...)` сьогодні.
     3. Типи й обмеження полів; `is_valid()` → `False`, помилки за полями, API — `400`. Pydantic робить те саме, FastAPI поверне `422`.
+
+## Міст з уроку 36: серіалізатор → Pydantic { #bridge }
+
+Новинний парсер — це одразу і новий інструмент, і нові дані. Тому спершу міняємо **лише інструмент**: беремо знайомі нотатки з уроку 36 і перевіряємо їх двома способами. Коротко: **Pydantic — це серіалізатор без Django**.
+
+Файл [`bridge_serializer_vs_pydantic.py`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_37_typing_pydantic/bridge_serializer_vs_pydantic.py) у папці уроку: `NoteInputSerializer` з уроку 36 і `NoteIn(BaseModel)` з `fastapi_notes.py` на тих самих даних. Потрібні пакети з уроку 36 (`django`, `djangorestframework`) і `pydantic`. Спершу **передбач** результат, потім запусти:
+
+```bash
+python bridge_serializer_vs_pydantic.py
+```
+
+| Вхід | DRF `NoteInputSerializer` | Pydantic `NoteIn` |
+|---|---|---|
+| `{"title": "Купити молоко", "priority": "2", "is_pinned": "true"}` | `validated_data = {'title': 'Купити молоко', 'content': '', 'priority': 2, 'is_pinned': True}` | `NoteIn(title='Купити молоко', content='', priority=2, is_pinned=True)` |
+| `{"title": "", "priority": 9}` | `title: Це поле не може бути порожнім.`<br>`priority: "9" не є коректним вибором.` → **400** | `title: String should have at least 1 character`<br>`priority: Input should be less than or equal to 4` → **422** у FastAPI |
+| `{"title": "Чужа нотатка", "user": 1}` | поле `user` мовчки відкинуто | поле `user` мовчки відкинуто (`ConfigDict(extra="forbid")` — щоб була помилка) |
+
+**Один POST — два шляхи даних.** Фази ті самі, різні виконавці:
+
+| Фаза | DRF (урок 36) | FastAPI + Pydantic |
+|---|---|---|
+| Маршрут | `router` → `NoteViewSet.create()` | `@app.post("/api/notes/")` |
+| Хто запускає перевірку | **твоя view**: `NoteInputSerializer(data=request.data).is_valid(raise_exception=True)` | **FastAPI до виклику функції**: бачить анотацію `body: NoteIn` |
+| Чисті дані | `validated_data` — словник | `body` — об'єкт з типами (`body.priority`) |
+| Збереження | `services.create_note(...)` → ORM | у `fastapi_notes.py` — словник у пам'яті (база — урок 39) |
+| Відповідь | `NoteOutputSerializer(note).data` → 201 | `response_model=NoteOut` → 201 |
+| Погані дані | view працювала, виняток → **400** | `create_note` **не викликалась** → **422** |
+
+**Де аналогія ламається:** Pydantic живе поза Django і перевіряє *будь-який* словник — не лише тіло HTTP-запиту. Саме тому далі в уроці ним перевірятимемо новини з парсера, де HTTP немає зовсім. І в Pydantic немає `save()`: модель лише перевіряє, збереження — окремий шар.
+
+**Перенеси сам.** Опиши `NotebookIn(BaseModel)` для моделі `Notebook` з уроку 36: `title` до 100 символів, `description` необов'язковий, `color` — `#RRGGBB` за замовчуванням `#4A90E2`, `is_default: bool`. Потім `TagIn` (`name` до 50, `color` за замовчуванням `#808080`) і перевір на `{"name": ""}`.
+
+??? success "Розв'язок"
+
+    ```python
+    from pydantic import BaseModel, Field
+
+    class NotebookIn(BaseModel):
+        title: str = Field(min_length=1, max_length=100)
+        description: str = ""
+        color: str = Field("#4A90E2", pattern=r"^#[0-9A-Fa-f]{6}$")
+        is_default: bool = False
+
+    class TagIn(BaseModel):
+        name: str = Field(min_length=1, max_length=50)
+        color: str = Field("#808080", pattern=r"^#[0-9A-Fa-f]{6}$")
+
+    TagIn.model_validate({"name": ""})
+    # ValidationError: name — String should have at least 1 character
+    ```
+
+Інструмент знайомий — тепер міняємо **дані**: нотатки з нашої форми → новини з чужого сайту.
 
 ## Старт: з якого коду починаємо
 
