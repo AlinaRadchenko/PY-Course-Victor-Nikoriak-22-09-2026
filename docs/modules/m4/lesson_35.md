@@ -10,6 +10,14 @@
 
 Обидва проєкти — готовий стартовий код; у кожного є покроковий `README.md` (фази А–З і кроки 0–9). На цій сторінці — **що саме змінилося, навіщо і як перевірити**. Теорія HTML, CSS, Bootstrap і форм — у розділах книги за посиланнями «Поглиблено».
 
+**Порядок матеріалів для `crispy_notes_project`** (презентації — файли в папці уроку, відкрий у браузері):
+
+1. `Карта проєкту CrispyNotes.html` — велика картина: усі частини проєкту на одному кресленні і шлях запиту між ними.
+2. `Як працюють форми.html` і `Django Form Data Flow.html` — флов форми: GET, POST-успіх, POST-помилка.
+3. `Як працює Crispy.html` — як розмітка форми переїхала з шаблону в `FormHelper` + `Layout`.
+4. `Селектори і сервіси.html` — що відбувається після форми: шари view → form → selector / service → model.
+5. Покрокова збірка — `crispy_notes_project/README.md` (кроки з комітами) і довідники в `crispy_notes_project/docs/`.
+
 **Що потрібно з попередніх уроків:** проєкт уроку 34 (модель, view, маршрут, шаблон, адмінка), HTTP-методи `GET`/`POST`, статус-коди, перенаправлення (уроки 32–33).
 
 **Після уроку ти зможеш:**
@@ -21,7 +29,7 @@
 - перенести розмітку форми з шаблону в `FormHelper` + `Layout` (`{% crispy form %}`);
 - пояснити, навіщо context processor і що таке CSRF.
 
-**Як усе запустити:** покрокові README проєктів — [`django_bootstrap_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/django_bootstrap_project/README.md) і [`crispy_notes_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/crispy_notes_project/README.md): кожна команда окремо, з поясненням кожного кроку. **Презентації уроку** (відкрий у браузері, файли в папці уроку): `Як працює Bootstrap.html` — від дизайну й основ HTML/CSS до Bootstrap, а наприкінці — як дизайн з Claude Design стає Django-шаблоном; далі як читати сітку: коробки, `container → row → col`, `md` = «від 768px», хто що робить — Django чи браузер, розбір `note_list.html` рядок за рядком; `Як працюють форми.html` — уся картина уроку за 22 екрани: навіщо форми, валідація, флов GET / POST-успіх / POST-помилка, PRG, CSRF, crispy; `Django Form Data Flow.html` — велика інтерактивна схема того, як дані форми течуть від браузера до бази й назад. **Книга:** маршрут [Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/), крок [2](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/) і [4](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/).
+**Як усе запустити:** покрокові README проєктів — [`django_bootstrap_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/django_bootstrap_project/README.md) і [`crispy_notes_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/crispy_notes_project/README.md): кожна команда окремо, з поясненням кожного кроку. **Презентації уроку** (відкрий у браузері, файли в папці уроку): `Як працює Bootstrap.html` — від дизайну й основ HTML/CSS до Bootstrap, а наприкінці — як дизайн з Claude Design стає Django-шаблоном; далі як читати сітку: коробки, `container → row → col`, `md` = «від 768px», хто що робить — Django чи браузер, розбір `note_list.html` рядок за рядком; `Як працюють форми.html` — уся картина уроку за 22 екрани: навіщо форми, валідація, флов GET / POST-успіх / POST-помилка, PRG, CSRF, crispy; `Django Form Data Flow.html` — велика інтерактивна схема того, як дані форми течуть від браузера до бази й назад. `Карта проєкту CrispyNotes.html` — архітектурне креслення всього проєкту: блоки, зв'язки і подорож запиту туди й назад; `Як працює Crispy.html` — куди поділися 80 рядків HTML форми: еволюція рівнів, що відбувається на `{% crispy form %}`, словник об'єктів Layout, форми поза нотатками; `Селектори і сервіси.html` — товста view → шари, запит на читання і запит на запис покроково, тест сервісу без HTTP (17 екранів). **Книга:** маршрут [Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/), крок [2](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/) і [4](https://nikoriakviktor.github.io/notes_chat_app/tutorials/04_templates_and_forms/).
 
 ## Де читати в книзі { #book }
 
@@ -392,7 +400,7 @@ Destroying test database for alias 'default'...
 | `note_form.html` | ручний HTML форми → `{% crispy form %}` | один тег замість циклу по полях |
 | `context_processors.py` | **новий** — `sidebar_context` | записники й теги — у кожному шаблоні без участі view |
 | `models.py`, `views.py`, `services.py`, `selectors.py` | + `Notebook`, `Tag`, `TodoList`, `ShoppingList`, `Reminder`; `user` у кожній моделі; `@login_required`; логіка — у `services`/`selectors` | застосунок виріс до записників, тегів і списків |
-| `hello_app/tests.py` | **новий** — 6 тестів | вхід, crispy-форма, фільтр за користувачем, context processor (додано в курсі) |
+| `hello_app/tests.py` | **новий** — 14 тестів | вхід, crispy-форма, фільтр за користувачем, context processor; сервіси й селектори без HTTP (додано в курсі) |
 
 !!! note "Домен теж виріс"
     Між кроками 2 і 4 книги лежить крок 3: нові моделі, зв'язки `ForeignKey`/`ManyToMany`, шари **services** (зміни даних) і **selectors** (читання). Тут вони вже є в коді — view викликає `services.create_note(...)` замість `form.save()`. Докладно цей рефакторинг — в уроці 45 («Архітектура застосунків і патерни»); зараз достатньо знати, що view лише координує: форма перевіряє, сервіс зберігає.
@@ -831,6 +839,10 @@ if form.is_valid():
 
 - Покроковий запуск обох проєктів — [`django_bootstrap_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/django_bootstrap_project/README.md) і [`crispy_notes_project/README.md`](https://github.com/NikoriakViktor/PY-Course-Victor-Nikoriak-22-09-2026/blob/main/module_4/lessons/lesson_35_django_forms/crispy_notes_project/README.md).
 - Презентації уроку — `Як працює Bootstrap.html` («Від дизайну до Bootstrap», 27 екранів: дизайн → HTML → CSS руками → Bootstrap як готовий CSS; сітка, breakpoints, шлях від view до пікселів, розбір `note_list.html`; Claude Design → Django — покроково від промпту до шаблону і «перекладач» міток дизайну в теги шаблону), `Як працюють форми.html` (22 екрани) і `Django Form Data Flow.html` (схема флову) у папці уроку.
+- `Карта проєкту CrispyNotes.html` — з чого складається `crispy_notes_project` і як частини працюють разом: почни з неї.
+- `Як працює Crispy.html` — ментальний зсув «не писати HTML форми, а описувати її»: дерево Layout поруч зі справжнім HTML.
+- `Селектори і сервіси.html` — навіщо view тонка: селектор читає, сервіс змінює; ті самі функції для view, API, команди й бота.
+- Довідники проєкту в `crispy_notes_project/docs/`: `ARCHITECTURE.md`, `CRISPY.md`, `SELECTORS_AND_SERVICES.md`, `TEMPLATES.md`, `FORMS_BEYOND_NOTES.md` (форми в магазині, записі до лікаря, навчанні — та сама ідея на інших доменах).
 - Claude Design: [Claude Design → Django](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/claude_design_django_full/) — промпти для сторінок, форм і перенесення в Django Templates.
 - Інтерфейс: [Від макета до шаблону](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/ui_design_tools_full/) — Figma, Penpot, безкоштовні UI-набори, як готовий HTML стає Django-шаблоном.
 - Урок 36 — наступний рефакторинг того самого застосунку: нотатки віддаємо як REST API (DRF), не чіпаючи моделей.
