@@ -400,7 +400,7 @@ Destroying test database for alias 'default'...
 | `note_form.html` | ручний HTML форми → `{% crispy form %}` | один тег замість циклу по полях |
 | `context_processors.py` | **новий** — `sidebar_context` | записники й теги — у кожному шаблоні без участі view |
 | `models.py`, `views.py`, `services.py`, `selectors.py` | + `Notebook`, `Tag`, `TodoList`, `ShoppingList`, `Reminder`; `user` у кожній моделі; `@login_required`; логіка — у `services`/`selectors` | застосунок виріс до записників, тегів і списків |
-| `hello_app/tests.py` | **новий** — 14 тестів | вхід, crispy-форма, фільтр за користувачем, context processor; сервіси й селектори без HTTP (додано в курсі) |
+| `hello_app/tests.py` | **новий** — 19 тестів | вхід, crispy-форма, фільтр за користувачем, context processor; сервіси й селектори без HTTP; правило доступу — чуже → 404, views не ходять у базу (додано в курсі) |
 
 !!! note "Домен теж виріс"
     Між кроками 2 і 4 книги лежить крок 3: нові моделі, зв'язки `ForeignKey`/`ManyToMany`, шари **services** (зміни даних) і **selectors** (читання). Тут вони вже є в коді — view викликає `services.create_note(...)` замість `form.save()`. Докладно цей рефакторинг — в уроці 45 («Архітектура застосунків і патерни»); зараз достатньо знати, що view лише координує: форма перевіряє, сервіс зберігає.

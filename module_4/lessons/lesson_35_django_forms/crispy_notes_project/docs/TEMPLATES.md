@@ -298,9 +298,7 @@ def notebook_list(request):
 
 ```python
 from django.db import OperationalError
-from django.db.models import Q
-from .selectors import get_user_notebooks, get_user_tags
-from .models import TodoList, ShoppingList
+from .selectors import get_user_notebooks, get_user_tags, get_sidebar_counts
 
 
 def sidebar_context(request):
@@ -315,12 +313,8 @@ def sidebar_context(request):
 
     user = request.user
     try:
-        todo_count = TodoList.objects.filter(
-            Q(user=user) | Q(shared_with=user), is_completed=False
-        ).distinct().count()
-        shopping_count = ShoppingList.objects.filter(
-            Q(user=user) | Q(shared_with=user)
-        ).distinct().count()
+        counts = get_sidebar_counts(user)
+        todo_count, shopping_count = counts['todo'], counts['shopping']
     except OperationalError:
         todo_count = 0
         shopping_count = 0
@@ -356,8 +350,8 @@ def sidebar_context(request):
 |---|---|---|
 | `sidebar_notebooks` | `selectors.get_user_notebooks(user)` — з лічильником `note_count` | список записників у sidebar |
 | `sidebar_tags` | `selectors.get_user_tags(user)` | кольорові мітки тегів |
-| `sidebar_todo_count` | запит до `TodoList` прямо тут | число біля «Список справ» |
-| `sidebar_shopping_count` | запит до `ShoppingList` прямо тут | число біля «Покупки» |
+| `sidebar_todo_count` | `selectors.get_sidebar_counts(user)['todo']` | число біля «Список справ» |
+| `sidebar_shopping_count` | `selectors.get_sidebar_counts(user)['shopping']` | число біля «Покупки» |
 
 **Три речі, які варто помітити:**
 
@@ -366,9 +360,10 @@ def sidebar_context(request):
    (забув `migrate`), без цього захисту впала б **кожна** сторінка. З ним лічильники просто дорівнюють 0.
 3. **Це коштує запитів на кожній сторінці.** Тому selectors тут рахують лічильники через `annotate`, а не циклом.
 
-> **Чесно про шари.** Два лічильники процесор рахує сам, запитом до моделей — в обхід `selectors.py`.
-> За правилами проєкту це мали б бути selectors (`count_active_todo_lists(user)` тощо).
-> Це гарна вправа; перелік таких місць — у [SELECTORS_AND_SERVICES.md](SELECTORS_AND_SERVICES.md#8-де-проєкт-порушує-власне-правило).
+> **Так було → так стало.** Раніше процесор рахував два лічильники сам, запитами `TodoList.objects…` і
+> `ShoppingList.objects…` — в обхід `selectors.py`. Це виправлено: тепер обидва числа дає один селектор
+> `get_sidebar_counts(user)`, а процесор у базу сам не ходить. Детальніше — у
+> [SELECTORS_AND_SERVICES.md](SELECTORS_AND_SERVICES.md#8-так-було--так-стало-views-не-ходять-у-базу).
 
 Тест, який це перевіряє, — `SidebarContextTests.test_sidebar_is_in_every_page` у `hello_app/tests.py`.
 

@@ -929,7 +929,7 @@ const HERO = {
     { id: 'mw', x: 81, y: 195, w: 146, h: 60, cat: 'mw', ic: '🛡️', t: 'Middleware', s: 'сесія, CSRF, user' },
     { id: 'urls', x: 81, y: 320, w: 146, h: 60, cat: 'url', ic: '🗺️', t: 'urls.py', s: 'адреса → view' },
     { id: 'auth', x: 81, y: 445, w: 146, h: 60, cat: 'dec', ic: '🔑', t: 'accounts/', s: 'вхід: готова view' },
-    { id: 'views', x: 470, y: 235, w: 150, h: 230, cat: 'view', ic: '🧭', t: 'views.py', s: 'читає request · кличе форму, selector або service · обирає шаблон чи redirect', badge: '@login_required', warn: 'є прямий ORM' },
+    { id: 'views', x: 470, y: 235, w: 150, h: 230, cat: 'view', ic: '🧭', t: 'views.py', s: 'читає request · кличе форму, selector або service · обирає шаблон чи redirect', badge: '@login_required' },
     { id: 'forms', x: 760, y: 160, w: 190, h: 60, cat: 'form', cls: 'sm', ic: '📝', t: 'forms.py + crispy', s: 'поля, перевірка, вигляд' },
     { id: 'svc', x: 760, y: 240, w: 190, h: 60, cat: 'svc', ic: '⚙️', t: 'services.py', s: 'запис у базу + правила' },
     { id: 'sel', x: 760, y: 320, w: 190, h: 60, cat: 'get', ic: '🔎', t: 'selectors.py', s: 'читання: що показати' },
@@ -939,7 +939,7 @@ const HERO = {
     { id: 'dash', x: 470, y: 498, w: 206, h: 48, cat: 'tpl', cls: 'sm', ic: '🧩', t: 'dashboard.html', s: 'layouts/ · sidebar · alerts' },
     { id: 'base', x: 470, y: 562, w: 206, h: 48, cat: 'tpl', cls: 'sm', ic: '🏠', t: 'base.html', s: 'head · Bootstrap · блоки' },
     { id: 'msg', x: 270, y: 498, w: 150, h: 54, cat: 'resp', ic: '💬', t: 'messages', s: 'разовий alert' },
-    { id: 'ctx', x: 748, y: 498, w: 190, h: 56, cat: 'dec', ic: '🧮', t: 'sidebar_context', s: 'context processor', warn: 'є прямий ORM' },
+    { id: 'ctx', x: 748, y: 498, w: 190, h: 56, cat: 'dec', ic: '🧮', t: 'sidebar_context', s: 'context processor' },
     { id: 'comp', x: 748, y: 568, w: 190, h: 40, cat: 'mw', cls: 'sm', ic: '🧱', t: 'components/', s: 'ще не підключені', dashed: true },
   ],
   E: [
@@ -976,17 +976,17 @@ const NODE = {
   mw: { layer: 'http', lead: 'Список <code>MIDDLEWARE</code> у <code>settings.py</code>. Кожен запит проходить його ще до view: сесія з cookie, перевірка CSRF для POST, <code>request.user</code>, повідомлення.', code: ['SessionMiddleware', 'CsrfViewMiddleware', 'AuthenticationMiddleware', 'MessageMiddleware'] },
   urls: { layer: 'http', lead: 'Два файли. <code>hello_project/urls.py</code> підключає <code>admin/</code>, <code>accounts/</code> і <code>hello_app.urls</code>. У <code>hello_app/urls.py</code> — 32 маршрути з іменами.', code: ["app_name = 'hello_app'", "path('notes/', views.note_list,", "     name='note_list')", "path('notes/new/', views.note_create,", "     name='note_create')"] },
   auth: { layer: 'http', lead: 'Вхід і вихід у проєкті не написані — це готові view Django. Проєкт дає тільки шаблон <code>registration/login.html</code> і три адреси в <code>settings.py</code>. Реєстрація — власна view <code>register</code>.', code: ['path("accounts/",', '  include("django.contrib.auth.urls"))', 'LOGIN_URL = "/accounts/login/"', 'LOGIN_REDIRECT_URL = "/notes/"', 'LOGOUT_REDIRECT_URL = "/accounts/login/"'] },
-  views: { layer: 'views', lead: '32 функції, одна на адресу. View читає <code>request</code>, кличе форму, selector або service, обирає шаблон чи redirect. 30 із них закриті <code>@login_required</code> (відкриті лише <code>index</code> і <code>register</code>).', code: ['@login_required', 'def notebook_list(request):', '    notebooks = selectors.get_user_notebooks(', '        request.user)', '    return render(request,', "        'hello_app/notebook_list.html',", "        {'notebooks': notebooks})"], note: 'Чесно: у частині view є прямі звернення до ORM. Список — на екрані «Правило залежностей».' },
+  views: { layer: 'views', lead: '32 функції, одна на адресу. View читає <code>request</code>, кличе форму, selector або service, обирає шаблон чи redirect. 30 із них закриті <code>@login_required</code> (відкриті лише <code>index</code> і <code>register</code>).', code: ['@login_required', 'def notebook_list(request):', '    notebooks = selectors.get_user_notebooks(', '        request.user)', '    return render(request,', "        'hello_app/notebook_list.html',", "        {'notebooks': notebooks})"], note: 'Так було: частина view ходила в ORM сама (<code>get_object_or_404</code>). Так стало: view у базу не ходить — один об’єкт дає selector, <code>None</code> → 404 через <code>found()</code>. Деталі — екран «Правило залежностей».' },
   forms: { layer: 'forms', lead: '9 форм. Форма описує поля, перевіряє дані (<code>is_valid()</code> → <code>cleaned_data</code>) і через <code>FormHelper</code> + <code>Layout</code> задає вигляд. Шаблону лишається один тег.', code: ['class NoteForm(forms.ModelForm):', '    class Meta:', '        model = Note', "        fields = ['title', 'content',", "            'priority', 'notebook',", "            'tags', 'is_pinned']"] },
   svc: { layer: 'svc', lead: '28 функцій, що змінюють базу: <code>create_note</code>, <code>update_notebook</code>, <code>share_todo_list</code>… Тут же бізнес-правила і <code>transaction.atomic()</code>. Про <code>request</code> не знає.', code: ['def create_note(*, user, title,', "        content='', notebook=None,", '        priority=1, is_pinned=False,', '        tag_ids=None):'] },
-  sel: { layer: 'sel', lead: '12 функцій, що тільки читають: <code>get_user_notes</code>, <code>get_note_detail</code>, <code>get_shared_todo_lists</code>… Кожна фільтрує за користувачем і повертає QuerySet або об’єкт.', code: ['def get_user_notebooks(user):', '    return Notebook.objects.filter(', '        user=user).annotate(', "        note_count=Count('notes', ...))"] },
+  sel: { layer: 'sel', lead: '23 функції, що тільки читають: <code>get_user_notes</code>, <code>get_own_note</code>, <code>get_shared_todo_lists</code>… Кожна фільтрує за користувачем і повертає QuerySet або об’єкт; немає або чужий — <code>None</code>.', code: ['def get_user_notebooks(user):', '    return Notebook.objects.filter(', '        user=user).annotate(', "        note_count=Count('notes', ...))"] },
   models: { layer: 'models', lead: '9 власних моделей і <code>User</code> з Django. Описують таблиці, зв’язки (<code>ForeignKey</code>, <code>ManyToManyField</code>) та обмеження. Детально — «Рівень 3 · Домен».', code: ['class Note(models.Model):', '    user = models.ForeignKey(User,', '        on_delete=models.CASCADE)', '    title = models.CharField(', '        max_length=200)'] },
   db: { layer: 'models', lead: 'Один файл <code>db.sqlite3</code> поруч із <code>manage.py</code>. У ньому таблиці моделей, користувачі і сесії (<code>django_session</code>).', code: ['DATABASES = {"default": {', '  "ENGINE":', '    "django.db.backends.sqlite3",', '  "NAME": BASE_DIR / "db.sqlite3"}}'] },
   pages: { layer: 'tpl', lead: '18 сторінок у <code>hello_app/templates/hello_app/</code>. 17 розширюють <code>layouts/dashboard.html</code> і заповнюють <code>block content</code>; <code>index.html</code> розширює <code>base.html</code>. Форму малює <code>{% crispy form %}</code>.', code: ["{% extends 'layouts/dashboard.html' %}", '{% load crispy_forms_tags %}', '{% block content %}', '  {% crispy form %}', '{% endblock %}'] },
   dash: { layer: 'tpl', lead: 'Каркас робочої сторінки: бічна панель із записниками й тегами, верхня панель з пошуком і кнопкою «Вийти», місце для повідомлень, <code>block content</code>.', code: ["{% extends 'base.html' %}", '{% for nb in sidebar_notebooks %}', '{% for message in messages %}', '{% block content %}{% endblock %}'] },
   base: { layer: 'tpl', lead: 'Найнижчий рівень: <code>&lt;head&gt;</code>, Bootstrap із CDN, <code>app.css</code>, блоки <code>title</code>, <code>body</code>, <code>content</code>. Сторінки входу й реєстрації розширюють його напряму.', code: ['<html lang="uk" data-bs-theme="dark">', '{% block body %}', '  {% block content %}{% endblock %}', '{% endblock %}'] },
   msg: { layer: 'views', lead: 'View викликає <code>messages.success(request, "…")</code>. Текст чекає до наступної сторінки, де <code>dashboard.html</code> показує його один раз як Bootstrap alert. Колір — <code>MESSAGE_TAGS</code> у <code>settings.py</code>.', code: ['# settings.py', 'MESSAGE_TAGS = {', "    messages_constants.ERROR: 'danger',", "    messages_constants.SUCCESS: 'success',", '}'] },
-  ctx: { layer: 'tpl', lead: 'Функція <code>sidebar_context(request)</code> з <code>context_processors.py</code>. Django викликає її для кожного <code>render(request, …)</code> і додає в context чотири змінні для бічної панелі.', code: ['return {', "  'sidebar_notebooks':", '      get_user_notebooks(user),', "  'sidebar_tags': get_user_tags(user),", "  'sidebar_todo_count': todo_count,", "  'sidebar_shopping_count': shopping_count,", '}'], note: 'Чесно: записники й теги беруться через selectors, а два лічильники — прямо через <code>TodoList.objects</code> і <code>ShoppingList.objects</code>.' },
+  ctx: { layer: 'tpl', lead: 'Функція <code>sidebar_context(request)</code> з <code>context_processors.py</code>. Django викликає її для кожного <code>render(request, …)</code> і додає в context чотири змінні для бічної панелі.', code: ['return {', "  'sidebar_notebooks':", '      get_user_notebooks(user),', "  'sidebar_tags': get_user_tags(user),", "  'sidebar_todo_count': todo_count,", "  'sidebar_shopping_count': shopping_count,", '}'], note: 'Усі дані — через selectors, разом із лічильниками: <code>get_sidebar_counts(user)</code>. Так було: два лічильники рахувались тут прямо через <code>TodoList.objects</code> — це виправлено.' },
   comp: { layer: 'tpl', lead: 'Три готові шматки: <code>confirm_modal.html</code>, <code>empty_state.html</code>, <code>pagination.html</code>. Написані для <code>{% include %}</code>, але жодна сторінка їх ще не підключає.', code: ["{% include 'components/empty_state.html'", "   with title='Нотаток ще немає' %}", '', '# так би виглядало підключення'] },
 };
 
@@ -1049,10 +1049,10 @@ const JOURNEYS = {
   },
   share: {
     label: 'Поділитись списком',
-    pass: [['URL', 'todo_share, todo_list'], ['view', 'todo_list_share, todo_list_list'], ['form', 'ShareForm'], ['service', 'share_todo_list'], ['selector', 'get_shared_todo_lists'], ['шаблон', 'share_form.html, todo_list.html']],
+    pass: [['URL', 'todo_share, todo_list'], ['view', 'todo_list_share, todo_list_list'], ['form', 'ShareForm'], ['service', 'share_todo_list'], ['selector', 'get_own_todo_list, get_shared_todo_lists'], ['шаблон', 'share_form.html, todo_list.html']],
     steps: [
       { at: 'br', h: 'Олена ділиться списком', lead: 'На сторінці <code>/todo/&lt;pk&gt;/share/</code> вона вводить <code>bob</code> і тисне «Поділитись».' },
-      { at: 'views', via: ['br', 'mw', 'urls', 'views'], pk: 'POST username=bob', c: 'req', h: 'todo_list_share', lead: 'View спершу дістає список — лише якщо Олена його власниця.', code: ["path('todo/<int:pk>/share/',", '     views.todo_list_share,', "     name='todo_share')", 'todo = get_object_or_404(TodoList,', '    pk=pk, user=request.user)'], note: 'Тут view сама звертається до ORM — відступ від правила шарів.' },
+      { at: 'views', via: ['br', 'mw', 'urls', 'views'], pk: 'POST username=bob', c: 'req', h: 'todo_list_share', lead: 'View спершу дістає список — лише якщо Олена його власниця.', code: ["path('todo/<int:pk>/share/',", '     views.todo_list_share,', "     name='todo_share')", 'todo = found(selectors.get_own_todo_list(', '    request.user, pk))'], note: 'View у базу не ходить: список дає селектор, чужий чи гостьовий → <code>None</code> → 404. Так було: <code>get_object_or_404</code> прямо у view — виправлено.' },
       { at: 'forms', via: ['views', 'forms'], pk: 'request.POST', c: 'req', lead: '<code>ShareForm</code> перевіряє лише формат: ім’я не порожнє і не довше за 150 символів.', code: ['form = ShareForm(request.POST)', 'if form.is_valid():', "    username = form.cleaned_data['username']"] },
       { at: 'svc', via: ['forms', 'views', 'svc'], pk: 'todo, "bob"', c: 'write', lead: 'Чи можна ділитися — вирішує сервіс, а не форма і не view.', code: ['ok, msg = services.share_todo_list(', '    todo, username)'] },
       { at: 'db', via: ['svc', 'models', 'db'], pk: 'SELECT user · INSERT shared_with', c: 'write', lead: 'Правила: такий користувач існує; ділитися із собою не можна. Тоді — рядок у таблицю зв’язку.', code: ['user = User.objects.get(', '    username=username)', 'if user == todo_list.user:', "    return False, 'Не можна ...'", 'todo_list.shared_with.add(user)', "return True, ''"] },
@@ -1075,7 +1075,6 @@ const LEGEND = `<div class="mlegend">
   <span><i style="border-color:${MCOL.write}"></i>запис</span>
   <span><i style="border-color:${MCOL.resp}"></i>відповідь назад</span>
   <span><i class="d" style="border-color:${MCOL.neutral}"></i>будова</span>
-  <span><span class="w">є прямий ORM</span>шар тут порушено</span>
 </div>`;
 
 add('hero', 'Вся картина', (el, ctx) => {
@@ -1267,12 +1266,12 @@ add('system', 'Рівень 1 · Система', (el, ctx) => {
 const LAYERS = {
   client: { t: 'Browser — поза Django', nodes: ['br'], does: 'Показує HTML, зберігає cookie, надсилає запити і форми.', not: 'Йому не можна вірити: усе, що прийшло з браузера, перевіряє сервер.', files: ['це не файл проєкту'], more: 'Рівень 1 · Система (попередній екран)' },
   http: { t: 'Вхід: Middleware + urls.py', nodes: ['mw', 'urls', 'auth'], does: 'Впізнати користувача за cookie, перевірити CSRF-токен, знайти view за адресою. Вхід і вихід — готові view Django.', not: 'Не читає і не змінює дані застосунку. Не вирішує, що показати.', files: ['hello_project/settings.py — MIDDLEWARE, LOGIN_URL', 'hello_project/urls.py', 'hello_app/urls.py — 32 маршрути'], more: `${deck('forms')} — GET, POST, CSRF` },
-  views: { t: 'views.py — HTTP-шар', nodes: ['views', 'msg'], does: 'Прочитати <code>request</code>, викликати форму, selector або service, обрати шаблон чи redirect, залишити повідомлення.', not: 'Не пише запити до бази і не тримає бізнес-правил. У проєкті є винятки — екран «Правило залежностей».', files: ['hello_app/views.py — 32 функції'], more: deck('layers') },
+  views: { t: 'views.py — HTTP-шар', nodes: ['views', 'msg'], does: 'Прочитати <code>request</code>, викликати форму, selector або service, обрати шаблон чи redirect, залишити повідомлення.', not: 'Не пише запити до бази і не тримає бізнес-правил: жодного <code>Model.objects</code>, жодного <code>get_object_or_404</code>. Селектор повернув <code>None</code> → <code>found()</code> → 404.', files: ['hello_app/views.py — 32 функції + помічник found()'], more: deck('layers') },
   forms: { t: 'forms.py + crispy — перевірка і вигляд', nodes: ['forms'], does: 'Описати поля, перевірити дані (<code>is_valid()</code> → <code>cleaned_data</code>), задати вигляд через <code>FormHelper</code> і <code>Layout</code>.', not: 'Не зберігає в базу: view бере <code>cleaned_data</code> і кличе сервіс. Не бачить <code>request</code> — користувача отримує аргументом <code>user=</code>.', files: ['hello_app/forms.py — 9 форм', 'settings.py — CRISPY_TEMPLATE_PACK'], more: `${deck('forms')}, ${deck('dff')}, ${deck('crispy')}` },
   svc: { t: 'services.py — запис і правила', nodes: ['svc'], does: 'Усе, що змінює базу. Бізнес-правила: теги тільки свої, записник за замовчуванням один, ділитися із собою не можна. Кілька змін разом — у <code>transaction.atomic()</code>.', not: 'Не знає про HTTP: не приймає <code>request</code> і форму, не робить redirect, не пише messages.', files: ['hello_app/services.py — 28 функцій'], more: deck('layers') },
-  sel: { t: 'selectors.py — читання', nodes: ['sel'], does: 'Відповісти «що показати»: зібрати QuerySet, відфільтрувати за власником, додати лічильники (<code>annotate</code>), уникнути зайвих запитів.', not: 'Нічого не змінює: жодного <code>save()</code>, <code>create()</code>, <code>delete()</code>. Не приймає <code>request</code>, не повертає <code>HttpResponse</code>.', files: ['hello_app/selectors.py — 12 функцій'], more: deck('layers') },
+  sel: { t: 'selectors.py — читання', nodes: ['sel'], does: 'Відповісти «що показати»: зібрати QuerySet, відфільтрувати за власником, додати лічильники (<code>annotate</code>), уникнути зайвих запитів.', not: 'Нічого не змінює: жодного <code>save()</code>, <code>create()</code>, <code>delete()</code>. Не приймає <code>request</code>, не повертає <code>HttpResponse</code>.', files: ['hello_app/selectors.py — 23 функції'], more: deck('layers') },
   models: { t: 'models.py + SQLite — дані', nodes: ['models', 'db'], does: 'Описати таблиці, зв’язки й обмеження: хто власник, що станеться при видаленні, які значення дозволені.', not: 'Не знає про запити, форми й шаблони. Методів, крім <code>__str__</code>, у моделях проєкту немає.', files: ['hello_app/models.py — 9 моделей', 'hello_app/migrations/', 'db.sqlite3'], more: 'Рівень 3 · Домен (наступний екран)' },
-  tpl: { t: 'Шаблони + context processor — показ', nodes: ['pages', 'dash', 'base', 'ctx', 'comp'], does: 'Перетворити context на HTML. Три рівні: <code>base.html</code> → <code>layouts/dashboard.html</code> → сторінка. <code>sidebar_context</code> додає дані бічної панелі до кожної сторінки.', not: 'Не рахує і не вирішує: лише показує те, що дали. Не ходить у базу сам (виняток — два лічильники в <code>sidebar_context</code>).', files: ['templates/base.html', 'templates/layouts/dashboard.html', 'templates/registration/ — 2 файли', 'templates/components/ — 3 файли (не підключені)', 'hello_app/templates/hello_app/ — 18 сторінок', 'hello_app/context_processors.py'], more: `${deck('crispy')}, ${deck('bs')}` },
+  tpl: { t: 'Шаблони + context processor — показ', nodes: ['pages', 'dash', 'base', 'ctx', 'comp'], does: 'Перетворити context на HTML. Три рівні: <code>base.html</code> → <code>layouts/dashboard.html</code> → сторінка. <code>sidebar_context</code> додає дані бічної панелі до кожної сторінки.', not: 'Не рахує і не вирішує: лише показує те, що дали. Не ходить у базу сам: навіть лічильники <code>sidebar_context</code> бере в селектора.', files: ['templates/base.html', 'templates/layouts/dashboard.html', 'templates/registration/ — 2 файли', 'templates/components/ — 3 файли (не підключені)', 'hello_app/templates/hello_app/ — 18 сторінок', 'hello_app/context_processors.py'], more: `${deck('crispy')}, ${deck('bs')}` },
   static: { t: 'Статика — зовнішній вигляд', nodes: ['static'], does: 'Кольори, відступи, темна тема. Bootstrap — із CDN, власні правила — в <code>app.css</code>.', not: 'Не містить логіки. Сторінка працює й без CSS — лише негарно.', files: ['hello_app/static/hello_app/css/app.css', 'static/css/project.css (не підключений)'], more: deck('bs') },
 };
 /* малюнок до шару: справжній файл і три справжні рядки з нього */
@@ -1444,16 +1443,16 @@ const FILES = [
   ['docs/ARCHITECTURE.md', 'Ця сама карта текстом і діаграмами', 'cfg', 'Потрібна загальна картина без презентації'],
   ['Застосунок hello_app: Python', 'py'],
   ['hello_app/urls.py', '32 маршрути з іменами, app_name = "hello_app"', 'http', 'Додаєш сторінку або міняєш адресу'],
-  ['hello_app/views.py', '32 view-функції: HTTP-шар', 'views', 'Міняєш, що відбувається на сторінці: яка форма, який сервіс, куди redirect, який текст повідомлення'],
+  ['hello_app/views.py', '32 view-функції і помічник found(): HTTP-шар, у базу не ходить', 'views', 'Міняєш, що відбувається на сторінці: яка форма, який сервіс, куди redirect, який текст повідомлення'],
   ['hello_app/forms.py', '9 форм: NoteForm, NotebookForm, TagForm, TodoListForm, TodoItemForm, ShoppingListForm, ShopItemForm, ReminderForm, ShareForm', 'forms', 'Міняєш поля форми, підписи, перевірку або розкладку (Layout)'],
-  ['hello_app/selectors.py', '12 функцій читання', 'sel', 'Міняєш, що і в якому порядку показується, хто що бачить'],
+  ['hello_app/selectors.py', '23 функції читання; правило «хто бачить об’єкт»', 'sel', 'Міняєш, що і в якому порядку показується, хто що бачить'],
   ['hello_app/services.py', '28 функцій запису і бізнес-правила', 'svc', 'Міняєш, як щось створюється, оновлюється, видаляється; додаєш правило'],
   ['hello_app/models.py', '9 моделей: UserProfile, Tag, Notebook, Note, Reminder, TodoList, TodoItem, ShoppingList, ShopItem', 'models', 'Додаєш поле, зв’язок чи обмеження (потім — міграція)'],
   ['hello_app/migrations/0001_initial.py, 0002_…shared_with.py', 'Історія змін таблиць', 'models', 'Руками не редагуєш; створює makemigrations'],
   ['hello_app/context_processors.py', 'sidebar_context: дані бічної панелі для кожної сторінки', 'tpl', 'Міняєш, що видно в sidebar на всіх сторінках'],
   ['hello_app/admin.py', 'Реєструє 8 моделей в адмінці (без UserProfile)', 'models', 'Хочеш бачити модель у /admin/'],
   ['hello_app/apps.py', 'Назва застосунку для Django', 'cfg', 'Майже ніколи'],
-  ['hello_app/tests.py', '14 тестів: сторінки, форми, сервіси, селектори', 'cfg', 'Перевіряєш, що нічого не зламалось: python manage.py test'],
+  ['hello_app/tests.py', '19 тестів: сторінки, форми, сервіси, селектори, правило доступу', 'cfg', 'Перевіряєш, що нічого не зламалось: python manage.py test'],
   ['Шаблони проєкту: templates/', 'tpl'],
   ['templates/base.html', 'Рівень 1: head, Bootstrap із CDN, app.css, блоки', 'tpl', 'Підключаєш CSS чи JS для всього сайту'],
   ['templates/layouts/dashboard.html', 'Рівень 2: sidebar, topbar, пошук, повідомлення', 'tpl', 'Міняєш меню, верхню панель, вигляд повідомлень'],
@@ -1510,10 +1509,10 @@ const WHERE = [
   ['додати або змінити поле нотатки', 'hello_app/models.py → class Note', 'Потім makemigrations і migrate. Далі поле треба провести шарами: forms.py (Meta.fields і Layout), services.py (create_note, update_note), виклик у views.py, шаблон.'],
   ['змінити вигляд форми', 'hello_app/forms.py → self.helper.layout', 'Layout, Fieldset, Row, Column, Field у __init__ форми. У шаблоні лишається {% crispy form %}.'],
   ['змінити підпис або підказку поля', 'hello_app/forms.py → class Meta: labels, help_texts', 'Текст помилки власної перевірки — у методі clean_…, наприклад TagForm.clean_name.'],
-  ['змінити, хто бачить нотатку', 'hello_app/selectors.py → get_user_notes, get_note_detail', 'Фільтр user=user. Редагування і видалення: get_object_or_404(Note, pk=pk, user=request.user) у views.py. Вхід узагалі — @login_required.'],
-  ['змінити, хто бачить спільний список', 'hello_app/selectors.py → get_todo_list_detail, get_shared_todo_lists', 'Умова Q(user=user) | Q(shared_with=user). Хто може відмічати пункти — views.todo_item_toggle.'],
+  ['змінити, хто бачить нотатку', 'hello_app/selectors.py → get_user_notes, get_note_detail', 'Фільтр user=user. Редагування і видалення: selectors.get_own_note; view лише робить found(...) → 404. Вхід узагалі — @login_required.'],
+  ['змінити, хто бачить спільний список', 'hello_app/selectors.py → get_todo_list_detail, get_shared_todo_lists', 'Умова Q(user=user) | Q(shared_with=user). Хто може відмічати пункти — selectors.get_accessible_todo_item, хто видаляти — get_own_todo_item.'],
   ['змінити правило «кому можна ділитися»', 'hello_app/services.py → share_todo_list, share_shopping_list', 'Тут же тексти відмови: сервіс повертає (False, "текст"), view показує його на сторінці.'],
-  ['змінити лічильники в sidebar', 'hello_app/context_processors.py → sidebar_context', 'todo_count і shopping_count рахуються тут. Число нотаток біля записника і тегу — note_count у selectors.get_user_notebooks і get_user_tags. Показ — templates/layouts/dashboard.html.'],
+  ['змінити лічильники в sidebar', 'hello_app/context_processors.py → sidebar_context', 'todo_count і shopping_count дає selectors.get_sidebar_counts. Число нотаток біля записника і тегу — note_count у selectors.get_user_notebooks і get_user_tags. Показ — templates/layouts/dashboard.html.'],
   ['змінити адресу сторінки', 'hello_app/urls.py → path(…, name=…)', 'Міняй перший аргумент path. Посилання в шаблонах ({% url %}) і redirect у view працюють через name — їх чіпати не треба.'],
   ['змінити, куди веде вхід і вихід', 'hello_project/settings.py → LOGIN_URL, LOGIN_REDIRECT_URL, LOGOUT_REDIRECT_URL', 'Сама сторінка входу — templates/registration/login.html.'],
   ['змінити текст повідомлення', 'hello_app/views.py → messages.success(…) у потрібній view', 'Колір alert — MESSAGE_TAGS у settings.py. Місце на сторінці — templates/layouts/dashboard.html.'],
@@ -1555,7 +1554,7 @@ add('where', 'Довідник', el => {
 
 /* ───── ПРАВИЛО ЗАЛЕЖНОСТЕЙ ───── */
 const DEP = {
-  alt: 'Імпорти: hello_project/urls.py підключає hello_app/urls.py, той імпортує views.py; views.py імпортує forms.py, services.py, selectors.py і напряму models.py; forms, services і selectors імпортують models.py; context_processors.py імпортує selectors.py і напряму models.py; models.py не імпортує нічого з проєкту.',
+  alt: 'Імпорти: hello_project/urls.py підключає hello_app/urls.py, той імпортує views.py; views.py імпортує forms.py, services.py і selectors.py, але не models.py; forms, services і selectors імпортують models.py; context_processors.py імпортує лише selectors.py; models.py не імпортує нічого з проєкту.',
   W: 730, H: 428, minScale: 0.5, maxScale: 1.05,
   N: [
     { id: 'purl', x: 88, y: 120, w: 160, h: 56, cat: 'url', ic: '🗺️', t: 'hello_project/ urls.py', s: '' },
@@ -1577,35 +1576,32 @@ const DEP = {
     { from: 'svc', to: 'models', t: 'req', kind: 'r' },
     { from: 'sel', to: 'models', t: 'req', kind: 'r', dy2: 18 },
     { from: 'ctx', to: 'sel', t: 'req', kind: 'up' },
-    { from: 'views', to: 'models', t: 'err', dash: true, pts: [[280, 194], [280, 36], [655, 36], [655, 160]], label: 'views.py імпортує 8 моделей напряму', lp: .52 },
-    { from: 'ctx', to: 'models', t: 'err', dash: true, pts: [[577, 388], [655, 388], [655, 224]], label: 'TodoList, ShoppingList', lp: .62, lo: [-36, 26] },
   ],
 };
 const IMPORTS = [
   ['# hello_project/urls.py', 'dim'], ['path("", include("hello_app.urls", namespace="hello_app"))'],
   ['# hello_app/urls.py', 'dim'], ['from . import views'],
-  ['# hello_app/views.py', 'dim'], ['from .models import Note, Tag, Notebook, TodoList, TodoItem, ...', 'bad'], ['from .forms import NoteForm, NotebookForm, TagForm, ...'], ['from . import selectors, services'],
+  ['# hello_app/views.py — моделей не імпортує', 'dim'], ['from .forms import (NoteForm, NotebookForm, TagForm, ...)'], ['from . import selectors, services', 'ok'],
   ['# hello_app/forms.py', 'dim'], ['from .models import Note, Notebook, Tag, TodoList, ShoppingList, Reminder'],
   ['# hello_app/selectors.py', 'dim'], ['from .models import Note, Notebook, Tag, TodoList, TodoItem, ...'],
   ['# hello_app/services.py', 'dim'], ['from .models import Note, Notebook, Tag, TodoList, TodoItem, ...'],
-  ['# hello_app/context_processors.py', 'dim'], ['from .selectors import get_user_notebooks, get_user_tags'], ['from .models import TodoList, ShoppingList', 'bad'],
+  ['# hello_app/context_processors.py', 'dim'], ['from .selectors import get_user_notebooks, get_user_tags, get_sidebar_counts', 'ok'],
   ['# hello_app/models.py', 'dim'], ['from django.db import models   # жодного імпорту з проєкту', 'ok'],
 ];
 const VIOL = [
-  ['h', 'Читання повз selectors.py'],
-  ['v', '<code>views.note_list</code> — <code>Tag.objects.get(...)</code> і <code>Notebook.objects.get(...)</code> для фільтрів.'],
-  ['v', '16 view беруть об’єкт через <code>get_object_or_404(Модель, ..., user=request.user)</code>: <code>note_edit</code>, <code>note_delete</code>, <code>notebook_edit</code>, <code>notebook_delete</code>, <code>todo_list_edit</code>, <code>todo_list_delete</code>, <code>todo_list_share</code>, <code>todo_item_toggle</code>, <code>todo_item_delete</code>, <code>shopping_list_edit</code>, <code>shopping_list_delete</code>, <code>shopping_list_share</code>, <code>shop_item_toggle</code>, <code>shop_item_delete</code>, <code>reminder_create</code>, <code>reminder_delete</code>.'],
+  ['h', 'Так було → так стало', 'fx'],
+  ['f', '16 view брали об’єкт через <code>get_object_or_404(Модель, ..., user=request.user)</code>. Тепер: <code>found(selectors.get_own_note(request.user, pk))</code> — селектор повертає <code>None</code>, view відповідає 404.'],
+  ['f', '<code>views.note_list</code> робив <code>Tag.objects.get(...)</code> і <code>Notebook.objects.get(...)</code>. Тепер: <code>get_own_tag</code>, <code>get_own_notebook</code>; сміття в <code>?tag=</code> → фільтр не діє.'],
+  ['f', '<code>todo_item_toggle</code>, <code>shop_item_toggle</code> перевіряли «власник або гість» у view. Тепер: <code>get_accessible_todo_item</code>, <code>get_accessible_shop_item</code>.'],
+  ['f', '<code>sidebar_context</code> рахував <code>TodoList.objects…count()</code> сам. Тепер: <code>selectors.get_sidebar_counts(user)</code>.'],
+  ['f', '<code>notebook_create</code> сама зберігала <code>description</code>. Тепер: <code>services.create_notebook(..., description=...)</code>.'],
+  ['h', 'Що ще лишилось', 'rest'],
   ['v', '<code>views.notebook_delete</code> — <code>notebook.notes.count()</code>; <code>todo_list_share</code> і <code>shopping_list_share</code> — <code>.shared_with.all()</code>.'],
-  ['v', '<code>context_processors.sidebar_context</code> — <code>TodoList.objects.filter(...).count()</code> і <code>ShoppingList.objects.filter(...).count()</code>.'],
   ['v', '<code>forms.NoteForm.__init__</code> — <code>Notebook.objects.filter(user=user)</code> і <code>Tag.objects.filter(user=user)</code> для списків вибору.'],
-  ['h', 'Запис повз services.py'],
-  ['v', '<code>views.notebook_create</code> — сама пише <code>notebook.description</code> і викликає <code>notebook.save(...)</code>, бо <code>services.create_notebook</code> не приймає <code>description</code>.'],
   ['v', '<code>views.register</code> — <code>form.save()</code> для <code>UserCreationForm</code>: користувача створює форма, сервісу немає.'],
-  ['h', 'Правила й обчислення у view'],
-  ['v', '<code>views.todo_item_toggle</code>, <code>views.shop_item_toggle</code> — перевірка «власник або <code>shared_with</code>» написана у view.'],
   ['v', '<code>views.shopping_list_detail</code> — <code>total_price</code> рахується у view.'],
   ['v', '<code>views.todo_list_share</code>, <code>views.shopping_list_share</code> — після вдалого POST немає redirect.'],
-  ['h', 'Написано, але не підключено'],
+  ['h', 'Написано, але не підключено', 'un'],
   ['u', '<code>services.toggle_pin_note</code>, <code>services.complete_todo_list</code> — ніхто не викликає; <code>services.archive_note</code> — лише <code>tests.py</code>.'],
   ['u', '<code>selectors.get_pinned_notes</code>, <code>selectors.get_pending_reminders</code> — ніхто не викликає.'],
   ['u', '<code>templates/components/</code> — три файли, жодного <code>{% include %}</code>.'],
@@ -1618,20 +1614,19 @@ add('rule', 'Правило', (el, ctx) => {
   <div class="mhead"><h2>Правило залежностей: стрілки в один бік</h2><p class="lead">Стрілка = рядок <code>import</code>. Верхній шар знає про нижній, нижній про верхній — ніколи. Тому <code>models.py</code> можна читати першим, а сервіс — тестувати без HTTP.</p></div>
   <div class="mgrid half">
     <div class="widget mboardw">
-      <div class="mlegend"><span><i style="border-color:${MCOL.req}"></i>імпорт за правилом</span><span><i class="d" style="border-color:${MCOL.err}"></i>імпорт через шар</span><span>urls → views → forms, services, selectors → models</span></div>
+      <div class="mlegend"><span><i style="border-color:${MCOL.req}"></i>імпорт за правилом</span><span>urls → views → forms, services, selectors → models · views.py моделей не імпортує</span></div>
       <div id="bd"></div>
       <div class="controls"><button class="btn ghost sc" data-k="map" type="button">Схема імпортів</button><button class="btn ghost sc" data-k="code" type="button">Справжні рядки import</button></div>
       <div id="imp" class="scrolly">${codeLines(IMPORTS)}</div>
     </div>
     <div class="widget mpanel">
-      <span class="wlabel">Де проєкт порушує власне правило</span>
+      <span class="wlabel">Шари в проєкті: як було і як є</span>
       <div class="mscroll viol" id="vl">${(() => { let g = -1; const S = [
-        '<span class="lay http">view</span><i>⤳</i><s class="lay sel">selectors.py</s><i>⤳</i><span class="lay orm">ORM</span>',
-        '<span class="lay http">view</span><i>⤳</i><s class="lay svc">services.py</s><i>⤳</i><span class="lay orm">ORM</span>',
-        '<span class="lay http">view</span><i>=</i><span class="lay svc">правило тут</span><i>,</i><s class="lay svc">а не в service</s>',
+        '<span class="lay http">view</span><i>→</i><span class="lay sel">selector</span><i>→</i><span class="lay orm">ORM</span><i>·</i><span class="lay http">None → 404</span>',
+        '<span class="lay http">view / form</span><i>⤳</i><s class="lay sel">selector · service</s><i>⤳</i><span class="lay orm">ORM</span>',
         '<span class="mk2-chip">файл є</span><i>·</i><span class="mk2-chip off">жодна стрілка не веде</span>'];
-        return VIOL.map(v => { if (v[0] === 'h') { g++; return `<h4>${v[1]}</h4>`; } return `<div class="${v[0] === 'u' ? 'un' : ''}"><span class="mk2-strip sm">${S[g]}</span>${v[1]}</div>`; }).join(''); })()}</div>
-      <p class="tip">Це не «погано написано», а чесний стан навчального проєкту. Кожен рядок списку — готова вправа: перенеси в selector або service.</p>
+        return VIOL.map(v => { if (v[0] === 'h') { g++; return `<h4${v[2] === 'fx' ? ' style="color:#1b7a47"' : ''}>${v[1]}</h4>`; } return `<div class="${v[0] === 'u' ? 'un' : ''}"${v[0] === 'f' ? ' style="border-left-color:#2f9e62"' : ''}><span class="mk2-strip sm">${S[g]}</span>${v[1]}</div>`; }).join(''); })()}</div>
+      <p class="tip">Раніше views ходили в базу самі — це виправлено: тепер <b>view у базу не ходить</b>, а стереже це тест <code>AccessRuleTests</code>. Рядки «Що ще лишилось» — готові вправи.</p>
     </div>
   </div>`;
   const bd = mapBoard($('#bd', el), DEP, () => {});

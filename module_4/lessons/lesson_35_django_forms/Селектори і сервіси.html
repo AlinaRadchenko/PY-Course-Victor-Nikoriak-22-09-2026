@@ -697,7 +697,7 @@ add('start', 'Проблема', (el) => {
       <tr><td>Що змінити і за якими правилами?</td><td><span class="lay svc">service</span></td><td><code>services.py</code></td></tr>
       <tr><td>Як це лежить у таблицях?</td><td><span class="lay orm">model</span></td><td><code>models.py</code></td></tr>
     </tbody></table>
-    <p class="note">У проєкті: 12 селекторів, 28 сервісів, 14 тестів. Далі — навіщо їх стільки і як вони працюють разом.</p>
+    <p class="note">У проєкті: 23 селектори, 28 сервісів, 19 тестів. Далі — навіщо їх стільки і як вони працюють разом.</p>
   </div>`;
 });
 
@@ -866,7 +866,7 @@ add('flow', 'Шари', (el, ctx) => flowScene(el, ctx, {
     no: { label: '③ Відмова: правило', seq: [
       { id: 'browser', lead: 'Олена хоче поділитися списком справ — і вписує власне ім’я.', code: ['POST /todo/1/share/', 'username=olena'] },
       { id: 'url', code: ["path('todo/<int:pk>/share/', views.todo_list_share, name='todo_share'),"] },
-      { id: 'view', t: 'View · todo_list_share', lead: 'View знаходить список і створює форму.', code: ['todo = get_object_or_404(TodoList, pk=pk, user=request.user)', 'form = ShareForm(request.POST)', 'if form.is_valid():'] },
+      { id: 'view', t: 'View · todo_list_share', lead: 'View просить селектор дати список (лише власниці; інакше <code>None</code> → 404) і створює форму.', code: ['todo = found(selectors.get_own_todo_list(request.user, pk))', 'form = ShareForm(request.POST)', 'if form.is_valid():'] },
       { id: 'form', t: 'ShareForm', lead: 'Для форми все гаразд: <code>username</code> — непорожній рядок. Форма <b>не знає</b>, чий це список.', code: ["form.cleaned_data['username']   # 'olena'"], note: 'Форма перевіряє <b>дані</b>. Чи можна це <b>зробити</b> — питання до сервісу.' },
       { id: 'svc', t: 'share_todo_list()', lead: 'Сервіс перевіряє правила і <b>відмовляє</b>. Він не кидає помилку — повертає пару «вдалося? / причина».', code: ['try:', '    user = User.objects.get(username=username)', 'except User.DoesNotExist:', "    return False, f'Користувача «{username}» не знайдено.'", 'if user == todo_list.user:', "    return False, 'Не можна поділитись із собою.'", 'todo_list.shared_with.add(user)', "return True, ''"], note: 'Справжній результат виклику: <code>(False, \'Не можна поділитись із собою.\')</code>. У базу пішов 1 запит — пошук користувача; запису не було.' },
       { id: 'tpl', lead: 'View отримала відмову і показує причину на тій самій сторінці. Як саме показати — вирішує view, не сервіс.', code: ['ok, msg = services.share_todo_list(todo, username)', 'if ok:', "    messages.success(request, f'✅ Список поділено з «{username}».')", 'else:', '    error = msg', "return render(request, 'hello_app/share_form.html', {…, 'error': error})"] },
@@ -910,7 +910,7 @@ add('thin', 'Шари', (el) => {
 add('cards', 'Правила', (el) => {
   const K = {
     sel: ['🔎 Selector', [['Що це за річ', 'Функція в <code>selectors.py</code>, яка відповідає на питання «<b>які дані показати?</b>»'], ['Що знає', 'які таблиці з’єднати, які фільтри й сортування потрібні, як уникнути зайвих запитів'], ['Що вміє', 'повернути QuerySet, один об’єкт або <code>None</code>'], ['Правила', 'приймає готові значення (<code>user</code>, <code>pk</code>), а не <code>request</code>; завжди фільтрує за власником'], ['Чого не робить', 'нічого не змінює: жодних <code>save()</code>, <code>create()</code>, <code>update()</code>, <code>delete()</code>']],
-      ['def get_todo_list_detail(user, pk):', '    try:', '        return TodoList.objects.prefetch_related(', "            'items', 'shared_with'", '        ).get(Q(user=user) | Q(shared_with=user), pk=pk)', '    except TodoList.DoesNotExist:', '        return None'], 'Назви починаються з <code>get_</code>: <code>get_user_notes</code>, <code>get_note_detail</code>, <code>get_user_tags</code>… У проєкті їх 12.'],
+      ['def get_todo_list_detail(user, pk):', '    return TodoList.objects.prefetch_related(', "        'items', 'shared_with'", '    ).filter(_shared_or_own(user), pk=pk).distinct().first()'], 'Назви починаються з <code>get_</code>: <code>get_user_notes</code>, <code>get_own_note</code>, <code>get_user_tags</code>… У проєкті їх 23. Немає об’єкта або він чужий — <code>None</code>, а view відповідає 404.'],
     svc: ['⚙️ Service', [['Що це за річ', 'Функція в <code>services.py</code>, яка виконує <b>одну дію</b>: «створити нотатку», «поділитися списком»'], ['Що знає', 'бізнес-правила цієї дії'], ['Що вміє', 'створити, змінити, видалити; зробити кілька кроків в одній транзакції; відмовити з причиною'], ['Правила', 'приймає готові значення, а не <code>request</code> чи форму; назва — дієслово'], ['Чого не робить', 'не рендерить, не робить redirect, не пише <code>messages</code>; не перевіряє формат даних — це зробила форма']],
       ['def add_todo_item(todo_list, *, text, due_date=None):', "    max_pos = todo_list.items.aggregate(m=Max('order_position'))['m'] or 0", '    return TodoItem.objects.create(', '        todo_list=todo_list,', '        text=text,', '        due_date=due_date,', '        order_position=max_pos + 1,', '    )'], 'Назви — дієслова: <code>create_note</code>, <code>share_todo_list</code>, <code>toggle_todo_item</code>… У проєкті їх 28.'],
   };
@@ -1015,7 +1015,7 @@ add('viewrules', 'Правила', (el) => {
     <div class="lk-pic" id="pic"></div>
     <div class="caption" id="cap"></div>
     <span class="wlabel">Перевірка одним поглядом — рядки import у проєкті</span>
-    ${codeLines([['# views.py', 'dim'], ['from . import selectors, services', 'ok'], ['from .forms import NoteForm, NotebookForm, …', 'ok'], ['from .models import Note, Tag, Notebook, TodoList, …   # для get_object_or_404', 'warn'], ['', ''], ['# selectors.py', 'dim'], ['from .models import Note, Notebook, Tag, TodoList, TodoItem, ShoppingList, Reminder', 'ok'], ['', ''], ['# services.py', 'dim'], ['from .models import Note, Notebook, Tag, TodoList, TodoItem, ShoppingList, ShopItem, Reminder', 'ok']])}
+    ${codeLines([['# views.py', 'dim'], ['from . import selectors, services', 'ok'], ['from .forms import NoteForm, NotebookForm, …', 'ok'], ['# моделей views.py не імпортує: у базу не ходить', 'dim'], ['', ''], ['# selectors.py', 'dim'], ['from .models import Note, Notebook, Tag, TodoList, TodoItem, ShoppingList, ShopItem, Reminder', 'ok'], ['', ''], ['# services.py', 'dim'], ['from .models import Note, Notebook, Tag, TodoList, TodoItem, ShoppingList, ShopItem, Reminder', 'ok']])}
     <p class="caption">У <code>selectors.py</code> і <code>services.py</code> немає жодного <code>import</code> з <code>views</code>, <code>forms</code> чи <code>django.shortcuts</code>. Отже, вони справді не залежать від HTTP.</p>
     <p class="tip" style="margin:0">Швидкий тест: якщо у функції сервісу з’явився аргумент <code>request</code> — <span class="key">шар протік</span>. Передавай <code>request.user</code>, а не весь <code>request</code>.</p>
   </div>`;
@@ -1072,14 +1072,14 @@ add('tests', 'Користь', (el) => {
     <div class="caption" id="cap"></div>
     <span class="wlabel">Справжній запуск</span>
     <pre class="raw"><span class="dim">$ python manage.py test</span>
-Found 14 test(s).
+Found 19 test(s).
 System check identified no issues (0 silenced).
-..............
+...................
 ----------------------------------------------------------------------
-Ran 14 tests in 3.348s
+Ran 19 tests in 3.512s
 
 <span class="ok">OK</span></pre>
-    <p class="note">14 тестів: 6 — через HTTP (сторінки, форми), 8 — напряму сервіси й селектори.</p>
+    <p class="note">19 тестів: 6 — через HTTP (сторінки, форми), 8 — напряму сервіси й селектори, 5 — правило доступу (<code>AccessRuleTests</code>).</p>
   </div>
   <div class="widget">
     <span class="wlabel">hello_app/tests.py</span>
@@ -1107,39 +1107,48 @@ add('scale', 'Користь', (el, ctx) => mapScene(el, ctx, {
   LAB: [{ x: 350, y: 124, text: 'ті самі аргументи: user, title, …', t: 'hot' }],
 }));
 
-/* 13. Де проєкт сам порушує правило */
+/* 13. Так було → так стало: views перестали ходити в базу */
 add('honest', 'Чесно', (el) => {
   const H = [
-    ['note_list', 'View сама шукає тег і записник у базі', ['tag = Tag.objects.get(id=int(tag_id), user=request.user)', 'notebook = Notebook.objects.get(id=int(notebook_id), user=request.user)'], 'Це читання — місце йому в селекторі, наприклад <code>get_user_tag(user, tag_id)</code>.'],
-    ['notebook_create', 'View дозаписує поле після сервісу', ["if form.cleaned_data.get('description'):", "    notebook.description = form.cleaned_data['description']", "    notebook.save(update_fields=['description'])"], 'Сервіс <code>create_notebook</code> не приймає <code>description</code> — і view «допомагає». Правильно: додати параметр у сервіс.'],
-    ['todo_item_toggle', 'Перевірка доступу — у view', ['item = get_object_or_404(TodoItem, pk=pk)', 'todo = item.todo_list', 'if todo.user != request.user and not todo.shared_with.filter(pk=request.user.pk).exists():', '    raise Http404'], 'Правило «хто може відмічати пункт» знадобиться й боту — отже, це правило, а не HTTP.'],
-    ['shopping_list_detail', 'View рахує суму покупок', ['total_price = sum(', '    (i.estimated_price or 0) * i.quantity', '    for i in sl.items.all()', '    if not i.is_purchased', ')'], 'Підрахунок для показу — робота селектора (або <code>annotate</code> у запиті).'],
-    ['selectors', 'Два стилі «не знайдено»', ['get_note_detail(user, 99)        # → виняток Note.DoesNotExist', 'get_todo_list_detail(user, 99)   # → None'], 'Обидва працюють, але view мусить пам’ятати, який селектор як поводиться. Краще один стиль на весь файл.'],
+    ['note_edit', 'Брала об’єкт сама (і ще 15 view)', ['note = get_object_or_404(Note, pk=pk, user=request.user)'], ['note = found(selectors.get_own_note(request.user, pk))'], 'Правило «хто бачить об’єкт» тепер в одному місці — у селекторі. Селектор повертає <code>None</code>, а <code>found()</code> у view перетворює його на 404.'],
+    ['note_list', 'Сама шукала тег і записник у базі', ['tag = Tag.objects.get(id=int(tag_id), user=request.user)', 'notebook = Notebook.objects.get(id=int(notebook_id), user=request.user)'], ['tag = selectors.get_own_tag(request.user, tag_id) if tag_id else None', 'notebook = selectors.get_own_notebook(request.user, notebook_id) if notebook_id else None'], 'Сміття в адресі (<code>?tag=abc</code>) чи чужий id → <code>None</code>, фільтр просто не діє.'],
+    ['notebook_create', 'Дозаписувала поле після сервісу', ["if form.cleaned_data.get('description'):", "    notebook.description = form.cleaned_data['description']", "    notebook.save(update_fields=['description'])"], ['notebook = services.create_notebook(', '    user=request.user,', "    title=form.cleaned_data['title'],", "    color=form.cleaned_data.get('color', '#4A90E2'),", "    is_default=form.cleaned_data.get('is_default', False),", "    description=form.cleaned_data.get('description', ''),", ')'], 'Сервіс <code>create_notebook</code> тепер приймає <code>description</code> — view більше нічого не зберігає сама.'],
+    ['todo_item_toggle', 'Перевіряла доступ сама', ['item = get_object_or_404(TodoItem, pk=pk)', 'todo = item.todo_list', 'if todo.user != request.user and not todo.shared_with.filter(pk=request.user.pk).exists():', '    raise Http404'], ['item = found(selectors.get_accessible_todo_item(request.user, pk))'], 'Правило «відмічати може власник або гість» живе в селекторі — його візьме й бот, і API.'],
+    ['selectors', 'Два стилі «не знайдено»', ['get_note_detail(user, 99)        # → виняток Note.DoesNotExist', 'get_todo_list_detail(user, 99)   # → None'], ['get_note_detail(user, 99)        # → None', 'get_todo_list_detail(user, 99)   # → None'], 'Один стиль на весь файл: view не мусить пам’ятати, який селектор як поводиться.'],
+    ['shopping_list_detail', 'Рахує суму покупок — ще не виправлено', ['total_price = sum(', '    (i.estimated_price or 0) * i.quantity', '    for i in sl.items.all()', '    if not i.is_purchased', ')'], null, 'Підрахунок для показу — робота селектора (або <code>annotate</code> у запиті). Готова вправа.'],
   ];
   const HP = [
-    [lkStrip([['view', 'k-http', 'note_list'], '→', ['ORM', 'k-orm', 'Tag.objects.get()']], 'no'), lkStrip([['view', 'k-http', 'note_list'], '→', ['selector', 'k-sel', 'get_user_tag()'], '→', ['ORM', 'k-orm']], 'good')],
+    [lkStrip([['view', 'k-http', 'note_edit'], '→', ['ORM', 'k-orm', 'get_object_or_404()']], 'no'), lkStrip([['view', 'k-http', 'found(…)'], '→', ['selector', 'k-sel', 'get_own_note()'], '→', ['ORM', 'k-orm']], 'good')],
+    [lkStrip([['view', 'k-http', 'note_list'], '→', ['ORM', 'k-orm', 'Tag.objects.get()']], 'no'), lkStrip([['view', 'k-http', 'note_list'], '→', ['selector', 'k-sel', 'get_own_tag()'], '→', ['ORM', 'k-orm']], 'good')],
     [lkStrip([['service', 'k-svc', 'create_notebook'], '→', ['view', 'k-http', 'дозаписує description'], '→', ['ORM', 'k-orm', 'save()']], 'no'), lkStrip([['view', 'k-http'], '→', ['service', 'k-svc', 'create_notebook(description=…)'], '→', ['ORM', 'k-orm']], 'good')],
-    [lkStrip([['view', 'k-http', 'if todo.user != request.user…']], 'no'), lkStrip([['view', 'k-http'], '→', ['service', 'k-svc', 'перевіряє доступ і відмічає']], 'good')],
-    [lkStrip([['view', 'k-http', 'sum(price × quantity)']], 'no'), lkStrip([['view', 'k-http'], '→', ['selector', 'k-sel', 'повертає список і суму']], 'good')],
+    [lkStrip([['view', 'k-http', 'if todo.user != request.user…']], 'no'), lkStrip([['view', 'k-http', 'found(…)'], '→', ['selector', 'k-sel', 'get_accessible_todo_item()']], 'good')],
     [lkStrip([['get_note_detail', 'k-sel', 'виняток DoesNotExist'], '≠', ['get_todo_list_detail', 'k-sel', 'None']], 'no'), lkStrip([['усі селектори', 'k-sel', 'однаково: None']], 'good')],
+    [lkStrip([['view', 'k-http', 'sum(price × quantity)']], 'no'), lkStrip([['view', 'k-http'], '→', ['selector', 'k-sel', 'повертає список і суму']], 'good')],
   ];
   el.innerHTML = `
   <div class="text">
     <p class="eyebrow">Без прикрас</p>
-    <h2>Де наш проєкт сам порушує правило</h2>
-    <p class="lead">Шари — це домовленість, а не закон Django. Навіть у навчальному проєкті логіка подекуди «протекла» у view. Уміти це <b>побачити</b> — уже половина навички.</p>
-    <table class="tbl"><thead><tr><th>Де</th><th>Що не так</th></tr></thead><tbody>
+    <h2>Так було → так стало</h2>
+    <p class="lead">Чесно: раніше в проєкті views подекуди ходили в базу самі — це виправили, і тепер <b>view у базу не ходить</b>: селектор повертає <code>None</code>, view відповідає 404 через <code>found()</code>.</p>
+    <table class="tbl"><thead><tr><th>Де</th><th>Що було</th></tr></thead><tbody>
       ${H.map((h, j) => `<tr class="click" data-j="${j}"><td><code>${h[0]}</code></td><td>${h[1]}</td></tr>`).join('')}
     </tbody></table>
+    <p class="note">Стереже це тест у <code>AccessRuleTests</code>: він читає <code>views.py</code> і перевіряє, що там немає <code>.objects.</code> і get_object_or_404.</p>
   </div>
   <div class="widget">
     <span class="wlabel" id="wl"></span>
     <div class="lk-pic" id="pic"></div>
     <div id="c1"></div>
     <div class="caption" id="cap"></div>
-    <p class="note">Це не помилки — сторінки працюють. Це місця, де наступна зміна коштуватиме дорожче.</p>
   </div>`;
-  const show = j => { $$('tr.click', el).forEach(r => r.classList.toggle('sel', +r.dataset.j === j)); $('#wl', el).textContent = 'Справжній код · ' + H[j][0]; $('#c1', el).innerHTML = codeLines(H[j][2].map(l => [l, 'warn'])); $('#cap', el).innerHTML = '<b>Як краще.</b> ' + H[j][3]; $('#pic', el).innerHTML = `<span class="lk-cap bad">зараз</span>${HP[j][0]}<span class="lk-cap ok">краще</span>${HP[j][1]}`; };
+  const show = j => {
+    $$('tr.click', el).forEach(r => r.classList.toggle('sel', +r.dataset.j === j));
+    const h = H[j], fixed = !!h[3];
+    $('#wl', el).textContent = h[0] + (fixed ? ' · було → стало' : ' · ще лишилось');
+    $('#c1', el).innerHTML = codeLines([[fixed ? '# так було' : '# зараз', 'dim'], ...h[2].map(l => [l, 'warn'])].concat(fixed ? [['', ''], ['# так стало', 'dim'], ...h[3].map(l => [l, 'ok'])] : []));
+    $('#cap', el).innerHTML = (fixed ? '<b>Що змінилось.</b> ' : '<b>Як краще.</b> ') + h[4];
+    $('#pic', el).innerHTML = `<span class="lk-cap bad">${fixed ? 'так було' : 'зараз'}</span>${HP[j][0]}<span class="lk-cap ok">${fixed ? 'так стало' : 'краще'}</span>${HP[j][1]}`;
+  };
   $$('tr.click', el).forEach(r => r.onclick = () => show(+r.dataset.j)); show(0);
 });
 
@@ -1177,25 +1186,25 @@ add('quiz', 'Перевір себе', (el) => quizScene(el, [
   ['Олена ділиться списком сама з собою. Хто відмовить?', ['ShareForm', 'View', 'services.share_todo_list', 'Модель TodoList'], 2, 'Для форми <code>olena</code> — правильний рядок. Правило «не можна собі» живе в сервісі: він повертає <code>(False, \'Не можна поділитись із собою.\')</code>.'],
   ['Навіщо transaction.atomic() у create_notebook?', ['Щоб було швидше', 'Щоб два запити виконались разом або жоден', 'Щоб перевірити форму', 'Щоб не було N+1'], 1, 'Зняти прапорець зі старого записника і створити новий — дві зміни, які не можна розірвати.'],
   ['Що робить тест сервісу простішим за тест view?', ['Він не потребує бази', 'Не треба HTTP: логін, URL, поля форми', 'Він не використовує assert', 'Його не треба запускати'], 1, 'База потрібна, але браузер — ні. Викликаєш функцію і перевіряєш результат.'],
-  ['У view з’явився рядок Tag.objects.get(...). Що це означає?', ['Усе гаразд', 'Читання протекло у view — місце йому в selector', 'Це помилка Django', 'Треба додати transaction.atomic()'], 1, 'Код працюватиме, але запит уже не можна перевикористати й окремо протестувати. Так зроблено в <code>note_list</code> — і це варто виправити.'],
+  ['У view з’явився рядок Tag.objects.get(...). Що це означає?', ['Усе гаразд', 'Читання протекло у view — місце йому в selector', 'Це помилка Django', 'Треба додати transaction.atomic()'], 1, 'Код працюватиме, але запит уже не можна перевикористати й окремо протестувати. Так колись було в <code>note_list</code> — і це виправили: тепер там <code>selectors.get_own_tag</code>.'],
   ['Маленький блог: одна модель, одна форма, жодних правил. Що обрати?', ['Обов’язково сервіси й селектори', 'form.save() у view — цього досить', 'Тільки селектори', 'Тільки сервіси'], 1, 'Шари окупаються, коли є правила, повтори й кілька входів. Без них це зайва вага.'],
 ], 'Сім питань про шари', 'Спершу відповідь — потім пояснення.'));
 
-/* 16. Вправа */
+/* 16. Розбір випадку: чому тут .distinct() */
 add('exercise', 'Перевір себе', (el) => {
   const S = [
-    ['1. Відтвори помилку тестом', 'Допиши в <code>SelectorTests</code> тест: власниця ділиться списком із <b>двома</b> людьми і відкриває його.', ['def test_owner_sees_list_shared_with_two_users(self):', '    todo = services.create_todo_list(user=self.olena, title="Тиждень")', '    User.objects.create_user("ivan", password="pass-12345")', '    services.share_todo_list(todo, "bob")', '    services.share_todo_list(todo, "ivan")', '    self.assertEqual(selectors.get_todo_list_detail(self.olena, todo.pk), todo)'], ''],
-    ['2. Запусти — тест упаде', 'Це справжня помилка проєкту. Через неї сторінка списку в такої власниці відповідає <b>500</b>.', ['$ python manage.py test hello_app.tests.SelectorTests', '', 'hello_app.models.TodoList.MultipleObjectsReturned:', 'get() returned more than one TodoList -- it returned 2!'], 'bad'],
-    ['3. Зрозумій причину', 'Умова <code>Q(user=user) | Q(shared_with=user)</code> з’єднує список з таблицею доступів. Два гості — два рядки того самого списку. <code>.get()</code> чекає рівно один.', ['return TodoList.objects.prefetch_related(', "    'items', 'shared_with'", ').get(Q(user=user) | Q(shared_with=user), pk=pk)'], 'warn'],
-    ['4. Виправ один рядок у selector', 'Додай <code>.distinct()</code> — прибрати повтори. View, шаблон, форма не змінюються взагалі.', ['return TodoList.objects.prefetch_related(', "    'items', 'shared_with'", ').filter(Q(user=user) | Q(shared_with=user), pk=pk).distinct().get()'], 'ok'],
-    ['5. Запусти ще раз', 'Тест зелений. Потім зроби те саме для <code>get_shopping_list_detail</code> — там така сама помилка.', ['$ python manage.py test', '', 'Ran 15 tests …', '', 'OK'], 'ok'],
+    ['1. Ситуація', 'Власниця ділиться списком із <b>двома</b> людьми і відкриває його. Тест із <code>AccessRuleTests</code>:', ['def test_list_shared_with_two_users_opens_for_owner(self):', '    todo = services.create_todo_list(user=self.olena, title="Тиждень")', '    User.objects.create_user("ivan", password="pass-12345")', '    services.share_todo_list(todo, "bob")', '    services.share_todo_list(todo, "ivan")', '    self.assertEqual(selectors.get_todo_list_detail(self.olena, todo.pk), todo)', '    response = self.client.get(reverse("hello_app:todo_detail", args=[todo.pk]))', '    self.assertEqual(response.status_code, 200)'], ''],
+    ['2. Так було — сторінка 500', 'Чесно: раніше в проєкті селектор брав список через <code>.get()</code>, і в такої власниці сторінка списку падала. Це виправлено.', ['# так було', ').get(Q(user=user) | Q(shared_with=user), pk=pk)', '', 'hello_app.models.TodoList.MultipleObjectsReturned:', 'get() returned more than one TodoList -- it returned 2!'], 'bad'],
+    ['3. Причина: JOIN', 'Умова «власник <b>АБО</b> гість» з’єднує список з таблицею доступів. Два гості — два рядки <b>того самого</b> списку, і обидва проходять «власник = Олена». <code>.get()</code> чекає рівно один.', ['# todolist  JOIN  shared_with', '#  «Тиждень» | гість bob   → user = olena ✓', '#  «Тиждень» | гість ivan  → user = olena ✓', '# → 2 рядки, хоча список один'], 'warn'],
+    ['4. Так стало', '<code>.distinct()</code> прибирає повтори, <code>.first()</code> повертає об’єкт або <code>None</code> — і view відповідає 404 через <code>found()</code>. View, шаблон, форма не змінились.', ['def get_todo_list_detail(user, pk):', '    return TodoList.objects.prefetch_related(', "        'items', 'shared_with'", '    ).filter(_shared_or_own(user), pk=pk).distinct().first()'], 'ok'],
+    ['5. Де ще це важливо', 'Та сама умова — у лічильниках sidebar. Без <code>.distinct()</code> список, поділений із двома, порахувався б <b>двічі</b>. Спробуй сам: прибери <code>.distinct()</code> у <code>get_sidebar_counts</code>, напиши тест «лічильник = 1» — він упаде з <code>2 != 1</code>.', ["'todo': TodoList.objects.filter(_shared_or_own(user), is_completed=False).distinct().count(),", '', '$ python manage.py test', 'Ran 19 tests …', 'OK'], 'ok'],
   ];
   let i = 0;
   el.innerHTML = `
   <div class="text">
-    <p class="eyebrow">Вправа</p>
-    <h2>Знайди й полагодь справжню помилку — у селекторі</h2>
-    <p class="lead">П’ять кроків: спершу тест, потім виправлення. Усе відбувається в одному шарі.</p>
+    <p class="eyebrow">Розбір випадку</p>
+    <h2>Чому тут <code>.distinct()</code></h2>
+    <p class="lead">П’ять кроків: ситуація, як було, причина, як стало, де ще це важливо. Усе — в одному шарі, селекторі.</p>
     <div class="flow" id="st">${S.map((s, j) => `<button type="button" class="node" data-j="${j}" style="cursor:pointer;font:inherit;color:inherit"><span class="nt">${s[0]}</span></button>`).join('')}</div>
   </div>
   <div class="widget">
@@ -1203,9 +1212,9 @@ add('exercise', 'Перевір себе', (el) => {
     <div class="caption" id="cap"></div>
     <div id="c1"></div>
     <div class="controls"><button class="btn ghost" id="b" type="button">← Крок</button><button class="btn" id="f" type="button">Крок →</button></div>
-    <p class="note">Помилку і виправлення перевірено на проєкті. Число 15 у кроці 5 — це 14 наявних тестів плюс твій.</p>
+    <p class="note">Тест у <code>AccessRuleTests</code> стереже це місце: поверни <code>.get()</code> — і він упаде.</p>
   </div>`;
-  const show = () => { $$('#st .node', el).forEach((n, k) => { n.classList.toggle('on', k === i); n.classList.toggle('done', k < i); }); const s = S[i]; $('#wl', el).textContent = s[0]; $('#cap', el).innerHTML = s[1]; $('#c1', el).innerHTML = codeLines(s[2].map(l => [l, s[3]])); $('#b', el).disabled = i === 0; $('#f', el).disabled = i === S.length - 1; };
+  const show = () => { $$('#st .node', el).forEach((n, k) => { n.classList.toggle('on', k === i); n.classList.toggle('done', k < i); }); const s = S[i]; $('#wl', el).textContent = s[0]; $('#cap', el).innerHTML = s[1]; $('#c1', el).innerHTML = codeLines(s[2].map(l => [l, l === '# так було' ? 'dim' : s[3]])); $('#b', el).disabled = i === 0; $('#f', el).disabled = i === S.length - 1; };
   $$('#st .node', el).forEach(n => n.onclick = () => { i = +n.dataset.j; show(); });
   $('#b', el).onclick = () => { i--; show(); }; $('#f', el).onclick = () => { i++; show(); };
   show();
@@ -1227,7 +1236,7 @@ add('summary', 'Перевір себе', (el) => {
   </div>
   <div class="widget">
     <span class="wlabel">Де це в проєкті</span>
-    <p><code>hello_app/selectors.py</code> — 12 функцій читання.<br><code>hello_app/services.py</code> — 28 функцій дій.<br><code>hello_app/tests.py</code> — <code>ServiceTests</code> і <code>SelectorTests</code>.<br>Текстом: <code>crispy_notes_project/docs/SELECTORS_AND_SERVICES.md</code>.</p>
+    <p><code>hello_app/selectors.py</code> — 23 функції читання.<br><code>hello_app/services.py</code> — 28 функцій дій.<br><code>hello_app/tests.py</code> — <code>ServiceTests</code>, <code>SelectorTests</code> і <code>AccessRuleTests</code>.<br>Текстом: <code>crispy_notes_project/docs/SELECTORS_AND_SERVICES.md</code>.</p>
     <span class="wlabel">Інші презентації уроку</span>
     <p><b>«Карта проєкту CrispyNotes.html»</b> — уся архітектура на одному екрані.<br><b>«Як працює Crispy.html»</b> — що відбувається до сервісу: як малюється форма.</p>
     <span class="wlabel">Django-книга</span>

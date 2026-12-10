@@ -119,15 +119,15 @@ flowchart LR
 | `hello_project/urls.py` | `admin/`, `accounts/` (вбудований вхід Django), `hello_app` |
 | `hello_app/models.py` | усі моделі застосунку |
 | `hello_app/forms.py` | форми з `FormHelper` + `Layout` (`NoteForm`, `NotebookForm`, `TagForm`, `TodoListForm`, `ShoppingListForm`, `ReminderForm`, `ShareForm` …) |
-| `hello_app/selectors.py` | читання: `get_user_notes`, `get_note_detail`, `get_user_notebooks` … |
+| `hello_app/selectors.py` | читання: `get_user_notes`, `get_note_detail`, `get_own_note`, `get_user_notebooks` … — і правило «хто бачить об'єкт» |
 | `hello_app/services.py` | зміни: `create_note`, `update_note`, `create_notebook`, `share_todo_list` … |
-| `hello_app/views.py` | сторінки (усі — з `@login_required`, крім головної й реєстрації) |
+| `hello_app/views.py` | сторінки (усі — з `@login_required`, крім головної й реєстрації); у базу самі не ходять |
 | `hello_app/context_processors.py` | дані sidebar для кожного шаблону |
 | `templates/base.html`, `templates/layouts/dashboard.html`, `templates/components/*` | рівні 1–2 шаблонів і компоненти |
 | `templates/registration/login.html`, `register.html` | вхід і реєстрація |
 | `hello_app/templates/hello_app/*.html` | сторінки (рівень 3) |
 | `hello_app/static/hello_app/css/app.css`, `static/css/project.css` | стилі: темна тема поверх Bootstrap |
-| `hello_app/tests.py` | 14 тестів: 6 через HTTP (вхід, crispy-розмітка, фільтр записників за власником, створення, sidebar) і 8 напряму на `services` / `selectors` |
+| `hello_app/tests.py` | 19 тестів: 6 через HTTP (вхід, crispy-розмітка, фільтр записників за власником, створення, sidebar), 8 напряму на `services` / `selectors` і 5 на правило доступу (`AccessRuleTests`) |
 | `docs/*.md` | довідники: архітектура, crispy, шари, шаблони |
 
 ### Книга
@@ -271,12 +271,12 @@ python manage.py test
 Має бути так:
 
 ```
-Found 14 test(s).
+Found 19 test(s).
 Creating test database for alias 'default'...
 System check identified no issues (0 silenced).
-..............
+...................
 ----------------------------------------------------------------------
-Ran 14 tests in 3.274s
+Ran 19 tests in 3.512s
 
 OK
 Destroying test database for alias 'default'...
@@ -290,11 +290,12 @@ Destroying test database for alias 'default'...
 | `SidebarContextTests` | 1 | у контексті сторінки `/notes/` є `sidebar_notebooks`, хоча view їх не передавала (context processor) |
 | `ServiceTests` | 5 | бізнес-правила **без HTTP**: чужі теги відкидаються, записник за замовчуванням один, не можна поділитись із собою… |
 | `SelectorTests` | 3 | читання **без HTTP**: тільки свої нотатки, 2 запити замість N+1, доступ до спільного списку |
+| `AccessRuleTests` | 5 | правило доступу: список, поділений з двома, відкривається (раніше — 500); чужа нотатка → 404; гість відмічає пункт, але не видаляє; сміття в `?tag=` ігнорується; у `views.py` немає `.objects.` і `get_object_or_404` |
 
 Лише тести шарів:
 
 ```
-python manage.py test hello_app.tests.ServiceTests hello_app.tests.SelectorTests
+python manage.py test hello_app.tests.ServiceTests hello_app.tests.SelectorTests hello_app.tests.AccessRuleTests
 ```
 
 > Під час запуску Django може показати `RemovedInDjango60Warning` про `CheckConstraint.check` —
@@ -360,6 +361,21 @@ flowchart TD
 | Повертає | QuerySet, об'єкт або `None` | об'єкт або `(ok, причина)` |
 | Ніколи | не змінює базу | не бачить `request`, не робить `redirect` |
 
+View у базу не ходить взагалі — навіть щоб знайти один об'єкт. Селектор повертає `None`, коли об'єкта немає
+або він чужий, а view перетворює `None` на 404 через маленький помічник `found()`:
+
+```python
+def found(obj):
+    """None від селектора → сторінка 404. Інакше — сам об'єкт."""
+    if obj is None:
+        raise Http404
+    return obj
+```
+
+```python
+note = found(selectors.get_own_note(request.user, pk))
+```
+
 Як це виглядає у view (`hello_app/views.py`, `note_create`):
 
 ```python
@@ -388,7 +404,7 @@ def test_create_note_ignores_foreign_tags(self):
     self.assertEqual([tag.name for tag in note.tags.all()], ["робота"])
 ```
 
-Усі 12 селекторів і 28 сервісів, транзакції, чесний список місць, де проєкт порушує власне правило, і вправи —
+Усі 23 селектори і 28 сервісів, транзакції, «так було → так стало» (як views перестали ходити в базу) і вправи —
 [docs/SELECTORS_AND_SERVICES.md](docs/SELECTORS_AND_SERVICES.md). Презентація — [«Селектори і сервіси»](../Селектори%20і%20сервіси.html).
 
 ## Crispy коротко
@@ -480,7 +496,6 @@ HTML стає результатом, який генерує crispy.
 | Форма без стилів, хоча класи `form-control` у HTML є | не підключено Bootstrap CSS: crispy додає класи, а не CSS | перевір `<link … bootstrap.min.css>` у `templates/base.html` і доступ до інтернету (CDN) |
 | Кнопка має два кольори одразу: `class="btn btn-primary btn btn-outline-primary btn-sm"` | `css_class` у `Submit` **дописує** класи до типових `btn btn-primary`, а не замінює їх | так працює `Submit`; потрібна інша кнопка — `StrictButton` (див. [docs/CRISPY.md](docs/CRISPY.md)) |
 | Пошук `пла` не знаходить нотатку «План» | SQLite не вміє порівнювати кирилицю без урахування регістру (`icontains`) | шукай з тим самим регістром; у PostgreSQL працює |
-| Власник списку справ отримує помилку 500 після того, як поділився з двома користувачами | відома помилка в `selectors.get_todo_list_detail` (бракує `.distinct()`) | це вправа: [docs/SELECTORS_AND_SERVICES.md](docs/SELECTORS_AND_SERVICES.md#10-перевір-себе-і-вправа) |
 
 ---
 
@@ -1378,10 +1393,10 @@ reminder_form.helper.form_action = reverse('hello_app:reminder_create', args=[pk
 
 ```python
 from django.db import OperationalError
-from django.db.models import Q
-from .selectors import get_user_notebooks, get_user_tags
-from .models import TodoList, ShoppingList
+from .selectors import get_user_notebooks, get_user_tags, get_sidebar_counts
 ```
+
+У базу context processor сам не ходить: записники, теги й лічильники дають селектори.
 
 Використання у будь-якому шаблоні (без передачі з View):
 
@@ -2047,9 +2062,9 @@ git commit -m "Адмінка: реєстрація моделей"
 
 ### С7 — Шари читання і запису: `selectors.py` і `services.py`
 
-View не пише ORM-запити сама:
+View не пише ORM-запити сама — жодного `Model.objects` і жодного `get_object_or_404` у `views.py`:
 
-- **`selectors.py`** — тільки читання (`SELECT`): `select_related`/`prefetch_related` проти N+1, `annotate(Count(...))` для лічильників у sidebar.
+- **`selectors.py`** — тільки читання (`SELECT`): `select_related`/`prefetch_related` проти N+1, `annotate(Count(...))` для лічильників у sidebar. Тут же правило «хто бачить об'єкт»: `get_own_note`, `get_own_notebook`, `get_todo_list_detail` … повертають `None`, якщо об'єкта немає або він чужий.
 - **`services.py`** — тільки зміни (`INSERT`/`UPDATE`/`DELETE`): `transaction.atomic()`, перевірка, що теги належать саме цьому користувачу.
 
 Так ту саму логіку можна викликати з view, тесту чи (пізніше) API. Детально — урок 45.
@@ -2075,7 +2090,9 @@ Selector відповідає на питання «ЩО ПОКАЗАТИ?».
   1. Тільки читає. Ніяких .save(), .create(), .update(), .delete().
   2. Приймає прості аргументи (user, pk, фільтри) — не request.
   3. Повертає QuerySet, об'єкт моделі або None — не HttpResponse.
+     Один об'єкт не знайдено або він чужий → None. Як відповісти (404) — вирішує view.
   4. Завжди фільтрує за власником (user=...) — чужих записів не віддає.
+     Правило «хто бачить цей об'єкт» живе ТІЛЬКИ тут: views у базу самі не ходять.
   5. Сам дбає про кількість запитів: select_related / prefetch_related / annotate.
 
 Хто викликає: views.py і context_processors.py.
@@ -2085,7 +2102,20 @@ Selector відповідає на питання «ЩО ПОКАЗАТИ?».
 from django.db.models import Count, Q, Prefetch
 from django.utils import timezone
 
-from .models import Note, Notebook, Tag, TodoList, TodoItem, ShoppingList, Reminder
+from .models import Note, Notebook, Tag, TodoList, TodoItem, ShoppingList, ShopItem, Reminder
+
+
+def _pk(value):
+    """Рядок з адреси (?tag=3) → число; сміття (?tag=abc) → None."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _shared_or_own(user):
+    """Умова доступу до списку: користувач — власник АБО з ним поділились."""
+    return Q(user=user) | Q(shared_with=user)
 
 
 def get_user_notes(user, *, archived=False, notebook=None, tag=None, search=None):
@@ -2114,7 +2144,7 @@ def get_note_detail(user, note_id):
     """Одна нотатка користувача разом із записником, тегами і майбутніми нагадуваннями.
 
     Нагадування лежать у note.upcoming_reminders (лише ті, що ще попереду).
-    Чужа або неіснуюча нотатка → виняток Note.DoesNotExist (view перетворює його на 404).
+    Чужа або неіснуюча нотатка → None (view відповідає 404).
     """
     return Note.objects.select_related(
         'notebook', 'user'
@@ -2127,7 +2157,12 @@ def get_note_detail(user, note_id):
             ).order_by('remind_at'),
             to_attr='upcoming_reminders'
         )
-    ).get(id=note_id, user=user)
+    ).filter(id=note_id, user=user).first()
+
+
+def get_own_note(user, pk):
+    """Нотатка користувача, щоб її змінити чи видалити, або додати нагадування. Чужа → None."""
+    return Note.objects.filter(pk=_pk(pk), user=user).first()
 
 
 def get_pinned_notes(user, limit=5):
@@ -2145,6 +2180,16 @@ def get_user_notebooks(user):
     return Notebook.objects.filter(user=user).annotate(
         note_count=Count('notes', filter=Q(notes__is_archived=False))
     ).order_by('-is_default', 'title')
+
+
+def get_own_notebook(user, pk):
+    """Записник користувача (редагування, видалення, фільтр ?notebook=). Чужий або сміття в pk → None."""
+    return Notebook.objects.filter(pk=_pk(pk), user=user).first()
+
+
+def get_own_tag(user, pk):
+    """Тег користувача для фільтра ?tag=. Чужий або сміття в pk → None."""
+    return Tag.objects.filter(pk=_pk(pk), user=user).first()
 
 
 def get_user_tags(user):
@@ -2174,13 +2219,29 @@ def get_todo_list_detail(user, pk):
     """Список справ з пунктами — якщо користувач власник або список з ним поділено.
 
     Немає доступу або списку не існує → None (view повертає 404).
+    .distinct(): умова «АБО shared_with» з'єднує таблицю доступів, і список,
+    поділений з двома людьми, без distinct прийшов би двічі.
     """
-    try:
-        return TodoList.objects.prefetch_related(
-            'items', 'shared_with'
-        ).get(Q(user=user) | Q(shared_with=user), pk=pk)
-    except TodoList.DoesNotExist:
-        return None
+    return TodoList.objects.prefetch_related(
+        'items', 'shared_with'
+    ).filter(_shared_or_own(user), pk=pk).distinct().first()
+
+
+def get_own_todo_list(user, pk):
+    """Список справ, яким користувач ВОЛОДІЄ (редагувати, видаляти, ділитися). Гість → None."""
+    return TodoList.objects.filter(pk=pk, user=user).first()
+
+
+def get_accessible_todo_item(user, pk):
+    """Пункт справи, який можна відмітити: список власний або поділений з користувачем."""
+    return TodoItem.objects.select_related('todo_list').filter(
+        Q(todo_list__user=user) | Q(todo_list__shared_with=user), pk=pk
+    ).distinct().first()
+
+
+def get_own_todo_item(user, pk):
+    """Пункт справи з власного списку (видаляти може лише власник)."""
+    return TodoItem.objects.filter(pk=pk, todo_list__user=user).first()
 
 
 def get_user_shopping_lists(user):
@@ -2203,13 +2264,41 @@ def get_shopping_list_detail(user, pk):
     """Список покупок з товарами — для власника або того, з ким поділились.
 
     Немає доступу або списку не існує → None (view повертає 404).
+    .distinct() — з тієї ж причини, що й у get_todo_list_detail.
     """
-    try:
-        return ShoppingList.objects.prefetch_related(
-            'items', 'shared_with'
-        ).get(Q(user=user) | Q(shared_with=user), pk=pk)
-    except ShoppingList.DoesNotExist:
-        return None
+    return ShoppingList.objects.prefetch_related(
+        'items', 'shared_with'
+    ).filter(_shared_or_own(user), pk=pk).distinct().first()
+
+
+def get_own_shopping_list(user, pk):
+    """Список покупок, яким користувач ВОЛОДІЄ (редагувати, видаляти, ділитися)."""
+    return ShoppingList.objects.filter(pk=pk, user=user).first()
+
+
+def get_accessible_shop_item(user, pk):
+    """Товар, який можна відмітити купленим: список власний або поділений з користувачем."""
+    return ShopItem.objects.select_related('shopping_list').filter(
+        Q(shopping_list__user=user) | Q(shopping_list__shared_with=user), pk=pk
+    ).distinct().first()
+
+
+def get_own_shop_item(user, pk):
+    """Товар з власного списку (видаляти може лише власник)."""
+    return ShopItem.objects.filter(pk=pk, shopping_list__user=user).first()
+
+
+def get_own_reminder(user, pk):
+    """Нагадування до нотатки користувача."""
+    return Reminder.objects.filter(pk=pk, note__user=user).first()
+
+
+def get_sidebar_counts(user):
+    """Лічильники для sidebar: незавершені списки справ і всі списки покупок (власні + поділені)."""
+    return {
+        'todo': TodoList.objects.filter(_shared_or_own(user), is_completed=False).distinct().count(),
+        'shopping': ShoppingList.objects.filter(_shared_or_own(user)).distinct().count(),
+    }
 
 
 def get_pending_reminders():
@@ -2308,7 +2397,7 @@ def archive_note(note):
     Note.objects.filter(pk=note.pk).update(is_archived=True)
 
 
-def create_notebook(*, user, title, color='#4A90E2', is_default=False):
+def create_notebook(*, user, title, description='', color='#4A90E2', is_default=False):
     """Створює записник.
 
     Правило: записник за замовчуванням у користувача один — якщо is_default=True,
@@ -2317,7 +2406,9 @@ def create_notebook(*, user, title, color='#4A90E2', is_default=False):
     with transaction.atomic():
         if is_default:
             Notebook.objects.filter(user=user, is_default=True).update(is_default=False)
-        return Notebook.objects.create(user=user, title=title, color=color, is_default=is_default)
+        return Notebook.objects.create(
+            user=user, title=title, description=description, color=color, is_default=is_default
+        )
 
 
 def update_notebook(notebook, *, title, description='', color, is_default):
@@ -2984,9 +3075,7 @@ Sidebar data (notebooks + tags) available in every template.
 Детальна документація: ADVANCED_TEMPLATES.md §1
 """
 from django.db import OperationalError
-from django.db.models import Q
-from .selectors import get_user_notebooks, get_user_tags
-from .models import TodoList, ShoppingList
+from .selectors import get_user_notebooks, get_user_tags, get_sidebar_counts
 
 
 def sidebar_context(request):
@@ -3001,12 +3090,8 @@ def sidebar_context(request):
 
     user = request.user
     try:
-        todo_count = TodoList.objects.filter(
-            Q(user=user) | Q(shared_with=user), is_completed=False
-        ).distinct().count()
-        shopping_count = ShoppingList.objects.filter(
-            Q(user=user) | Q(shared_with=user)
-        ).distinct().count()
+        counts = get_sidebar_counts(user)
+        todo_count, shopping_count = counts['todo'], counts['shopping']
     except OperationalError:
         todo_count = 0
         shopping_count = 0
@@ -3031,29 +3116,37 @@ git commit -m "Context processor для sidebar"
 
 ### С10 — View: `hello_app/views.py`
 
-Тонкі view: прочитати запит → викликати selector/service → `render` або `redirect`. Усі сторінки, крім головної й реєстрації, під `@login_required`. Шаблон PRG (POST → redirect → GET) і `messages` — як у `django_bootstrap_project`.
+Тонкі view: прочитати запит → викликати selector/service → `render` або `redirect`. Один об'єкт view бере тільки через селектор і помічник `found()`: селектор повернув `None` → `Http404`. Усі сторінки, крім головної й реєстрації, під `@login_required`. Шаблон PRG (POST → redirect → GET) і `messages` — як у `django_bootstrap_project`.
 
 ```python title="hello_app/views.py"
 """
 views.py — HTTP шар (тільки request/response).
 
 Тонкі view функції — вся логіка делегована selectors/services.
+View сам у базу не ходить: прочитати — selectors, змінити — services.
+Селектор повертає None, коли об'єкта немає або він чужий; view перетворює це на 404 (found).
 Деталі архітектурних патернів — урок 45 і крок 3 Django-книги.
 """
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
 
-from .models import Note, Tag, Notebook, TodoList, TodoItem, ShoppingList, ShopItem, Reminder
 from .forms import (
     NoteForm, NotebookForm, TagForm,
     TodoListForm, TodoItemForm, ShoppingListForm, ShopItemForm,
     ReminderForm, ShareForm,
 )
 from . import selectors, services
+
+
+def found(obj):
+    """None від селектора → сторінка 404. Інакше — сам об'єкт."""
+    if obj is None:
+        raise Http404
+    return obj
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -3091,19 +3184,9 @@ def note_list(request):
     tag_id = request.GET.get('tag')
     notebook_id = request.GET.get('notebook')
 
-    tag = None
-    if tag_id:
-        try:
-            tag = Tag.objects.get(id=int(tag_id), user=request.user)
-        except (Tag.DoesNotExist, ValueError):
-            pass
-
-    notebook = None
-    if notebook_id:
-        try:
-            notebook = Notebook.objects.get(id=int(notebook_id), user=request.user)
-        except (Notebook.DoesNotExist, ValueError):
-            pass
+    # чужий або зіпсований ?tag= / ?notebook= → None, тобто фільтр просто не діє
+    tag = selectors.get_own_tag(request.user, tag_id) if tag_id else None
+    notebook = selectors.get_own_notebook(request.user, notebook_id) if notebook_id else None
 
     notes = selectors.get_user_notes(
         request.user,
@@ -3126,10 +3209,7 @@ def note_list(request):
 
 @login_required
 def note_detail(request, pk):
-    try:
-        note = selectors.get_note_detail(request.user, pk)
-    except Note.DoesNotExist:
-        raise Http404("Нотатку не знайдено")
+    note = found(selectors.get_note_detail(request.user, pk))
 
     from django.urls import reverse
     reminder_form = ReminderForm()
@@ -3171,7 +3251,7 @@ def note_create(request):
 
 @login_required
 def note_edit(request, pk):
-    note = get_object_or_404(Note, pk=pk, user=request.user)
+    note = found(selectors.get_own_note(request.user, pk))
 
     if request.method == 'POST':
         form = NoteForm(request.POST, instance=note, user=request.user)
@@ -3202,7 +3282,7 @@ def note_edit(request, pk):
 
 @login_required
 def note_delete(request, pk):
-    note = get_object_or_404(Note, pk=pk, user=request.user)
+    note = found(selectors.get_own_note(request.user, pk))
 
     if request.method == 'POST':
         title = note.title
@@ -3233,10 +3313,8 @@ def notebook_create(request):
                 title=form.cleaned_data['title'],
                 color=form.cleaned_data.get('color', '#4A90E2'),
                 is_default=form.cleaned_data.get('is_default', False),
+                description=form.cleaned_data.get('description', ''),
             )
-            if form.cleaned_data.get('description'):
-                notebook.description = form.cleaned_data['description']
-                notebook.save(update_fields=['description'])
             messages.success(request, f'Записник "{notebook.title}" створено!')
             return redirect('hello_app:notebook_list')
     else:
@@ -3249,7 +3327,7 @@ def notebook_create(request):
 
 @login_required
 def notebook_edit(request, pk):
-    notebook = get_object_or_404(Notebook, pk=pk, user=request.user)
+    notebook = found(selectors.get_own_notebook(request.user, pk))
 
     if request.method == 'POST':
         form = NotebookForm(request.POST, instance=notebook)
@@ -3274,7 +3352,7 @@ def notebook_edit(request, pk):
 
 @login_required
 def notebook_delete(request, pk):
-    notebook = get_object_or_404(Notebook, pk=pk, user=request.user)
+    notebook = found(selectors.get_own_notebook(request.user, pk))
 
     if request.method == 'POST':
         title = notebook.title
@@ -3358,9 +3436,7 @@ def todo_list_create(request):
 
 @login_required
 def todo_list_detail(request, pk):
-    todo = selectors.get_todo_list_detail(request.user, pk)
-    if todo is None:
-        raise Http404
+    todo = found(selectors.get_todo_list_detail(request.user, pk))
     item_form = TodoItemForm()
     return render(request, 'hello_app/todo_detail.html', {
         'todo': todo,
@@ -3371,7 +3447,7 @@ def todo_list_detail(request, pk):
 
 @login_required
 def todo_list_edit(request, pk):
-    todo = get_object_or_404(TodoList, pk=pk, user=request.user)
+    todo = found(selectors.get_own_todo_list(request.user, pk))
     if request.method == 'POST':
         form = TodoListForm(request.POST, instance=todo)
         if form.is_valid():
@@ -3391,7 +3467,7 @@ def todo_list_edit(request, pk):
 
 @login_required
 def todo_list_delete(request, pk):
-    todo = get_object_or_404(TodoList, pk=pk, user=request.user)
+    todo = found(selectors.get_own_todo_list(request.user, pk))
     if request.method == 'POST':
         title = todo.title
         services.delete_todo_list(todo)
@@ -3402,9 +3478,7 @@ def todo_list_delete(request, pk):
 
 @login_required
 def todo_item_add(request, list_pk):
-    todo = selectors.get_todo_list_detail(request.user, list_pk)
-    if todo is None:
-        raise Http404
+    todo = found(selectors.get_todo_list_detail(request.user, list_pk))
     if request.method == 'POST':
         form = TodoItemForm(request.POST)
         if form.is_valid():
@@ -3418,10 +3492,8 @@ def todo_item_add(request, list_pk):
 
 @login_required
 def todo_item_toggle(request, pk):
-    item = get_object_or_404(TodoItem, pk=pk)
+    item = found(selectors.get_accessible_todo_item(request.user, pk))
     todo = item.todo_list
-    if todo.user != request.user and not todo.shared_with.filter(pk=request.user.pk).exists():
-        raise Http404
     if request.method == 'POST':
         services.toggle_todo_item(item)
     return redirect('hello_app:todo_detail', pk=todo.pk)
@@ -3429,7 +3501,7 @@ def todo_item_toggle(request, pk):
 
 @login_required
 def todo_item_delete(request, pk):
-    item = get_object_or_404(TodoItem, pk=pk, todo_list__user=request.user)
+    item = found(selectors.get_own_todo_item(request.user, pk))
     list_pk = item.todo_list_id
     if request.method == 'POST':
         services.delete_todo_item(item)
@@ -3438,7 +3510,7 @@ def todo_item_delete(request, pk):
 
 @login_required
 def todo_list_share(request, pk):
-    todo = get_object_or_404(TodoList, pk=pk, user=request.user)
+    todo = found(selectors.get_own_todo_list(request.user, pk))
     error = None
     if request.method == 'POST':
         form = ShareForm(request.POST)
@@ -3496,9 +3568,7 @@ def shopping_list_create(request):
 
 @login_required
 def shopping_list_detail(request, pk):
-    sl = selectors.get_shopping_list_detail(request.user, pk)
-    if sl is None:
-        raise Http404
+    sl = found(selectors.get_shopping_list_detail(request.user, pk))
     item_form = ShopItemForm()
     total_price = sum(
         (i.estimated_price or 0) * i.quantity
@@ -3515,7 +3585,7 @@ def shopping_list_detail(request, pk):
 
 @login_required
 def shopping_list_edit(request, pk):
-    sl = get_object_or_404(ShoppingList, pk=pk, user=request.user)
+    sl = found(selectors.get_own_shopping_list(request.user, pk))
     if request.method == 'POST':
         form = ShoppingListForm(request.POST, instance=sl)
         if form.is_valid():
@@ -3535,7 +3605,7 @@ def shopping_list_edit(request, pk):
 
 @login_required
 def shopping_list_delete(request, pk):
-    sl = get_object_or_404(ShoppingList, pk=pk, user=request.user)
+    sl = found(selectors.get_own_shopping_list(request.user, pk))
     if request.method == 'POST':
         title = sl.title
         services.delete_shopping_list(sl)
@@ -3546,9 +3616,7 @@ def shopping_list_delete(request, pk):
 
 @login_required
 def shop_item_add(request, list_pk):
-    sl = selectors.get_shopping_list_detail(request.user, list_pk)
-    if sl is None:
-        raise Http404
+    sl = found(selectors.get_shopping_list_detail(request.user, list_pk))
     if request.method == 'POST':
         form = ShopItemForm(request.POST)
         if form.is_valid():
@@ -3564,10 +3632,8 @@ def shop_item_add(request, list_pk):
 
 @login_required
 def shop_item_toggle(request, pk):
-    item = get_object_or_404(ShopItem, pk=pk)
+    item = found(selectors.get_accessible_shop_item(request.user, pk))
     sl = item.shopping_list
-    if sl.user != request.user and not sl.shared_with.filter(pk=request.user.pk).exists():
-        raise Http404
     if request.method == 'POST':
         services.toggle_shop_item_purchased(item)
     return redirect('hello_app:shopping_detail', pk=sl.pk)
@@ -3575,7 +3641,7 @@ def shop_item_toggle(request, pk):
 
 @login_required
 def shop_item_delete(request, pk):
-    item = get_object_or_404(ShopItem, pk=pk, shopping_list__user=request.user)
+    item = found(selectors.get_own_shop_item(request.user, pk))
     list_pk = item.shopping_list_id
     if request.method == 'POST':
         services.delete_shop_item(item)
@@ -3584,7 +3650,7 @@ def shop_item_delete(request, pk):
 
 @login_required
 def shopping_list_share(request, pk):
-    sl = get_object_or_404(ShoppingList, pk=pk, user=request.user)
+    sl = found(selectors.get_own_shopping_list(request.user, pk))
     error = None
     if request.method == 'POST':
         form = ShareForm(request.POST)
@@ -3613,7 +3679,7 @@ def shopping_list_share(request, pk):
 
 @login_required
 def reminder_create(request, note_pk):
-    note = get_object_or_404(Note, pk=note_pk, user=request.user)
+    note = found(selectors.get_own_note(request.user, note_pk))
     if request.method == 'POST':
         form = ReminderForm(request.POST)
         if form.is_valid():
@@ -3629,7 +3695,7 @@ def reminder_create(request, note_pk):
 
 @login_required
 def reminder_delete(request, pk):
-    reminder = get_object_or_404(Reminder, pk=pk, note__user=request.user)
+    reminder = found(selectors.get_own_reminder(request.user, pk))
     note_pk = reminder.note_id
     if request.method == 'POST':
         services.delete_reminder(reminder)
@@ -5850,7 +5916,8 @@ git commit -m "Стилі: app.css і project.css"
 Дві групи тестів:
 
 - **через HTTP** (тестовий клієнт відкриває сторінки): гостя перекидає на вхід, crispy-форма малює три `fieldset`, записники у формі — лише свої, нотатка створюється, sidebar є в контексті;
-- **без HTTP** (`ServiceTests`, `SelectorTests`): функції з `services.py` і `selectors.py` викликаються напряму, як звичайний Python. Це і є вигода шарів із С7.
+- **без HTTP** (`ServiceTests`, `SelectorTests`): функції з `services.py` і `selectors.py` викликаються напряму, як звичайний Python. Це і є вигода шарів із С7;
+- **правило доступу** (`AccessRuleTests`): селектор повертає `None` для чужого, view відповідає 404; список, поділений з двома людьми, відкривається; у `views.py` немає `.objects.` і `get_object_or_404`.
 
 ```python title="hello_app/tests.py"
 """Тести проєкту: форми і шаблони (через HTTP) та шари selectors / services (без HTTP).
@@ -5863,6 +5930,8 @@ git commit -m "Стилі: app.css і project.css"
 
     python manage.py test
 """
+import pathlib
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -5990,6 +6059,45 @@ class SelectorTests(TestCase):
         services.share_todo_list(todo, "bob")
         self.assertEqual(selectors.get_todo_list_detail(self.bob, todo.pk), todo)
         self.assertIsNone(selectors.get_todo_list_detail(ivan, todo.pk))
+
+
+class AccessRuleTests(NotesTestCase):
+    """Правило «хто бачить об'єкт» живе в selectors, а views лише відповідають 404."""
+
+    def test_list_shared_with_two_users_opens_for_owner(self):
+        # раніше: .get() з умовою «власник АБО shared_with» повертав список двічі → 500
+        todo = services.create_todo_list(user=self.olena, title="Тиждень")
+        User.objects.create_user("ivan", password="pass-12345")
+        services.share_todo_list(todo, "bob")
+        services.share_todo_list(todo, "ivan")
+        self.assertEqual(selectors.get_todo_list_detail(self.olena, todo.pk), todo)
+        response = self.client.get(reverse("hello_app:todo_detail", args=[todo.pk]))
+        self.assertEqual(response.status_code, 200)
+
+    def test_foreign_note_edit_is_404(self):
+        note = services.create_note(user=self.bob, title="Чужа")
+        self.assertIsNone(selectors.get_own_note(self.olena, note.pk))
+        response = self.client.get(reverse("hello_app:note_edit", args=[note.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_guest_can_toggle_item_but_not_delete_it(self):
+        todo = services.create_todo_list(user=self.bob, title="Покупки на дачу")
+        item = services.add_todo_item(todo, text="Купити цвяхи")
+        services.share_todo_list(todo, "olena")
+        self.client.post(reverse("hello_app:todo_item_toggle", args=[item.pk]))
+        item.refresh_from_db()
+        self.assertTrue(item.is_done)
+        response = self.client.post(reverse("hello_app:todo_item_delete", args=[item.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_bad_filter_in_address_is_ignored(self):
+        response = self.client.get(reverse("hello_app:note_list") + "?tag=abc&notebook=999")
+        self.assertEqual(response.status_code, 200)
+
+    def test_views_never_query_the_database_directly(self):
+        source = (pathlib.Path(__file__).parent / "views.py").read_text(encoding="utf-8")
+        self.assertNotIn(".objects.", source)
+        self.assertNotIn("get_object_or_404", source)
 ```
 
 ```
@@ -5999,12 +6107,12 @@ python manage.py test
 Має закінчитись так:
 
 ```
-Found 14 test(s).
+Found 19 test(s).
 Creating test database for alias 'default'...
 System check identified no issues (0 silenced).
-..............
+...................
 ----------------------------------------------------------------------
-Ran 14 tests in 3.274s
+Ran 19 tests in 3.512s
 
 OK
 Destroying test database for alias 'default'...
@@ -6088,7 +6196,7 @@ crispy_notes_project/
 │   │                                ReminderForm, ShareForm
 │   ├── views.py                  ← note CRUD + todo CRUD + shopping CRUD + reminders + register
 │   ├── urls.py
-│   ├── tests.py                  ← 14 тестів: сторінки (HTTP) + services і selectors (без HTTP)
+│   ├── tests.py                  ← 19 тестів: сторінки (HTTP) + services і selectors (без HTTP) + правило доступу
 │   ├── migrations/
 │   │   ├── 0001_initial.py
 │   │   └── 0002_shoppinglist_shared_with_todolist_shared_with.py  ← M2M shared_with

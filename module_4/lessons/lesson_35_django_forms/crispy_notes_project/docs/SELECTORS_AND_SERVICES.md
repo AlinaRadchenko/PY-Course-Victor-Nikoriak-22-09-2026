@@ -16,7 +16,7 @@
 5. [Усі селектори](#5-усі-селектори)
 6. [Усі сервіси](#6-усі-сервіси)
 7. [Транзакції і тести без HTTP](#7-транзакції-і-тести-без-http)
-8. [Де проєкт порушує власне правило](#8-де-проєкт-порушує-власне-правило)
+8. [Так було → так стало: views не ходять у базу](#8-так-було--так-стало-views-не-ходять-у-базу)
 9. [Коли це зайве](#9-коли-це-зайве)
 10. [Перевір себе і вправа](#10-перевір-себе-і-вправа)
 
@@ -282,29 +282,44 @@ else:
 
 ## 5. Усі селектори
 
-`hello_app/selectors.py` — 12 функцій.
+`hello_app/selectors.py` — 23 функції і два помічники: `_pk(value)` (рядок з адреси → число, сміття → `None`)
+і `_shared_or_own(user)` (умова «власник АБО з ним поділились»).
+
+Правило для одного об'єкта однакове скрізь: **немає або чужий → `None`**. Як на це відповісти (404) — вирішує view.
 
 | Функція | Що повертає |
 |---|---|
 | **Нотатки** | |
 | `get_user_notes(user, *, archived=False, notebook=None, tag=None, search=None)` | нотатки для списку `/notes/`: закріплені → за пріоритетом → нові зверху; записник і теги — без N+1 |
-| `get_note_detail(user, note_id)` | одна нотатка із записником, тегами і майбутніми нагадуваннями (`note.upcoming_reminders`); чужа або відсутня → `Note.DoesNotExist` |
+| `get_note_detail(user, note_id)` | одна нотатка із записником, тегами і майбутніми нагадуваннями (`note.upcoming_reminders`); чужа або відсутня → `None` |
+| `get_own_note(user, pk)` | нотатка користувача, щоб змінити, видалити чи додати нагадування; чужа → `None` |
 | `get_pinned_notes(user, limit=5)` | закріплені неархівні нотатки. **Ніде не викликається** |
 | **Записники і теги** | |
 | `get_user_notebooks(user)` | записники з лічильником `note_count` (архівні не рахуються) |
+| `get_own_notebook(user, pk)` | записник користувача (редагування, видалення, фільтр `?notebook=`); чужий або сміття в `pk` → `None` |
+| `get_own_tag(user, pk)` | тег користувача для фільтра `?tag=`; чужий або сміття в `pk` → `None` |
 | `get_user_tags(user)` | теги за алфавітом з `note_count` — для sidebar |
 | **Списки справ** | |
 | `get_user_todo_lists(user)` | власні списки з `total_items` і `done_items`; незавершені зверху |
 | `get_shared_todo_lists(user)` | списки, якими з користувачем поділились |
 | `get_todo_list_detail(user, pk)` | список з пунктами для власника або гостя; немає доступу → `None` |
+| `get_own_todo_list(user, pk)` | список, яким користувач **володіє** (редагувати, видаляти, ділитися); гість → `None` |
+| `get_accessible_todo_item(user, pk)` | пункт, який можна відмітити: список власний або поділений |
+| `get_own_todo_item(user, pk)` | пункт з власного списку — видаляти може лише власник |
 | **Списки покупок** | |
 | `get_user_shopping_lists(user)` | власні списки з `total_items` і `pending_items` |
 | `get_shared_shopping_lists(user)` | списки, якими поділились |
 | `get_shopping_list_detail(user, pk)` | список з товарами для власника або гостя; немає доступу → `None` |
+| `get_own_shopping_list(user, pk)` | список, яким користувач володіє |
+| `get_accessible_shop_item(user, pk)` | товар, який можна відмітити купленим: список власний або поділений |
+| `get_own_shop_item(user, pk)` | товар з власного списку — видаляти може лише власник |
 | **Нагадування** | |
+| `get_own_reminder(user, pk)` | нагадування до нотатки користувача |
 | `get_pending_reminders()` | нагадування, час яких настав, а їх ще не надіслано — для майбутньої фонової задачі. **Ніде не викликається** |
+| **Sidebar** | |
+| `get_sidebar_counts(user)` | `{'todo': …, 'shopping': …}` — незавершені списки справ і всі списки покупок (власні + поділені) |
 
-Хто викликає селектори: `views.py` і `context_processors.py`.
+Хто викликає селектори: `views.py` і `context_processors.py`. Ні ті, ні інші самі в базу не ходять.
 
 ## 6. Усі сервіси
 
@@ -319,7 +334,7 @@ else:
 | `toggle_pin_note(note)` | перемикає «закріплено» одним UPDATE. **Ніде не викликається** |
 | `archive_note(note)` | позначає архівною. Викликається лише в тесті |
 | **Записники і теги** | |
-| `create_notebook(*, user, title, color='#4A90E2', is_default=False)` 🔒 | створює записник; **записник за замовчуванням — один**: з попереднього прапорець знімається |
+| `create_notebook(*, user, title, description='', color='#4A90E2', is_default=False)` 🔒 | створює записник; **записник за замовчуванням — один**: з попереднього прапорець знімається |
 | `update_notebook(notebook, *, title, description='', color, is_default)` 🔒 | оновлює; те саме правило |
 | `delete_notebook(notebook)` | видаляє; нотатки лишаються без записника (`SET_NULL`) |
 | `create_or_get_tag(*, user, name, color='#808080')` | повертає тег з такою назвою або створює новий |
@@ -358,11 +373,13 @@ else:
 `create_notebook` робить дві зміни: знімає прапорець зі старого записника і створює новий.
 
 ```python
-def create_notebook(*, user, title, color='#4A90E2', is_default=False):
+def create_notebook(*, user, title, description='', color='#4A90E2', is_default=False):
     with transaction.atomic():
         if is_default:
             Notebook.objects.filter(user=user, is_default=True).update(is_default=False)
-        return Notebook.objects.create(user=user, title=title, color=color, is_default=is_default)
+        return Notebook.objects.create(
+            user=user, title=title, description=description, color=color, is_default=is_default
+        )
 ```
 
 Без `transaction.atomic()` можливий збій посередині: прапорець зі старого вже зняли, а новий записник не створився —
@@ -393,7 +410,7 @@ class ServiceTests(TestCase):
 Запусти тільки тести шарів:
 
 ```
-python manage.py test hello_app.tests.ServiceTests hello_app.tests.SelectorTests
+python manage.py test hello_app.tests.ServiceTests hello_app.tests.SelectorTests hello_app.tests.AccessRuleTests
 ```
 
 Усі тести проєкту:
@@ -405,10 +422,10 @@ python manage.py test
 Справжній вивід:
 
 ```
-Found 14 test(s).
-..............
+Found 19 test(s).
+...................
 ----------------------------------------------------------------------
-Ran 14 tests in 3.274s
+Ran 19 tests in 3.512s
 
 OK
 ```
@@ -418,37 +435,105 @@ OK
 | `LoginRequiredTests`, `CrispyFormTests`, `NoteCreateTests`, `SidebarContextTests` | 6 | через HTTP: тестовий клієнт відкриває сторінки |
 | `ServiceTests` | 5 | прямий виклик сервісу |
 | `SelectorTests` | 3 | прямий виклик селектора + `assertNumQueries` |
+| `AccessRuleTests` | 5 | правило доступу: селектор повертає `None`, view відповідає 404; список, поділений з двома, відкривається; у `views.py` немає `.objects.` |
 
-## 8. Де проєкт порушує власне правило
+## 8. Так було → так стало: views не ходять у базу
 
-Проєкт навчальний і ріс поступово. Ось місця, де шари «протікають». Вони **не виправлені навмисно** — це матеріал для вправ.
+Проєкт ріс поступово, і якийсь час шари «протікали»: 16 views брали об'єкт через `get_object_or_404`,
+`note_list` сам робив `Tag.objects.get(...)`, а context processor рахував лічильники запитами до моделей. Це виправлено.
 
-### Запити і логіка, що лишились у view
+### Правило
 
-| Де | Що не так | Як мало б бути |
+**View у базу не ходить. Селектор повертає `None`, view відповідає 404 через `found()`.**
+
+У `views.py` немає жодного `Model.objects` і жодного `get_object_or_404`. Правило «хто бачить цей об'єкт» живе в одному
+місці — `selectors.py`, тому API в уроці 36 візьме ті самі функції й отримає ті самі правила доступу.
+
+**Так було** (`views.py`):
+
+```python
+@login_required
+def note_edit(request, pk):
+    note = get_object_or_404(Note, pk=pk, user=request.user)
+    ...
+```
+
+View сама знала модель, сама писала фільтр `user=request.user` — і так у 16 місцях. Забудеш `user=` в одному — чужа нотатка відкриється.
+
+**Так стало** — селектор (`selectors.py`):
+
+```python
+def get_own_note(user, pk):
+    """Нотатка користувача, щоб її змінити чи видалити, або додати нагадування. Чужа → None."""
+    return Note.objects.filter(pk=_pk(pk), user=user).first()
+```
+
+і view (`views.py`):
+
+```python
+def found(obj):
+    """None від селектора → сторінка 404. Інакше — сам об'єкт."""
+    if obj is None:
+        raise Http404
+    return obj
+```
+
+```python
+@login_required
+def note_edit(request, pk):
+    note = found(selectors.get_own_note(request.user, pk))
+```
+
+Чому селектор повертає `None`, а не кидає `Http404` сам? Бо 404 — це слово HTTP, а селектор про HTTP не знає.
+API на той самий `None` відповість JSON-помилкою, команда — рядком у консолі.
+
+### Що саме змінилось
+
+| Де | Так було | Так стало |
 |---|---|---|
-| `views.note_list` | `Tag.objects.get(id=…, user=request.user)` і `Notebook.objects.get(…)` прямо у view | селектори `get_user_tag(user, pk)`, `get_user_notebook(user, pk)` |
-| `note_edit`, `note_delete`, `notebook_edit`, `todo_list_share` та інші | `get_object_or_404(Model, pk=pk, user=request.user)` — запит у view | селектор, який повертає об'єкт або `None` |
-| `views.notebook_create` | поле `description` view зберігає сама: у `services.create_notebook` немає такого параметра | додати параметр у сервіс |
-| `todo_item_toggle`, `shop_item_toggle` | перевірка «власник або гість» написана у view | селектор `get_todo_item_for_user(user, pk)` |
-| `views.shopping_list_detail` | суму `total_price` рахує view | селектор або метод моделі |
-| `context_processors.sidebar_context` | лічильники списків — запитами до моделей, в обхід `selectors.py` | два селектори-лічильники |
+| 16 views (`note_edit`, `note_delete`, `notebook_edit`, `todo_list_share`, `todo_item_toggle`, `reminder_delete` …) | `get_object_or_404(Модель, pk=pk, user=request.user)` | `found(selectors.get_own_…(request.user, pk))` |
+| `views.note_list` | `Tag.objects.get(...)` і `Notebook.objects.get(...)` для фільтрів | `selectors.get_own_tag`, `selectors.get_own_notebook`; сміття в `?tag=abc` → `None`, фільтр просто не діє |
+| `todo_item_toggle`, `shop_item_toggle` | перевірка «власник або гість» у view | `get_accessible_todo_item`, `get_accessible_shop_item` |
+| `context_processors.sidebar_context` | `TodoList.objects…count()` і `ShoppingList.objects…count()` | `selectors.get_sidebar_counts(user)` |
+| `views.notebook_create` | поле `description` view зберігала сама: сервіс не мав такого параметра | `services.create_notebook(..., description=...)` |
+| «не знайдено» | `get_note_detail` кидав `Note.DoesNotExist`, а `get_todo_list_detail` повертав `None` | усі селектори одного об'єкта повертають `None` |
+| `get_todo_list_detail`, `get_shopping_list_detail` | `.get(Q(user=user) \| Q(shared_with=user), pk=pk)` → 500 у власника списку, поділеного з двома | `.filter(...).distinct().first()` — див. нижче |
 
-### Непослідовність
+Тепер це тримає тест: `AccessRuleTests.test_views_never_query_the_database_directly` читає `views.py` і перевіряє,
+що там немає `.objects.` і `get_object_or_404`.
+
+### Чому тут `.distinct()`
+
+```python
+def get_todo_list_detail(user, pk):
+    return TodoList.objects.prefetch_related(
+        'items', 'shared_with'
+    ).filter(_shared_or_own(user), pk=pk).distinct().first()
+```
+
+Умова `Q(user=user) | Q(shared_with=user)` змушує Django приєднати (`JOIN`) таблицю доступів `shared_with`.
+Список, поділений із Бобом та Іваном, у результаті JOIN стає **двома рядками** — по рядку на кожного гостя, і обидва
+проходять перевірку «власник — Олена».
+
+| Список | рядок JOIN | `user = Олена`? |
+|---|---|---|
+| «Тиждень» | гість Боб | так |
+| «Тиждень» | гість Іван | так |
+
+Раніше селектор брав результат через `.get(...)`, а `.get()` вимагає **рівно один** рядок — тож власник отримував
+`MultipleObjectsReturned` і сторінку 500, щойно поділився списком із двома людьми. `.distinct()` прибирає повтори.
+Без нього ламаються й лічильники: `get_sidebar_counts` порахував би цей один список двічі.
+Тест, який стереже це місце: `AccessRuleTests.test_list_shared_with_two_users_opens_for_owner`.
+
+### Що ще лишилось
 
 | Що | Деталі |
 |---|---|
-| Два способи сказати «не знайдено» | `get_note_detail` кидає `Note.DoesNotExist`, а `get_todo_list_detail` повертає `None`. View мусить пам'ятати, де який |
+| `views.shopping_list_detail` | суму `total_price` рахує view — краще селектор або метод моделі |
 | Невикористані функції | `get_pinned_notes`, `get_pending_reminders`, `toggle_pin_note`, `complete_todo_list` ніхто не викликає; `archive_note` — лише тест |
-
-### Відомі помилки
-
-| Помилка | Як відтворити | Причина |
-|---|---|---|
-| **500 на сторінці списку у власника** | поділись списком справ (або покупок) із **двома** користувачами і відкрий його як власник → `MultipleObjectsReturned` | у `get_todo_list_detail` і `get_shopping_list_detail` фільтр `Q(user=user) \| Q(shared_with=user)` через JOIN повертає рядок кілька разів; бракує `.distinct()` |
-| **Записник не можна прибрати з нотатки** | відредагуй нотатку, вибери «Без записника», збережи — записник лишився | у `update_note` значення `notebook=None` означає «не чіпати» |
-| **Пошук не знаходить «План» за запитом «пла»** | створи нотатку «План», шукай `пла` | у SQLite `icontains` не вміє порівнювати кирилицю без урахування регістру. У PostgreSQL працює |
-| Попередження при запуску | `RemovedInDjango60Warning` про `CheckConstraint(check=…)` | у Django 5.1+ параметр називається `condition=` |
+| **Записник не можна прибрати з нотатки** | відредагуй нотатку, вибери «Без записника», збережи — записник лишився: у `update_note` значення `notebook=None` означає «не чіпати» |
+| **Пошук не знаходить «План» за запитом «пла»** | у SQLite `icontains` не вміє порівнювати кирилицю без урахування регістру. У PostgreSQL працює |
+| Попередження при запуску | `RemovedInDjango60Warning` про `CheckConstraint(check=…)` — у Django 5.1+ параметр називається `condition=` |
 
 ## 9. Коли це зайве
 
@@ -484,6 +569,7 @@ flowchart LR
 3. Скільки запитів зробить `get_user_notes` для 5 нотаток? А для 500?
 4. Що станеться з базою, якщо `create_note` впаде на рядку `note.tags.set(...)`?
 5. Чому `share_todo_list` повертає `(False, 'причина')`, а не викликає `messages.error`?
+6. Чому `get_own_note` повертає `None`, а не кидає `Http404` сам?
 
 <details>
 <summary>Відповіді</summary>
@@ -493,20 +579,22 @@ flowchart LR
 3. Два і два: кількість запитів не залежить від кількості нотаток (`select_related` + `prefetch_related`).
 4. Нічого: `transaction.atomic()` скасує і створення нотатки.
 5. Сервіс не знає про HTTP. Причину він повертає, а як її показати — вирішує той, хто викликав.
+6. 404 — це відповідь HTTP, а селектор про HTTP не знає. `None` view перетворює на 404 через `found()`, API — на JSON-помилку.
 
 </details>
 
-**Вправа: виправ помилку «спочатку тест».**
+**Вправа: «спочатку тест» — навіщо `.distinct()` у лічильниках.**
 
-1. У `hello_app/tests.py` в клас `SelectorTests` додай тест: Олена ділиться списком із Бобом **та** Іваном і викликає `selectors.get_todo_list_detail(self.olena, todo.pk)`.
-2. Запусти тести — побачиш `MultipleObjectsReturned`.
+1. У `hello_app/tests.py` в клас `SelectorTests` додай тест: Олена ділиться списком справ із Бобом **та** Іваном,
+   а ти перевіряєш `self.assertEqual(selectors.get_sidebar_counts(self.olena)['todo'], 1)`.
+2. Тимчасово прибери `.distinct()` у `get_sidebar_counts` (рядок `'todo': ...`) і запусти тести — побачиш `AssertionError: 2 != 1`.
 
 ```
 python manage.py test hello_app.tests.SelectorTests
 ```
 
-3. Виправ селектор у `hello_app/selectors.py` (підказка: `.distinct()` перед `.get(...)`).
-4. Запусти тести знову — має бути `OK`.
-5. Зверни увагу: ти знайшов і виправив помилку, **жодного разу не відкривши браузер**.
+3. Поверни `.distinct()` і запусти тести знову — має бути `OK`.
+4. Зверни увагу: ти побачив помилку JOIN, **жодного разу не відкривши браузер**.
 
-**Ще дві вправи:** перенеси лічильники з `context_processors.py` у два нові селектори; додай параметр `description` у `services.create_notebook` і прибери збереження з view.
+**Ще дві вправи:** перенеси підрахунок `total_price` з `views.shopping_list_detail` у селектор; додай у `services.update_note`
+спосіб прибрати записник (наприклад, окремий аргумент `clear_notebook=False`) і тест на нього.

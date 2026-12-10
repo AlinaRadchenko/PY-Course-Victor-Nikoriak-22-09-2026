@@ -124,12 +124,12 @@ flowchart TB
 | Шар | Відповідає за | Не робить | Файли | Де докладно |
 |---|---|---|---|---|
 | Вхід: Middleware + `urls.py` | Впізнати користувача за cookie, перевірити CSRF-токен, знайти view за адресою. Вхід і вихід — готові view Django (`accounts/`). | Не читає і не змінює дані застосунку. | `hello_project/settings.py` (`MIDDLEWARE`, `LOGIN_URL`), `hello_project/urls.py`, `hello_app/urls.py` (32 маршрути) | [Як працюють форми](../../Як%20працюють%20форми.html) |
-| `views.py` — HTTP-шар | Прочитати `request`, викликати форму, selector або service, обрати шаблон чи redirect, залишити повідомлення. | Не пише запити до бази і не тримає бізнес-правил (винятки — нижче). | `hello_app/views.py` (32 функції) | [Селектори і сервіси](../../Селектори%20і%20сервіси.html), [SELECTORS_AND_SERVICES.md](SELECTORS_AND_SERVICES.md) |
+| `views.py` — HTTP-шар | Прочитати `request`, викликати форму, selector або service, обрати шаблон чи redirect, залишити повідомлення. | Не пише запити до бази і не тримає бізнес-правил: жодного `Model.objects`, жодного `get_object_or_404`. Один об'єкт бере через селектор; `None` → 404 через `found()`. | `hello_app/views.py` (32 view-функції + помічник `found`) | [Селектори і сервіси](../../Селектори%20і%20сервіси.html), [SELECTORS_AND_SERVICES.md](SELECTORS_AND_SERVICES.md) |
 | `forms.py` + crispy | Описати поля, перевірити дані (`is_valid()` → `cleaned_data`), задати вигляд через `FormHelper` і `Layout`. | Не зберігає в базу. Не бачить `request` — користувача отримує аргументом `user=`. | `hello_app/forms.py` (9 форм), `CRISPY_TEMPLATE_PACK` у `settings.py` | [Як працюють форми](../../Як%20працюють%20форми.html), [Django Form Data Flow](../../Django%20Form%20Data%20Flow.html), [Як працює Crispy](../../Як%20працює%20Crispy.html), [CRISPY.md](CRISPY.md) |
 | `services.py` — запис | Усе, що змінює базу. Бізнес-правила: теги тільки свої, записник за замовчуванням один, ділитися із собою не можна. `transaction.atomic()`. | Не знає про HTTP: не приймає `request` і форму, не робить redirect, не пише messages. | `hello_app/services.py` (28 функцій) | [Селектори і сервіси](../../Селектори%20і%20сервіси.html), [SELECTORS_AND_SERVICES.md](SELECTORS_AND_SERVICES.md) |
-| `selectors.py` — читання | Зібрати QuerySet, відфільтрувати за власником, додати лічильники (`annotate`), уникнути зайвих запитів. | Нічого не змінює. Не приймає `request`, не повертає `HttpResponse`. | `hello_app/selectors.py` (12 функцій) | ті самі |
+| `selectors.py` — читання | Зібрати QuerySet, відфільтрувати за власником, додати лічильники (`annotate`), уникнути зайвих запитів. | Нічого не змінює. Не приймає `request`, не повертає `HttpResponse`. Один об'єкт: немає або чужий → `None`. | `hello_app/selectors.py` (23 функції) | ті самі |
 | `models.py` + SQLite — дані | Таблиці, зв'язки, обмеження. | Не знає про запити, форми й шаблони. Методів, крім `__str__`, немає. | `hello_app/models.py` (9 моделей), `hello_app/migrations/`, `db.sqlite3` | Рівень 3 нижче |
-| Шаблони + context processor | Перетворити context на HTML. Три рівні: `base.html` → `layouts/dashboard.html` → сторінка. `sidebar_context` додає дані бічної панелі. | Не рахує і не вирішує. Не ходить у базу сам (виняток — два лічильники в `sidebar_context`). | `templates/`, `hello_app/templates/hello_app/` (18 сторінок), `hello_app/context_processors.py` | [TEMPLATES.md](TEMPLATES.md), [Як працює Crispy](../../Як%20працює%20Crispy.html) |
+| Шаблони + context processor | Перетворити context на HTML. Три рівні: `base.html` → `layouts/dashboard.html` → сторінка. `sidebar_context` додає дані бічної панелі. | Не рахує і не вирішує. Не ходить у базу сам: навіть лічильники `sidebar_context` бере в `selectors.get_sidebar_counts`. | `templates/`, `hello_app/templates/hello_app/` (18 сторінок), `hello_app/context_processors.py` | [TEMPLATES.md](TEMPLATES.md), [Як працює Crispy](../../Як%20працює%20Crispy.html) |
 | Статика | Кольори, відступи, темна тема. | Не містить логіки. | `hello_app/static/hello_app/css/app.css`, `static/css/project.css` (не підключений) | [Як працює Bootstrap](../../Як%20працює%20Bootstrap.html) |
 
 ## Рівень 3 · Домен
@@ -253,7 +253,7 @@ erDiagram
 3. `@login_required` не запускає `note_list` і відповідає `302` на `LOGIN_URL`: `/accounts/login/?next=/notes/`.
 4. `hello_project/urls.py`: `path("accounts/", include("django.contrib.auth.urls"))` → готова `LoginView` Django (ім'я маршруту `login`) рендерить `templates/registration/login.html`. Поля там написані вручну, є `{% csrf_token %}` і приховане `next`.
 5. `POST /accounts/login/`: Middleware звіряє CSRF-токен, Django перевіряє пароль, створює сесію і відповідає `302 → /notes/` з cookie `sessionid`.
-6. `GET /notes/` з cookie: Middleware знаходить користувача, `note_list` читає фільтри `q`, `tag`, `notebook` з `request.GET`.
+6. `GET /notes/` з cookie: Middleware знаходить користувача, `note_list` читає фільтри `q`, `tag`, `notebook` з `request.GET` і перетворює `tag`/`notebook` на об'єкти через `selectors.get_own_tag` / `get_own_notebook` (чужий чи зіпсований id → `None`, фільтр не діє).
 7. `selectors.get_user_notes(request.user, search=..., tag=..., notebook=...)` → `Note.objects.filter(user=user, is_archived=False).select_related('notebook').prefetch_related('tags')`. Так само `get_user_notebooks` і `get_user_tags`.
 8. `render(request, 'hello_app/note_list.html', {...})`.
 9. Під час рендеру Django викликає `sidebar_context(request)` — у context з'являються `sidebar_notebooks`, `sidebar_tags`, `sidebar_todo_count`, `sidebar_shopping_count`.
@@ -282,13 +282,13 @@ erDiagram
 ### Г. Поділитись списком справ
 
 1. Власниця надсилає `POST /todo/<pk>/share/` з `username` → маршрут `todo_share` → view `todo_list_share`.
-2. View бере список: `get_object_or_404(TodoList, pk=pk, user=request.user)` — лише власник (тут view сама звертається до ORM).
+2. View бере список: `found(selectors.get_own_todo_list(request.user, pk))` — лише власник; гість чи чужий отримує 404.
 3. `ShareForm(request.POST).is_valid()` — перевіряє тільки формат імені.
 4. `ok, msg = services.share_todo_list(todo, username)`. Сервіс: `User.objects.get(username=username)`; немає такого — `(False, 'Користувача «...» не знайдено.')`; це сам власник — `(False, 'Не можна поділитись із собою.')`; інакше `todo_list.shared_with.add(user)` і `(True, '')`.
 5. View: якщо `ok` — `messages.success(...)`, інакше `error = msg`. Далі одразу `render(request, 'hello_app/share_form.html', {...})` — redirect-у після POST тут немає.
 6. Другий користувач відкриває `GET /todo/` → маршрут `todo_list` → view `todo_list_list`.
 7. `selectors.get_shared_todo_lists(request.user)` → `TodoList.objects.filter(shared_with=user)`; разом із власними списками (`get_user_todo_lists`) це йде в `hello_app/todo_list.html`.
-8. Гість може відкрити список (`get_todo_list_detail`: `Q(user=user) | Q(shared_with=user)`), додати і відмітити пункт. Редагувати чи видалити список — ні.
+8. Гість може відкрити список (`get_todo_list_detail`: `Q(user=user) | Q(shared_with=user)` + `.distinct()`), додати і відмітити пункт (`get_accessible_todo_item`). Редагувати чи видалити список або пункт — ні (`get_own_todo_list`, `get_own_todo_item` → `None` → 404).
 
 ---
 
@@ -303,16 +303,16 @@ erDiagram
 | `hello_project/urls.py` | `admin/`, `accounts/`, решта → `hello_app.urls` | вхід | Підключаєш застосунок або готові маршрути |
 | `hello_project/wsgi.py`, `asgi.py` | Точка входу для сервера | запуск | На уроках — ніколи |
 | `hello_app/urls.py` | 32 маршрути з іменами, `app_name = "hello_app"` | вхід | Додаєш сторінку, міняєш адресу |
-| `hello_app/views.py` | 32 view-функції | views | Міняєш, що відбувається на сторінці |
+| `hello_app/views.py` | 32 view-функції і помічник `found()` (`None` → 404) | views | Міняєш, що відбувається на сторінці |
 | `hello_app/forms.py` | `NoteForm`, `NotebookForm`, `TagForm`, `TodoListForm`, `TodoItemForm`, `ShoppingListForm`, `ShopItemForm`, `ReminderForm`, `ShareForm` | forms | Міняєш поля, підписи, перевірку, розкладку |
-| `hello_app/selectors.py` | 12 функцій читання | selectors | Міняєш, що і в якому порядку показується, хто що бачить |
+| `hello_app/selectors.py` | 23 функції читання; правило «хто бачить об'єкт» | selectors | Міняєш, що і в якому порядку показується, хто що бачить |
 | `hello_app/services.py` | 28 функцій запису і бізнес-правила | services | Міняєш, як щось створюється чи видаляється; додаєш правило |
 | `hello_app/models.py` | `UserProfile`, `Tag`, `Notebook`, `Note`, `Reminder`, `TodoList`, `TodoItem`, `ShoppingList`, `ShopItem` | дані | Додаєш поле, зв'язок, обмеження |
 | `hello_app/migrations/` | `0001_initial.py`, `0002_shoppinglist_shared_with_todolist_shared_with.py` | дані | Руками не редагуєш |
 | `hello_app/context_processors.py` | `sidebar_context` — дані бічної панелі | шаблони | Міняєш, що видно в sidebar |
 | `hello_app/admin.py` | Реєструє 8 моделей (без `UserProfile`) | дані | Хочеш бачити модель у `/admin/` |
 | `hello_app/apps.py` | Назва застосунку | запуск | Майже ніколи |
-| `hello_app/tests.py` | 14 тестів: сторінки, форми, сервіси, селектори | — | `python manage.py test` |
+| `hello_app/tests.py` | 19 тестів: сторінки, форми, сервіси, селектори, правило доступу | — | `python manage.py test` |
 | `templates/base.html` | Рівень 1: head, Bootstrap із CDN, `app.css`, блоки | шаблони | Підключаєш CSS чи JS для всього сайту |
 | `templates/layouts/dashboard.html` | Рівень 2: sidebar, topbar, пошук, повідомлення | шаблони | Міняєш меню, верхню панель, alert |
 | `templates/registration/login.html` | Сторінка входу для `LoginView`; поля вручну | шаблони | Міняєш вигляд входу |
@@ -335,8 +335,8 @@ erDiagram
 | додати або змінити поле нотатки | `hello_app/models.py` → `class Note` | Потім `makemigrations` і `migrate`. Далі провести поле шарами: `forms.py` (`Meta.fields`, `Layout`), `services.py` (`create_note`, `update_note`), виклик у `views.py`, шаблон. |
 | змінити вигляд форми | `hello_app/forms.py` → `self.helper.layout` | `Layout`, `Fieldset`, `Row`, `Column`, `Field`. У шаблоні лишається `{% crispy form %}`. |
 | змінити підпис або підказку поля | `hello_app/forms.py` → `class Meta`: `labels`, `help_texts` | Текст власної перевірки — у `clean_...`, наприклад `TagForm.clean_name`. |
-| змінити, хто бачить нотатку | `hello_app/selectors.py` → `get_user_notes`, `get_note_detail` | Редагування і видалення: `get_object_or_404(Note, pk=pk, user=request.user)` у `views.py`. Вхід — `@login_required`. |
-| змінити, хто бачить спільний список | `hello_app/selectors.py` → `get_todo_list_detail`, `get_shared_todo_lists` | Хто може відмічати пункти — `views.todo_item_toggle`. |
+| змінити, хто бачить нотатку | `hello_app/selectors.py` → `get_user_notes`, `get_note_detail` | Редагування і видалення: `selectors.get_own_note`; view лише робить `found(...)`. Вхід — `@login_required`. |
+| змінити, хто бачить спільний список | `hello_app/selectors.py` → `get_todo_list_detail`, `get_shared_todo_lists` | Хто може відмічати пункти — `selectors.get_accessible_todo_item`, хто видаляти — `get_own_todo_item`. |
 | змінити правило «кому можна ділитися» | `hello_app/services.py` → `share_todo_list`, `share_shopping_list` | Там же тексти відмови. |
 | змінити лічильники в sidebar | `hello_app/context_processors.py` → `sidebar_context` | `note_count` — у `selectors.get_user_notebooks` і `get_user_tags`. Показ — `templates/layouts/dashboard.html`. |
 | змінити адресу сторінки | `hello_app/urls.py` → `path(..., name=...)` | Посилання `{% url %}` і `redirect` працюють через `name` — їх чіпати не треба. |
@@ -375,42 +375,40 @@ flowchart LR
 path("", include("hello_app.urls", namespace="hello_app"))
 # hello_app/urls.py
 from . import views
-# hello_app/views.py
-from .models import Note, Tag, Notebook, TodoList, TodoItem, ShoppingList, ShopItem, Reminder
-from .forms import NoteForm, NotebookForm, TagForm, TodoListForm, TodoItemForm, ShoppingListForm, ShopItemForm, ReminderForm, ShareForm
+# hello_app/views.py — моделей не імпортує
+from .forms import (
+    NoteForm, NotebookForm, TagForm,
+    TodoListForm, TodoItemForm, ShoppingListForm, ShopItemForm,
+    ReminderForm, ShareForm,
+)
 from . import selectors, services
 # hello_app/forms.py
 from .models import Note, Notebook, Tag, TodoList, ShoppingList, Reminder
 # hello_app/selectors.py
-from .models import Note, Notebook, Tag, TodoList, TodoItem, ShoppingList, Reminder
+from .models import Note, Notebook, Tag, TodoList, TodoItem, ShoppingList, ShopItem, Reminder
 # hello_app/services.py
 from .models import Note, Notebook, Tag, TodoList, TodoItem, ShoppingList, ShopItem, Reminder
 # hello_app/context_processors.py
-from .selectors import get_user_notebooks, get_user_tags
-from .models import TodoList, ShoppingList
+from .selectors import get_user_notebooks, get_user_tags, get_sidebar_counts
 # hello_app/models.py — жодного імпорту з проєкту
 ```
 
-### Де проєкт порушує власне правило
+### Так було → так стало
 
-Це чесний стан навчального проєкту; кожен рядок — готова вправа «перенеси в selector або service».
+Раніше views ходили в базу самі: 16 view брали об'єкт через `get_object_or_404(Модель, ..., user=request.user)`,
+`note_list` робив `Tag.objects.get(...)` і `Notebook.objects.get(...)`, `sidebar_context` рахував лічильники запитами
+до моделей, а `notebook_create` сама зберігала `description`. Це виправлено: тепер **view у базу не ходить** —
+селектор повертає `None`, view відповідає 404 через `found()`. Пояснення з прикладом «до / після» і чому в
+`get_todo_list_detail` стоїть `.distinct()` — [SELECTORS_AND_SERVICES.md](SELECTORS_AND_SERVICES.md#8-так-було--так-стало-views-не-ходять-у-базу).
+Стереже це тест `AccessRuleTests.test_views_never_query_the_database_directly`.
 
-**Читання повз `selectors.py`**
+### Що ще лишилось
 
-- `views.note_list` — `Tag.objects.get(...)` і `Notebook.objects.get(...)` для фільтрів.
-- 16 view беруть об'єкт через `get_object_or_404(Модель, ..., user=request.user)`: `note_edit`, `note_delete`, `notebook_edit`, `notebook_delete`, `todo_list_edit`, `todo_list_delete`, `todo_list_share`, `todo_item_toggle`, `todo_item_delete`, `shopping_list_edit`, `shopping_list_delete`, `shopping_list_share`, `shop_item_toggle`, `shop_item_delete`, `reminder_create`, `reminder_delete`.
-- `views.notebook_delete` — `notebook.notes.count()`; `todo_list_share` і `shopping_list_share` — `.shared_with.all()`.
-- `context_processors.sidebar_context` — `TodoList.objects.filter(...).count()` і `ShoppingList.objects.filter(...).count()`.
+Це чесний стан навчального проєкту; кожен рядок — готова вправа.
+
+- `views.notebook_delete` — `notebook.notes.count()`; `todo_list_share` і `shopping_list_share` — `.shared_with.all()`: читання через зв'язок уже отриманого об'єкта.
 - `forms.NoteForm.__init__` — `Notebook.objects.filter(user=user)` і `Tag.objects.filter(user=user)` для списків вибору.
-
-**Запис повз `services.py`**
-
-- `views.notebook_create` — сама пише `notebook.description` і викликає `notebook.save(update_fields=['description'])`, бо `services.create_notebook` не приймає `description`.
 - `views.register` — `form.save()` для `UserCreationForm`: користувача створює форма, сервісу немає.
-
-**Правила й обчислення у view**
-
-- `views.todo_item_toggle`, `views.shop_item_toggle` — перевірка «власник або `shared_with`» написана у view.
 - `views.shopping_list_detail` — `total_price` рахується у view.
 - `views.todo_list_share`, `views.shopping_list_share` — після вдалого POST немає redirect.
 
