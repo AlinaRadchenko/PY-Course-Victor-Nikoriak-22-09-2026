@@ -2,7 +2,7 @@
 views.py — HTTP шар (тільки request/response).
 
 Тонкі view функції — вся логіка делегована selectors/services.
-Деталі архітектурних патернів — у hello_app/views.py стартового notes_project.
+Деталі архітектурних патернів — урок 45 і крок 3 Django-книги.
 """
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages

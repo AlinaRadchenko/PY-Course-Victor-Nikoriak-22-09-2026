@@ -1,7 +1,7 @@
 """
 selectors.py — SELECT queries only (no mutations).
 
-Скопійовано з notes_project (там — детальна документація ORM оптимізацій, hello_app/selectors.py).
+Детально про selectors і оптимізацію запитів — урок 45 і крок 3 Django-книги.
 """
 from django.db.models import Count, Q, Prefetch
 from django.utils import timezone

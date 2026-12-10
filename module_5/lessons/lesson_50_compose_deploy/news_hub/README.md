@@ -254,9 +254,10 @@ docker compose up -d --build --wait
 
 Перезбирається образ, `migrate` виконується знову (один раз), `api` перестворюється; база й Redis не чіпаються.
 
-### 7. Бот (необов'язково)
+### 7. Бот
 
-Polling — окремий сервіс з профілем `polling` (потрібен `BOT_TOKEN` у `.env`):
+Polling — окремий сервіс з профілем `polling`. Потрібен `BOT_TOKEN` у `.env`: як отримати токен у @BotFather і
+поговорити з ботом — [README уроку 48, крок 9](../../../../module_4/lessons/lesson_48_telegram_bot/news_hub/README.md#а-справжній-бот-у-telegram-основний-спосіб).
 
 ```bash
 docker compose --profile polling up -d

@@ -1,7 +1,7 @@
 """
 services.py — INSERT / UPDATE / DELETE with business logic.
 
-Скопійовано з notes_project (там — детальна документація транзакцій, hello_app/services.py).
+Детально про services і транзакції — урок 45 і крок 3 Django-книги.
 """
 from django.db import transaction
 from django.db.models import F, Max

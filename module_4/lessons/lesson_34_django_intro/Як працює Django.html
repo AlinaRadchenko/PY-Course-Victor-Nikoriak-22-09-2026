@@ -316,6 +316,36 @@ add('start', 'Навіщо Django', (el, ctx) => {
   };
 });
 
+/* 1a. Звідки взявся Django */
+add('history', 'Навіщо Django', (el, ctx) => {
+  const T = [
+    ['2003', 'Редакція газети', 'Газета <b>Lawrence Journal-World</b> (Канзас, США). Програмісти Адріан Головатий і Саймон Віллісон роблять сайти новин на PHP — і щоразу з нуля.'],
+    ['Біль', 'Дедлайни новин', 'Новина «горить» — сайт під неї потрібен за години, а не тижні. Кожен сайт — те саме: таблиці в БД, сторінки списку й деталей, форми для редакторів.'],
+    ['Ідея', 'Винести повтори в каркас', 'Вони переходять на Python і збирають спільне в одне ядро: маршрути, ORM, шаблони і — головне — <b>адмінку</b>, щоб журналісти самі вносили статті.'],
+    ['2005', 'Open source', 'У липні 2005 каркас відкривають для всіх і називають <b>Django</b> — на честь джазового гітариста Джанго Рейнгардта.'],
+    ['Сьогодні', 'Django Software Foundation', 'Фреймворк розвиває некомерційна фундація і тисячі контриб’юторів. Нові версії — регулярно, LTS-версії підтримуються роками.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Історія · загальна проблема</p>
+    <h2>Звідки взявся Django</h2>
+    <p class="lead">Django народився не в університеті і не в корпорації, а в <b>редакції газети</b> — там, де сайт треба було зробити до вечірнього випуску.</p>
+    <p>Проблема була загальна для всього вебу 2000-х: кожен сайт з базою даних починався з однієї й тієї самої рутини. Хтось мав її автоматизувати.</p>
+    <p class="tip">Девіз Django: <span class="key">«The web framework for perfectionists with deadlines»</span> — вебфреймворк для перфекціоністів із дедлайнами.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Від газети до фреймворку</span>
+    <div class="flow">${T.map(t => `<div class="node"><span class="ic mono" style="font-size:14px;width:70px">${t[0]}</span><span><span class="nt">${t[1]}</span><br><span class="nd">${t[2]}</span></span></div>`).join('')}</div>
+    <div class="controls"><button class="btn" id="go" type="button">Програти історію</button></div>
+  </div>`;
+  $('#go', el).onclick = async () => {
+    const my = ++ctx.run, nodes = $$('.node', el);
+    nodes.forEach(n => n.classList.remove('on', 'done'));
+    for (let i = 0; i < nodes.length; i++) { if (i) nodes[i - 1].classList.replace('on', 'done'); nodes[i].classList.add('on'); await sleep(1600); if (my !== ctx.run) return; }
+    nodes[nodes.length - 1].classList.replace('on', 'done');
+  };
+});
+
 /* 2. Проблема: сайт без фреймворку */
 add('problem', 'Навіщо Django', (el) => {
   const P = [
@@ -329,7 +359,7 @@ add('problem', 'Навіщо Django', (el) => {
   ];
   el.innerHTML = `
   <div class="text">
-    <p class="eyebrow">Проблема</p>
+    <p class="eyebrow">Проблема, яку вирішує фреймворк</p>
     <h2>А якщо писати сайт без фреймворку?</h2>
     <p class="lead">Ти вже вмієш Python, SQL і трохи HTML. Здається, цього досить, щоб показати нотатки в браузері. Давай перелічимо, що доведеться написати самому.</p>
     <p>Натискай рядки праворуч: спершу — що треба зробити, потім — що для цього вже є в Django.</p>
@@ -344,6 +374,85 @@ add('problem', 'Навіщо Django', (el) => {
   const open = tr => { tr.lastElementChild.innerHTML = `<span class="pill ok pop">${P[+tr.dataset.i][2]}</span>`; };
   $$('tr.click', el).forEach(tr => tr.onclick = () => open(tr));
   $('#all', el).onclick = () => $$('tr.click', el).forEach(open);
+});
+
+/* 2a. Що Django дає пітоністу */
+add('benefits', 'Навіщо Django', (el) => {
+  const B = [
+    ['🐍', 'Одна мова — увесь бекенд', 'Моделі, логіка, маршрути, тести, скрипти, фонові задачі — усе на Python, який ти вже знаєш.'],
+    ['🔋', 'Batteries included', 'ORM, міграції, адмінка, користувачі, форми, шаблони, кеш, i18n — без пошуку десятка бібліотек.'],
+    ['🛡️', 'Безпека за замовчуванням', 'Захист від SQL-ін’єкцій, XSS, CSRF, clickjacking увімкнений одразу. Паролі — тільки хешами.'],
+    ['🧑‍💼', 'Адмінка за 5 рядків', 'Замовник або колега вносить дані сам, поки ти пишеш основну частину сайту.'],
+    ['🧩', 'Екосистема', 'Django REST Framework (API), Celery (фон), Channels (WebSocket), Wagtail (CMS), тисячі пакетів.'],
+    ['📚', 'Документація і спільнота', 'Одна з найкращих документацій у Python-світі. На більшість помилок уже є відповідь.'],
+    ['💼', 'Робота', 'Django — один з найпоширеніших Python-фреймворків у вакансіях бекенд-розробника.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Що це дає нам</p>
+    <h2>Що Django дає пітоністу</h2>
+    <p class="lead">Ти вже вмієш Python, ООП, SQL і HTTP. Django складає ці знання в готовий продукт: сайт з базою, користувачами й адмінкою.</p>
+    <p>Головна вигода — <b>швидкість від ідеї до робочого сайту</b>. Те, на що без фреймворку пішли б тижні, тут — кілька команд і пара файлів (урок 34 — саме про це).</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Сім причин</span>
+    <div class="cards">${B.map(b => `<div class="card"><h3>${b[0]} ${b[1]}</h3><span class="note">${b[2]}</span></div>`).join('')}</div>
+  </div>`;
+});
+
+/* 2b. Хто на Django */
+add('famous', 'Навіщо Django', (el) => {
+  const P = [
+    ['📸', 'Instagram', 'Один з найбільших Django-проєктів у світі: бекенд на Django з перших днів, масштабований до мільярдів користувачів.'],
+    ['📌', 'Pinterest', 'Ранній бекенд побудовано на Django.'],
+    ['💬', 'Disqus', 'Сервіс коментарів для мільйонів сайтів; команда активно писала про масштабування Django.'],
+    ['🦊', 'Mozilla', 'Сайт доповнень Firefox (addons.mozilla.org) та інші сервіси Mozilla.'],
+    ['🐍', 'python.org', 'Офіційний сайт мови Python — на Django.'],
+    ['🎓', 'Open edX', 'Платформа онлайн-курсів (edX та сотні університетів) — Django-застосунок.'],
+    ['🚨', 'Sentry', 'Сервіс моніторингу помилок — бекенд на Django.'],
+    ['🎟️', 'Eventbrite', 'Продаж квитків на події — великий Django-моноліт.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Хто на Django</p>
+    <h2>Відомі проєкти, побудовані на Django</h2>
+    <p class="lead">Django — не «навчальна іграшка». На ньому працюють сервіси з мільйонами користувачів.</p>
+    <p>Великі компанії з часом додають до Django інші технології (кеші, черги, сервіси на інших мовах) — але ядро продукту часто лишається на Django роками.</p>
+    <p class="note">Технології компаній змінюються; тут — проєкти, які публічно розповідали про своє використання Django.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Django у продакшні</span>
+    <div class="cards">${P.map(p => `<div class="card"><h3>${p[0]} ${p[1]}</h3><span class="note">${p[2]}</span></div>`).join('')}</div>
+  </div>`;
+});
+
+/* 2c. Слабкі місця */
+add('weak', 'Навіщо Django', (el) => {
+  const W = [
+    ['🏋️ Важкий для маленького API', 'Для одного-двох JSON-ендпоінтів Django — «вантажівка для пакета молока». FastAPI чи Flask тут простіші й легші.', 'Мікросервіс з 3 ендпоінтами → FastAPI'],
+    ['🎩 Багато «магії» і конвенцій', 'Django багато робить сам: шукає шаблони в папках, створює таблиці, додає <code>id</code>. Новачку важко зрозуміти, «звідки воно взялося».', 'Ця презентація і README — саме про те, щоб магія стала зрозумілою'],
+    ['🐢 ORM приховує SQL', 'Зручно, але легко отримати N+1 запит або повільний запит, навіть не помітивши.', '<code>select_related</code>, Debug Toolbar, <code>.query</code>'],
+    ['⏳ Async — лише частково', 'Django з’явився в синхронну епоху. Async view і async-методи ORM уже є, але не все в екосистемі асинхронне.', 'Realtime/WebSocket → Django Channels або окремий сервіс'],
+    ['🧱 Моноліт', 'Усе в одному проєкті: зручно на старті, але велика кодова база потребує дисципліни (шари services/selectors).', 'Ділити на застосунки за предметними областями'],
+    ['🧮 Міграції в команді', 'Двоє розробників змінили моделі паралельно — конфлікт міграцій.', '<code>makemigrations --merge</code>, домовленості в команді'],
+    ['🔄 Оновлення версій', 'Нові версії прибирають застаріле API — старий проєкт треба підтягувати.', 'Сидіти на LTS-версіях, читати release notes'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Чесно про мінуси</p>
+    <h2>Проблемні місця Django</h2>
+    <p class="lead">Ідеальних інструментів немає. Django оптимізований під <b>сайти й продукти з базою даних</b> — і за це платить у інших сценаріях.</p>
+    <p>Натисни картку — побачиш, що з цим роблять на практиці.</p>
+    <p class="tip blue">Правило вибору: <b>сайт/продукт з БД, користувачами, адмінкою</b> → Django. <b>Маленький швидкий JSON-API</b> → FastAPI. <b>Realtime-чат</b> → Django + Channels (урок 46).</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Сім слабких місць</span>
+    <div class="cards">${W.map((w, i) => `<button type="button" class="card pickable" data-i="${i}"><h3>${w[0]}</h3><span class="note">${w[1]}</span><span class="fix"></span></button>`).join('')}</div>
+  </div>`;
+  $$('.card.pickable', el).forEach(c => c.onclick = () => {
+    c.classList.toggle('sel');
+    $('.fix', c).innerHTML = c.classList.contains('sel') ? `<span class="pill ok pop">✔ ${W[+c.dataset.i][2]}</span>` : '';
+  });
 });
 
 /* 3. Django vs Flask vs FastAPI */
@@ -369,6 +478,126 @@ add('choice', 'Навіщо Django', (el) => {
     </tbody></table>
     <p class="note">✅ — є з коробки, ➕ — ставиш окремо.</p>
     <p class="note">* <b>DTL</b> (Django Template Language) — вбудована мова шаблонів Django: звичайний HTML плюс вставки <code>{{ змінна }}</code>, теги <code>{% for %}</code> / <code>{% if %}</code> і фільтри <code>{{ x|date }}</code>. <b>Jinja2</b> — схожа мова шаблонів, яку використовують Flask і FastAPI. Детально — на екрані «Шаблони».</p>
+  </div>`;
+});
+
+/* Наш проєкт 1. Що будуємо */
+add('project', 'Наш проєкт', (el) => {
+  const F = [
+    ['📝', 'Нотатки', '34–35', 'Модель <code>Note</code>, ORM, адмінка (34) → сторінки, форми, створення/редагування/видалення (35).'],
+    ['📚', 'Записники', '34–35', '<code>Notebook</code> і зв’язок «записник → нотатки» (<code>ForeignKey</code>): самостійне завдання уроку 34, у проєкті — з уроку 35.'],
+    ['🏷️', 'Теги', '35', '<code>Tag</code>: одна нотатка — багато тегів, один тег — багато нотаток (<code>ManyToManyField</code>).'],
+    ['⏰', 'Нагадування', '35', '<code>Reminder</code> прив’язане до нотатки: видалили нотатку — зникли й нагадування.'],
+    ['✅🛒', 'Списки справ і покупок', '35', '<code>TodoList</code>/<code>TodoItem</code>, <code>ShoppingList</code>/<code>ShopItem</code> — список і його пункти.'],
+    ['🔐', 'Вхід і «кожен бачить своє»', '35', '<code>user = ForeignKey(User)</code> у кожному записі, <code>@login_required</code>, реєстрація.'],
+    ['🤝', 'Спільний доступ', '35 → 41', '«Поділитись списком» — <code>shared_with = ManyToManyField(User)</code> (35); групи «Сім’я», «Команда» (41).'],
+    ['🔌', 'JSON API', '36', 'Ті самі нотатки для програм — Django REST Framework.'],
+    ['🛡️', 'Безпека', '41', 'Хешування паролів, JWT, OWASP: що може зламати зловмисник і як закритись.'],
+    ['🏛️', 'Архітектура', '45', 'Логіка виїжджає з view у services/selectors — коли код розрісся і з’явились баги.'],
+    ['💬', 'Чат групи', '46', 'Повідомлення в усіх учасників одразу — WebSocket (ASGI, Channels).'],
+    ['🧪', 'Тести і CI', '35 → 51', 'Тести ростуть разом з проєктом; в уроці 51 GitHub Actions запускає їх сам на кожну зміну.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Наш проєкт</p>
+    <h2>Що ми будуємо: застосунок нотаток</h2>
+    <p class="lead">Ми не пишемо «навчальні приклади, які потім викидаємо». Увесь модуль ми будуємо <b>один</b> застосунок — і він росте з уроку в урок.</p>
+    <p>Сьогодні він крихітний: одна модель <code>Note</code>, сторінка зі списком і адмінка. Наприкінці — сайт з користувачами, записниками, тегами, нагадуваннями, спільними списками й групами, JSON API і чатом.</p>
+    <p class="tip green">Чому нотатки? Тема проста — кожен розуміє, що таке нотатка. Тому вся увага йде на <b>Django</b>, а не на предметну область.</p>
+    <p class="note">Паралельно в уроках 37–50 росте другий проєкт — агрегатор новин <code>news_hub</code> на FastAPI (Redis, тести, LLM, Telegram-бот, Docker). Нотатки — Django-гілка курсу. Повна версія нотаток — <a href="https://github.com/NikoriakViktor/notes_chat_app" target="_blank" rel="noopener">Notes Chat App</a>, шлях до неї — книга <a href="${TUT}" target="_blank" rel="noopener">Zero to Hero</a>.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Можливості готового застосунку (натисни — коли і як)</span>
+    <div class="cards">${F.map((f, i) => `<button type="button" class="card pickable" data-i="${i}"><h3>${f[0]} ${f[1]}</h3><span style="align-self:flex-start" class="pill ${f[2].startsWith('34') ? 'ok' : 'info'}">урок ${f[2]}</span><span class="note fx"></span></button>`).join('')}</div>
+  </div>`;
+  $$('.card.pickable', el).forEach(c => c.onclick = () => {
+    c.classList.toggle('sel');
+    $('.fx', c).innerHTML = c.classList.contains('sel') ? F[+c.dataset.i][3] : '';
+  });
+});
+
+/* Наш проєкт 2. Проблеми → рішення */
+add('problems', 'Наш проєкт', (el, ctx) => {
+  const P = [
+    ['34', 'Дані треба десь зберігати й редагувати', 'Модель → таблиця, міграції, ORM, адмінка', '<code>models.Model</code>, <code>migrate</code>, <code>Note.objects</code>, <code>admin.site.register</code>', 'нотатки в БД, адмінка'],
+    ['34', 'Користувач має бачити нотатки на сайті', 'URL → view → шаблон (MVT)', '<code>path()</code>, <code>render()</code>, <code>{% for %}</code>', 'сторінка /notes/'],
+    ['34', 'Нотаток стає багато — треба групувати', 'Зв’язки між таблицями', '<code>ForeignKey</code>, <code>ManyToManyField</code>, <code>related_name</code>', 'записники, теги'],
+    ['34', 'Сторінка робить 101 запит до БД', 'Завантажити зв’язане одним запитом', '<code>select_related</code>, <code>prefetch_related</code>, Debug Toolbar', 'швидкий список'],
+    ['35', 'Користувач не має доступу до адмінки', 'Форми на сайті + перевірка даних', '<code>ModelForm</code>, <code>is_valid()</code>, PRG, <code>messages</code>', 'створення/редагування'],
+    ['35', 'Той самий HTML на кожній сторінці', 'Наслідування шаблонів, компоненти', '<code>{% extends %}</code>, crispy, context processor', 'dashboard з sidebar'],
+    ['35', 'Нотатки бачать усі', 'Вхід і власник у кожного запису', '<code>User</code>, <code>@login_required</code>, <code>filter(user=request.user)</code>', 'кожен бачить своє'],
+    ['35', 'Список хочеться показати другу', 'Зв’язок «багато до багатьох» з користувачами', '<code>shared_with = ManyToManyField(User)</code>', 'спільні списки'],
+    ['36', 'Мобільному застосунку й боту потрібен JSON', 'REST API поверх тих самих моделей', 'Django REST Framework', 'API /api/notes/'],
+    ['41', 'Паролі, токени, чужі дані, групи', 'Безпека і доступ групами', 'хешування, JWT, OWASP', 'захищений вхід, групи'],
+    ['45', 'View розрослись, з’явились баги доступу', 'Шари: services і selectors', 'патерни архітектури', 'чистий код'],
+    ['46', 'Повідомлення мають приходити миттєво', 'Постійне з’єднання', 'WebSocket, ASGI, Channels', 'чат групи'],
+    ['51', 'Тести є, але їх забувають запускати', 'Автоматична перевірка кожної зміни', 'GitHub Actions, CI', 'тести самі на кожен push'],
+  ];
+  let i = 0;
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Як росте проєкт</p>
+    <h2>Кожен урок — нова проблема і її рішення</h2>
+    <p class="lead">Ми не вчимо інструменти «про запас». Спершу проєкт <b>впирається в проблему</b> — потім ми беремо інструмент, який її розв’язує.</p>
+    <p>Так легше запам’ятати, <b>навіщо</b> існує кожна частина Django: не «ось ManyToManyField», а «ось чому нотатці потрібні теги — і як їх зберегти».</p>
+    <div class="stats"><div class="stat"><span class="sl">Проєкт уже вміє</span><span class="big" id="cnt">0</span></div></div>
+    <div id="have" class="note"></div>
+  </div>
+  <div class="widget">
+    <span class="wlabel" id="wl"></span>
+    <div class="steps">${P.map(() => '<i></i>').join('')}</div>
+    <table class="tbl"><tbody>
+      <tr><td style="width:120px"><span class="pill bad">Проблема</span></td><td id="pp" style="font-weight:700"></td></tr>
+      <tr><td><span class="pill ok">Рішення</span></td><td id="ps"></td></tr>
+      <tr><td><span class="pill info">Інструмент</span></td><td id="pt"></td></tr>
+      <tr><td><span class="pill wait">Результат</span></td><td id="pr"></td></tr>
+    </tbody></table>
+    <div class="controls"><button class="btn ghost" id="b" type="button">← Назад</button><button class="btn" id="f" type="button">Наступна проблема →</button><button class="btn ghost" id="auto" type="button">Програти все</button></div>
+  </div>`;
+  const show = () => {
+    const p = P[i];
+    $('#wl', el).textContent = `Урок ${p[0]} · проблема ${i + 1} / ${P.length}`;
+    $$('.steps i', el).forEach((x, j) => x.classList.toggle('on', j <= i));
+    $('#pp', el).textContent = p[1]; $('#ps', el).textContent = p[2]; $('#pt', el).innerHTML = p[3]; $('#pr', el).textContent = p[4];
+    $('#cnt', el).textContent = i + 1;
+    $('#have', el).innerHTML = P.slice(0, i + 1).map(x => `✔ ${esc(x[4])}`).join(' · ');
+    $('#b', el).disabled = i === 0; $('#f', el).disabled = i === P.length - 1;
+  };
+  $('#b', el).onclick = () => { ctx.run++; i--; show(); };
+  $('#f', el).onclick = () => { ctx.run++; i++; show(); };
+  $('#auto', el).onclick = async () => { const my = ++ctx.run; for (i = 0; i < P.length; i++) { show(); await sleep(1300); if (my !== ctx.run) return; } i = P.length - 1; };
+  show();
+});
+
+/* Наш проєкт 3. Чого навчимось і як */
+add('learn', 'Наш проєкт', (el) => {
+  const L = [
+    ['🗄️ Дані', 'Моделі, міграції, ORM, зв’язки 1:1 / 1:N / M:N, оптимізація запитів.'],
+    ['🌐 Веб', 'Шлях запиту, URL, view, шаблони, форми, статика, Bootstrap.'],
+    ['👤 Користувачі', 'Вхід, реєстрація, сесії, права, «кожен бачить своє».'],
+    ['🔌 API', 'REST, серіалізація, DRF; порівняння з FastAPI.'],
+    ['🛡️ Безпека', 'CSRF, XSS, SQL-ін’єкції, хешування паролів, JWT.'],
+    ['🏛️ Архітектура', 'Застосунки, services/selectors, тести, читабельний код.'],
+    ['⚡ Realtime', 'WebSocket-чат групи; бот і LLM — у паралельному проєкті news_hub.'],
+    ['🚀 Продакшн', 'Налаштування для сервера, <code>check --deploy</code>, CI; Docker — на news_hub (49–50).'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Що ти винесеш</p>
+    <h2>Чого навчимось — і як саме</h2>
+    <p class="lead">Наприкінці модуля в тебе буде <b>власний робочий застосунок</b> у портфоліо і розуміння, як влаштований типовий бекенд на Python.</p>
+    <span class="wlabel">Як проходить кожен урок</span>
+    <div class="flow">
+      <div class="node"><span class="ic">❓</span><span><span class="nt">Проблема</span><br><span class="nd">чого проєкту бракує</span></span></div>
+      <div class="node"><span class="ic">🧠</span><span><span class="nt">Ідея</span><br><span class="nd">урок і ця презентація</span></span></div>
+      <div class="node"><span class="ic">⌨️</span><span><span class="nt">Код</span><br><span class="nd">README: кожна команда окремо</span></span></div>
+      <div class="node"><span class="ic">✅</span><span><span class="nt">Перевірка</span><br><span class="nd">браузер, адмінка, тести</span></span></div>
+      <div class="node"><span class="ic">📖</span><span><span class="nt">Глибше</span><br><span class="nd">книга «Zero to Hero»</span></span></div>
+    </div>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Вісім навичок за модуль</span>
+    <div class="cards">${L.map(l => `<div class="card"><h3>${l[0]}</h3><span class="note">${l[1]}</span></div>`).join('')}</div>
   </div>`;
 });
 
@@ -615,7 +844,7 @@ add('lifecycle', 'MVT', (el, ctx) => {
     $$('#steps i', el).forEach((x, j) => x.classList.toggle('on', j <= i));
     $$('.node', el).forEach((n, j) => { n.classList.toggle('on', j === i); n.classList.toggle('done', j < i); });
     $('#cap', el).innerHTML = ST[i][3];
-    $('#wl', el).textContent = `Крок ${i + 1} з ${ST.length}`;
+    $('#wl', el).textContent = `Крок ${i + 1} / ${ST.length}`;
     $('#code', el).innerHTML = `<span class="ok">${esc(ST[i][1])}</span>${ST[i][2] ? '\n' + esc(ST[i][2]) : ''}`;
     $('#b', el).disabled = i === 0; $('#f', el).disabled = i === ST.length - 1;
   };
@@ -833,6 +1062,130 @@ add('orm', 'Модель і ORM', (el) => {
   show(0);
 });
 
+/* ORM: три види зв'язків */
+add('relations', 'Модель і ORM', (el) => {
+  const R = {
+    fk: {
+      tab: '1 : N · ForeignKey',
+      lead: 'Один записник — багато нотаток. Кожна нотатка — максимум в одному записнику.',
+      py: [['class Notebook(models.Model):', ''], ['    title = models.CharField(max_length=100)', ''], ['', ''], ['class Note(models.Model):', ''], ['    notebook = models.ForeignKey(', 'warn'], ['        Notebook, on_delete=models.SET_NULL,', 'warn'], ['        null=True, blank=True, related_name="notes")', 'warn']],
+      sql: `<span class="dim">-- у таблиці «багато» з’являється колонка-посилання</span>
+hello_app_notebook:  id | title
+hello_app_note:      id | title | <span class="warn">notebook_id</span> → notebook.id`,
+      orm: `<span class="dim"># вперед: нотатка → її записник</span>
+note.notebook.title               <span class="ok">'Робота'</span>
+<span class="dim"># назад: записник → його нотатки (related_name="notes")</span>
+notebook.notes.all()              <span class="ok">&lt;QuerySet [&lt;Note: План&gt;, …]&gt;</span>
+<span class="dim"># фільтр через зв’язок — подвійне підкреслення = JOIN</span>
+Note.objects.filter(notebook__title="Робота")`,
+      cap: 'Колонка <code>notebook_id</code> — той самий <b>зовнішній ключ</b>, що в SQL з уроку 30. Django назвав поле <code>notebook</code>, а колонку — <code>notebook_id</code>.',
+    },
+    m2m: {
+      tab: 'M : N · ManyToManyField',
+      lead: 'Одна нотатка — багато тегів. Один тег — на багатьох нотатках.',
+      py: [['class Tag(models.Model):', ''], ['    name = models.CharField(max_length=50)', ''], ['', ''], ['class Note(models.Model):', ''], ['    tags = models.ManyToManyField(', 'warn'], ['        Tag, blank=True, related_name="notes")', 'warn']],
+      sql: `<span class="dim">-- колонки в Note немає: Django створює ПРОМІЖНУ таблицю</span>
+hello_app_note:       id | title
+hello_app_tag:        id | name
+<span class="warn">hello_app_note_tags:  id | note_id | tag_id</span>`,
+      orm: `note.tags.add(python, django)      <span class="dim"># INSERT у note_tags</span>
+note.tags.remove(django)
+note.tags.all()                    <span class="ok">&lt;QuerySet [&lt;Tag: python&gt;]&gt;</span>
+tag.notes.all()                    <span class="dim"># назад: усі нотатки з тегом</span>
+Note.objects.filter(tags__name="python")`,
+      cap: 'У SQL «багато до багатьох» завжди робиться третьою таблицею з двома зовнішніми ключами. Django створює і веде її сам — ти працюєш з <code>.add()</code>, <code>.remove()</code>, <code>.all()</code>.',
+    },
+    o2o: {
+      tab: '1 : 1 · OneToOneField',
+      lead: 'Один користувач — рівно один профіль. Додаткові дані, яких немає у вбудованій моделі User.',
+      py: [['from django.contrib.auth.models import User', 'dim'], ['', ''], ['class UserProfile(models.Model):', ''], ['    user = models.OneToOneField(', 'warn'], ['        User, on_delete=models.CASCADE,', 'warn'], ['        related_name="profile")', 'warn'], ['    display_name = models.CharField(max_length=100)', ''], ['    timezone = models.CharField(max_length=50)', '']],
+      sql: `<span class="dim">-- як ForeignKey, але з UNIQUE: другого профілю не буде</span>
+auth_user:              id | username | password (хеш)
+hello_app_userprofile:  id | <span class="warn">user_id UNIQUE</span> → auth_user.id | display_name`,
+      orm: `request.user.profile.display_name   <span class="ok">'Віктор'</span>
+profile.user.username              <span class="ok">'viktor'</span>`,
+      cap: '<code>User</code> — вбудована модель Django (<code>django.contrib.auth</code>): логін, хеш пароля, email. Свої поля додаємо не в неї, а в профіль 1:1.',
+    },
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Зв’язки між моделями</p>
+    <h2>Три види зв’язків — три поля Django</h2>
+    <p class="lead">Поки в нас одна таблиця. Але щойно з’являються записники, теги й користувачі — таблиці треба <b>зв’язати</b>. Це ті самі ключі, що в SQL з уроку 30, лише описані Python-полем.</p>
+    <p id="rl"></p>
+    <p class="tip blue"><code>related_name</code> — ім’я «зворотного» шляху: з <code>Notebook</code> до його нотаток — <code>notebook.notes</code>. Без нього Django назве його <code>note_set</code>.</p>
+    <p class="note">Поглиблено: ${book('03_database_and_orm/django_orm_full/', 'Django ORM')}, ${book('03_database_and_orm/orm_mermaid_full/', 'ORM у схемах')}.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs">${Object.entries(R).map(([k, v]) => `<button class="btn ghost t" data-k="${k}" type="button">${v.tab}</button>`).join('')}</div>
+    <span class="wlabel">hello_app/models.py</span>
+    <div id="py"></div>
+    <span class="wlabel">Що в базі даних</span>
+    <pre class="log" id="sql"></pre>
+    <span class="wlabel">Як цим користуватись (ORM)</span>
+    <pre class="log" id="orm"></pre>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = k => {
+    const r = R[k];
+    $$('.t', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k));
+    $('#rl', el).innerHTML = `<b>${r.tab.split(' · ')[0]}.</b> ${r.lead}`;
+    $('#py', el).innerHTML = codeLines(r.py);
+    $('#sql', el).innerHTML = r.sql; $('#orm', el).innerHTML = r.orm; $('#cap', el).innerHTML = r.cap;
+  };
+  $$('.t', el).forEach(b => b.onclick = () => show(b.dataset.k)); show('fk');
+});
+
+/* ORM: карта даних усього проєкту */
+add('datamap', 'Модель і ORM', (el) => {
+  const M = {
+    User: ['👤', 'вбудована: django.contrib.auth', ['username', 'email', 'password (хеш)'], [['profile', 'UserProfile', '1:1'], ['notes · notebooks · tags', 'Note · Notebook · Tag', '1:N'], ['todo_lists · shopping_lists', 'TodoList · ShoppingList', '1:N'], ['shared_todo_lists', 'TodoList.shared_with', 'M:N']], 'Note.objects.filter(user=request.user)', 'Власник кожного запису. Звідси правило «кожен бачить лише своє». В уроці 41 додадуться групи — спільний доступ для кількох людей.', '35 (вхід) · 41 (безпека, групи)'],
+    UserProfile: ['🪪', 'профіль користувача', ['display_name', 'avatar_url', 'timezone', 'bio'], [['user', 'User', '1:1 · CASCADE']], 'request.user.profile.timezone', 'Свої поля користувача — в окремій таблиці 1:1, вбудовану User не чіпаємо.', '35'],
+    Notebook: ['📚', 'записник', ['title', 'description', 'color', 'is_default'], [['user', 'User', 'N:1 · CASCADE'], ['notes', 'Note', '1:N']], 'notebook.notes.count()', 'Видалили користувача — його записники видаляються (CASCADE).', '34 (самостійно) · 35'],
+    Note: ['📝', 'нотатка — центр проєкту', ['title', 'content', 'priority', 'is_pinned', 'is_archived', 'created_at'], [['user', 'User', 'N:1 · CASCADE'], ['notebook', 'Notebook', 'N:1 · SET_NULL'], ['tags', 'Tag', 'M:N'], ['reminders', 'Reminder', '1:N']], 'Note.objects.filter(user=u).select_related("notebook").prefetch_related("tags")', 'Видалили записник — нотатки лишаються, просто без записника (SET_NULL).', '34 · 35'],
+    Tag: ['🏷️', 'тег', ['name', 'color'], [['user', 'User', 'N:1 · CASCADE'], ['notes', 'Note', 'M:N']], 'Note.objects.filter(tags__name="python")', 'Зв’язок M:N живе в проміжній таблиці note_tags.', '35'],
+    Reminder: ['⏰', 'нагадування до нотатки', ['remind_at', 'message', 'is_sent', 'repeat_pattern'], [['note', 'Note', 'N:1 · CASCADE']], 'Reminder.objects.filter(is_sent=False, remind_at__lte=now)', 'Видалили нотатку — її нагадування зникають теж (CASCADE).', '35'],
+    TodoList: ['✅', 'список справ', ['title', 'description', 'is_completed'], [['user', 'User', 'N:1 · CASCADE'], ['items', 'TodoItem', '1:N'], ['shared_with', 'User', 'M:N']], 'TodoList.objects.filter(Q(user=u) | Q(shared_with=u)).distinct()', 'Два зв’язки з User одночасно: власник (FK) і ті, з ким поділились (M:N).', '35'],
+    TodoItem: ['☑️', 'пункт списку справ', ['text', 'is_done', 'order_position', 'due_date'], [['todo_list', 'TodoList', 'N:1 · CASCADE']], 'todo.items.filter(is_done=False)', 'Пункт без списку не має сенсу — CASCADE.', '35'],
+    ShoppingList: ['🛒', 'список покупок', ['title', 'store_name'], [['user', 'User', 'N:1 · CASCADE'], ['items', 'ShopItem', '1:N'], ['shared_with', 'User', 'M:N']], 'shopping.shared_with.add(friend)', 'Та сама схема, що TodoList: власник + спільний доступ.', '35'],
+    ShopItem: ['🧾', 'товар у списку', ['name', 'quantity', 'unit', 'is_purchased', 'estimated_price'], [['shopping_list', 'ShoppingList', 'N:1 · CASCADE']], 'shopping.items.aggregate(Sum("estimated_price"))', '<code>DecimalField</code> для грошей — не float.', '35'],
+  };
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Карта даних проєкту</p>
+    <h2>Куди ростуть наші моделі</h2>
+    <p class="lead">Сьогодні в <code>hello_project</code> одна модель — <code>Note</code>. У проєкті уроку 35 (<code>crispy_notes_project</code>) їх уже дев’ять разом з User. Ось уся карта наперед — натисни модель.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start">
+    <div class="widget">
+      <span class="wlabel">Моделі (зелена — є вже в уроці 34)</span>
+      <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px" id="ml">${Object.entries(M).map(([k, m]) => `<button type="button" class="card pickable" data-k="${k}" style="padding:10px;${k === 'Note' ? 'border-color:var(--ok)' : ''}"><b>${m[0]} ${k}</b><span class="note" style="font-size:13px">${m[1]}</span></button>`).join('')}</div>
+      <p class="note"><b>on_delete</b> — що робити з рядками, які посилаються на видалений: <code>CASCADE</code> — видалити їх теж, <code>SET_NULL</code> — лишити з порожнім посиланням, <code>PROTECT</code> — заборонити видалення.</p>
+    </div>
+    <div class="widget">
+      <span class="wlabel" id="wl"></span>
+      <div id="fl"></div>
+      <table class="tbl"><thead><tr><th>Поле / зворотний шлях</th><th>До моделі</th><th>Зв’язок</th></tr></thead><tbody id="rels"></tbody></table>
+      <span class="wlabel">Типовий ORM-запит</span>
+      <pre class="log" id="q"></pre>
+      <div class="caption" id="cap"></div>
+    </div>
+  </div>`;
+  const show = k => {
+    const m = M[k];
+    $$('#ml .card', el).forEach(c => c.classList.toggle('sel', c.dataset.k === k));
+    $('#wl', el).textContent = `${k} · урок ${m[6]}`;
+    $('#fl', el).innerHTML = m[2].map(f => `<span class="pill wait" style="margin:0 6px 6px 0;display:inline-block">${esc(f)}</span>`).join('');
+    $('#rels', el).innerHTML = m[3].map(r => `<tr class="click" data-k="${r[1].split(/[ .]/)[0]}"><td class="mono">${esc(r[0])}</td><td class="mono">${esc(r[1])}</td><td><span class="pill ${r[2].startsWith('M') ? 'warn' : r[2].startsWith('1:1') ? 'info' : 'ok'}">${esc(r[2])}</span></td></tr>`).join('');
+    $$('#rels tr.click', el).forEach(tr => tr.onclick = () => { if (M[tr.dataset.k]) show(tr.dataset.k); });
+    $('#q', el).textContent = m[4];
+    $('#cap', el).innerHTML = m[5];
+  };
+  $$('#ml .card', el).forEach(c => c.onclick = () => show(c.dataset.k));
+  show('Note');
+});
+
 /* 16. N+1 */
 add('nplus1', 'Модель і ORM', (el) => {
   el.innerHTML = `
@@ -960,7 +1313,7 @@ add('sessions', 'Middleware, сесії, адмінка', (el) => {
   </div>`;
   const show = () => {
     $$('.steps i', el).forEach((x, j) => x.classList.toggle('on', j <= i));
-    $('#wl', el).textContent = `Крок ${i + 1} з ${ST.length}`;
+    $('#wl', el).textContent = `Крок ${i + 1} / ${ST.length}`;
     $('#out', el).innerHTML = `<span class="warn">${esc(ST[i][0])}</span>\n${esc(ST[i][1])}`;
     $('#cap', el).innerHTML = ST[i][2];
     $('#b', el).disabled = i === 0; $('#f', el).disabled = i === ST.length - 1;
@@ -1074,16 +1427,17 @@ add('route', 'Що далі', (el) => {
     <p class="tip green">Покроковий запуск проєкту з нуля — у <code>hello_project/README.md</code> поруч із цією презентацією.</p>
   </div>
   <div class="widget">
-    <span class="wlabel">Уроки курсу</span>
+    <span class="wlabel">Django-гілка курсу: застосунок нотаток</span>
     <div class="route">
-      <span class="ls">34</span><span>Проєкт, MVT, модель <code>Note</code>, ORM, адмінка — книга: <a href="${TUT}01_hello_django/" target="_blank" rel="noopener">крок 1</a>, <a href="${TUT}02_first_model/" target="_blank" rel="noopener">крок 2</a></span>
-      <span class="ls">35</span><span>Форми, CRUD, base-шаблон, Bootstrap — <a href="${TUT}02_first_model/modelform_and_crud/" target="_blank" rel="noopener">ModelForm і CRUD</a>, <a href="${TUT}04_templates_and_forms/" target="_blank" rel="noopener">крок 4</a></span>
-      <span class="ls">36</span><span>API до нотаток (Django REST Framework)</span>
-      <span class="ls">41</span><span>Вхід, реєстрація, права</span>
-      <span class="ls">42</span><span>Тести</span>
-      <span class="ls">46</span><span>Чат на WebSocket (ASGI)</span>
-      <span class="ls">49–50</span><span>Docker, PostgreSQL, деплой</span>
+      <span class="ls">34</span><span>Проєкт, MVT, модель <code>Note</code>, ORM і зв’язки, адмінка — книга: <a href="${TUT}01_hello_django/" target="_blank" rel="noopener">крок 1</a>, <a href="${TUT}02_first_model/" target="_blank" rel="noopener">крок 2</a></span>
+      <span class="ls">35</span><span>Форми, CRUD, шаблони, вхід, записники, теги, спільні списки — <a href="${TUT}02_first_model/modelform_and_crud/" target="_blank" rel="noopener">ModelForm і CRUD</a>, <a href="${TUT}04_templates_and_forms/" target="_blank" rel="noopener">крок 4</a></span>
+      <span class="ls">36</span><span>JSON API до нотаток (Django REST Framework)</span>
+      <span class="ls">41</span><span>Безпека: хешування, JWT, OWASP; групи й спільний доступ</span>
+      <span class="ls">45</span><span>Архітектура: services/selectors</span>
+      <span class="ls">46</span><span>Чат групи на WebSocket (ASGI)</span>
+      <span class="ls">51</span><span>CI: тести запускаються самі на кожну зміну</span>
     </div>
+    <p class="note">Уроки 37–50 паралельно ведуть другий проєкт — агрегатор новин <code>news_hub</code> на FastAPI: Redis, тести, LLM, Telegram-бот, Docker.</p>
     <span class="wlabel">Книга</span>
     <p><a href="${TUT}" target="_blank" rel="noopener">Zero to Hero — усі кроки</a> · <a href="${BOOK}" target="_blank" rel="noopener">головна книги</a> · ${book('02_django_core/django_architecture_full/', 'архітектура Django')} · ${book('03_database_and_orm/django_orm_full/', 'ORM')}</p>
   </div>`;
@@ -1097,13 +1451,15 @@ add('quiz', 'Перевір себе', (el) => {
     ['notes = Note.objects.all() — скільки SQL-запитів уже виконано?', ['0', '1', 'стільки, скільки нотаток', '2'], 0, 'QuerySet лінивий. SQL виконається, коли дані знадобляться: цикл у шаблоні, <code>list()</code>, <code>len()</code>.'],
     ['urlpatterns: "notes/", потім "notes/<int:pk>/". Запит /notes/abc/. Результат?', ['note_detail(pk="abc")', 'note_list', '404', '500'], 2, '<code>&lt;int:pk&gt;</code> приймає тільки цифри, а <code>"notes/"</code> вимагає точного збігу. Жоден шаблон не підійшов — 404.'],
     ['Де зберігається, що ти залогінений?', ['У cookie лежить пароль', 'У таблиці django_session; у cookie — лише ключ', 'У settings.py', 'Ніде, HTTP пам’ятає сам'], 1, 'Браузер тримає тільки <code>sessionid</code>. Дані сесії — на сервері, в БД.'],
+    ['Нотатка має багато тегів, а тег — на багатьох нотатках. Яке поле?', ['ForeignKey', 'ManyToManyField', 'OneToOneField', 'CharField з тегами через кому'], 1, '«Багато до багатьох» — <code>ManyToManyField</code>. Django сам створить проміжну таблицю <code>note_tags</code>.'],
+    ['notebook = ForeignKey(Notebook, on_delete=SET_NULL, null=True). Записник видалили. Що з його нотатками?', ['Видаляться', 'Лишаться, notebook = None', 'Помилка, видалити не можна', 'Перейдуть в інший записник'], 1, '<code>SET_NULL</code> обнуляє посилання. <code>CASCADE</code> видалив би нотатки, <code>PROTECT</code> — заборонив би видалення.'],
     ['Хтось створив нотатку з заголовком <script>alert(1)<\/script>. Що буде на /notes/?', ['Спливе alert', 'Текст «<script>…» як є', 'Помилка 500', 'Нотатка зникне'], 1, 'Шаблон автоматично екранує <code>{{ }}</code>: <code>&lt;</code> стає <code>&amp;lt;</code>, і браузер показує текст, а не виконує код.'],
   ];
   let i = 0, score = 0, answered = false;
   el.innerHTML = `
   <div class="text">
     <p class="eyebrow">Перевір себе</p>
-    <h2>Шість питань без коду</h2>
+    <h2>Вісім питань без коду</h2>
     <p class="lead">Спершу відповідь — потім пояснення.</p>
     <div class="stats"><div class="stat"><span class="sl">Правильно</span><span class="big" id="sc">0 / ${Q.length}</span></div></div>
   </div>
@@ -1117,7 +1473,7 @@ add('quiz', 'Перевір себе', (el) => {
   const show = () => {
     answered = false;
     const [q, opts] = Q[i];
-    $('#qn', el).textContent = `Питання ${i + 1} з ${Q.length}`;
+    $('#qn', el).textContent = `Питання ${i + 1} / ${Q.length}`;
     $('#qq', el).textContent = q;
     $('#qo', el).innerHTML = opts.map((o, j) => `<button type="button" class="opt" data-j="${j}">${esc(o)}</button>`).join('');
     $('#fb', el).textContent = '';

@@ -9,7 +9,7 @@ Telegram-бот → Docker. Кожен урок — рефакторинг пр�
 підписникам (`notify.py`: `403` — видалити підписки чату, `429` — почекати `retry_after`). Бот — ще один вхід у той
 самий застосунок: та сама база через `NewsRepository`, той самий `analyze_news`, ті самі ліміти й правило «хто адмін».
 Два режими: polling (`python -m news_hub.bot`) і webhook у FastAPI (`POST /api/telegram/webhook` з секретним
-заголовком). Тестується без мережі й токена — проти двійника Telegram Bot API. Тестів 356 (+2 живі LLM).
+заголовком). Запускається зі справжнім ботом від @BotFather; тести — без мережі й токена, проти двійника Telegram Bot API. Тестів 356 (+2 живі LLM).
 
 | Урок | Крок книги | Що додається |
 |---|---|---|
@@ -280,14 +280,137 @@ uvicorn news_hub.api:app --reload
 
 Сервер слухає http://127.0.0.1:8000. Зупинити — `Ctrl+C`.
 
-### 9. Telegram-бот (необов'язково)
+### 9. Telegram-бот
 
 Без `BOT_TOKEN` бота немає — API працює, як в уроці 47. Бот читає ту саму базу, тож спершу збери новини
-(Swagger: `POST /api/scrape` з `{"source": "snapshot"}` — див. «Що відкрити»). Є три способи запустити бота.
+(Swagger: `POST /api/scrape` з `{"source": "snapshot"}` — див. «Що відкрити»).
 
-**А. Без Telegram і без токена — двійник Telegram Bot API** (`tests/telegram_twin.py`: локальний «Telegram», який
-записує, що відповів бот). Ще два термінали, у кожному — папка `news_hub/`, активований venv і змінні з
-кроків 4–6 (третій термінал — лише для `curl`).
+#### А. Справжній бот у Telegram (основний спосіб)
+
+**Крок 1. Отримай токен у @BotFather.** Токен — це «логін і пароль» бота в одному рядку: хто його знає, той керує
+ботом.
+
+1. Відкрий Telegram (телефон або [Telegram Desktop](https://desktop.telegram.org/)) і знайди
+   [@BotFather](https://t.me/BotFather) — офіційний бот Telegram з синьою галочкою.
+2. Натисни **Start** (або напиши `/start`), потім надішли `/newbot`.
+3. BotFather спитає **ім'я** бота — як його бачитимуть люди, наприклад `News Hub Олени`.
+4. Потім спитає **username** — унікальну адресу латиницею, яка закінчується на `bot`, наприклад
+   `olena_news_hub_bot`. Якщо зайнято — спробуй інший.
+5. У відповідь прийде повідомлення з токеном на кшталт `7412345678:AAH…` — скопіюй його повністю.
+
+Правила для токена:
+
+- не пиши його в код, у `README`, у Git і не надсилай у чат — лише в змінну середовища `BOT_TOKEN`;
+- якщо токен «втік» — у @BotFather надішли `/revoke`, вибери бота, і старий токен перестане діяти;
+- забув токен — `/token` у @BotFather покаже його ще раз (або видасть новий).
+
+**Крок 2. Твій `user_id` (лише для `/scrape` у боті).** Збирати новини з бота може тільки адмін. Напиши
+[@userinfobot](https://t.me/userinfobot) — він відповість твоїм числовим `Id`. Це число піде в `BOT_ADMIN_IDS`.
+Без нього все інше в боті працює.
+
+**Змінні з `.env`.** Щоб не задавати змінні щоразу в кожному терміналі, поклади їх у файл `.env` у папці
+`news_hub/` (рядки `ІМ'Я=значення`; `.env` уже в `.gitignore` — у Git він не потрапить). Приклад:
+
+```text
+BOT_TOKEN=токен-від-BotFather
+REDIS_URL=fakeredis://
+LLM_PROVIDER=fake
+ADMIN_PASSWORD_HASH='$2b$12$…'
+JWT_SECRET='…'
+```
+
+Завантажити `.env` у поточний термінал — Windows PowerShell:
+
+```powershell
+Get-Content .env | Where-Object { $_ -match '^\s*[A-Za-z_]+=' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$($k.Trim())" $v.Trim().Trim("'", '"') }
+```
+
+Linux / macOS:
+
+```bash
+set -a; source .env; set +a
+```
+
+Після цього — одразу `python -m news_hub.bot` (і в другому терміналі так само — `uvicorn news_hub.api:app --reload`).
+
+**Крок 3. Запусти бота.** Новий термінал: папка `news_hub/`, активований venv, змінні з кроків 4–6
+(`REDIS_URL`, `ADMIN_PASSWORD_HASH`, `JWT_SECRET`, `LLM_PROVIDER`; `DATABASE_URL` — якщо задавав).
+
+Windows PowerShell:
+
+```powershell
+$env:BOT_TOKEN = "токен-від-BotFather"
+```
+
+```powershell
+$env:BOT_ADMIN_IDS = "твій-user-id"
+```
+
+```powershell
+python -m news_hub.bot
+```
+
+Linux / macOS:
+
+```bash
+export BOT_TOKEN=токен-від-BotFather
+```
+
+```bash
+export BOT_ADMIN_IDS=твій-user-id
+```
+
+```bash
+python -m news_hub.bot
+```
+
+У терміналі з'явиться `INFO aiogram.dispatcher: Start polling` — бот на зв'язку. Це режим **polling**: бот сам
+раз у раз питає Telegram «є нові повідомлення?». Тому йому не потрібна публічна адреса — працює з твого
+комп'ютера. Зупинити — `Ctrl+C`.
+
+**Крок 4. Поговори з ботом.** Знайди в Telegram свого бота за username і напиши:
+
+| Команда | Що буде |
+|---|---|
+| `/start` | привітання і список команд |
+| `/news 3` | три останні новини з бази |
+| `/digest` | дайджест за аналізом LLM (з `LLM_PROVIDER=fake` — тестові підсумки) |
+| `/subscribe Україна` | підписка: нові новини зі словом «Україна» в заголовку прийдуть у чат |
+| `/subscriptions`, `/unsubscribe Україна` | твої підписки; скасувати підписку |
+| `/scrape snapshot` | лише адміну з `BOT_ADMIN_IDS`: зібрати новини зі знімка |
+| `/help` | довідка |
+
+Меню команд (кнопка `/` у полі вводу) бот налаштовує сам при старті.
+
+**Крок 5. Сповіщення після збору через API.** Сповіщення надсилає процес, який збирав новини. Щоб вони приходили
+після `POST /api/scrape` у Swagger, перезапусти uvicorn (крок 8) з тим самим `BOT_TOKEN`. Далі: `/subscribe Україна`
+у боті → у Swagger `DELETE /api/news`, потім `POST /api/scrape` з `{"source": "snapshot"}` → у Telegram приходять
+нові новини зі словом у заголовку.
+
+**Якщо бот мовчить:**
+
+| Що бачиш | Причина і що робити |
+|---|---|
+| `Задай BOT_TOKEN (від @BotFather)…` | змінна не задана в **цьому** терміналі — задай ще раз |
+| `TelegramUnauthorizedError` | токен неправильний або відкликаний — скопіюй заново (`/token` у @BotFather) |
+| `TelegramConflictError: … terminated by other getUpdates request` | цього бота вже запущено деінде (інший термінал, сервер, одногрупник з тим самим токеном) — зупини другу копію |
+| бот запущений, але на команди не відповідає | ти пишеш іншому боту — перевір username; або в базі немає новин — зроби `POST /api/scrape` |
+| `/scrape` → «Ця команда — лише для адміністратора.» | твого `user_id` немає в `BOT_ADMIN_IDS` |
+
+#### Б. Webhook у FastAPI (на сервері)
+
+Telegram сам надсилає update на `POST /api/telegram/webhook`; потрібна публічна адреса `https://` (сервер,
+уроки 49–50). Задай `BOT_TOKEN`, `TELEGRAM_WEBHOOK_URL=https://твій-домен/api/telegram/webhook` і
+`TELEGRAM_WEBHOOK_SECRET` (32–256 символів `A-Z a-z 0-9 _ -`) і запусти uvicorn: при старті він викличе `setWebhook`.
+Один бот не може працювати в обох режимах одночасно: `python -m news_hub.bot` при старті вимикає webhook.
+
+#### В. Без мережі й токена — двійник Telegram (для тестів)
+
+Двійник (`tests/telegram_twin.py`) — маленький локальний «Telegram» на aiohttp: відповідає боту так само, як
+справжній Bot API, і записує все, що бот надіслав. На ньому працюють тести (`pytest`): без інтернету, без токена,
+і з помилками, які в справжньому Telegram на замовлення не відтвориш (`403` — бота заблокували, `429` — забагато
+повідомлень). Можна поговорити з ботом і вручну — три термінали, у кожному папка `news_hub/`, venv і змінні з
+кроків 4–6.
 
 Термінал 1 — «Telegram» на 127.0.0.1:8081:
 
@@ -295,7 +418,7 @@ uvicorn news_hub.api:app --reload
 python -m tests.telegram_twin --port 8081
 ```
 
-Термінал 2 — бот (polling) з тестовим токеном і адресою двійника.
+Термінал 2 — бот з тестовим токеном і адресою двійника.
 
 Windows PowerShell:
 
@@ -347,34 +470,7 @@ curl -X POST localhost:8081/_twin/say -d '{"text": "/news 3", "chat_id": 1001}'
 curl 'localhost:8081/_twin/sent?chat_id=1001'
 ```
 
-Двійник віддає на `getMe` ті самі поля, що й справжній Telegram, тож працює і з aiogram 3.34.
-
-**Б. Справжній Telegram, polling** — бот сам питає Telegram про нові повідомлення; для розробки на своєму комп'ютері.
-Токен дає [@BotFather](https://t.me/BotFather) (`/newbot`); це секрет — лише в змінних середовища.
-
-Windows PowerShell:
-
-```powershell
-$env:BOT_TOKEN = "токен-від-BotFather"
-```
-
-```powershell
-python -m news_hub.bot
-```
-
-Linux / macOS:
-
-```bash
-export BOT_TOKEN=токен-від-BotFather
-```
-
-```bash
-python -m news_hub.bot
-```
-
-**В. Webhook у FastAPI** — Telegram сам надсилає update на `POST /api/telegram/webhook`; потрібна публічна адреса
-`https://` (сервер, уроки 49–50). Задай `BOT_TOKEN`, `TELEGRAM_WEBHOOK_URL=https://твій-домен/api/telegram/webhook` і
-`TELEGRAM_WEBHOOK_SECRET` (32–256 символів `A-Z a-z 0-9 _ -`) і запусти uvicorn: при старті він викличе `setWebhook`.
+#### Змінні бота
 
 | Змінна | За замовчуванням | Що робить |
 |---|---|---|
@@ -459,13 +555,13 @@ python -m news_hub.bot
 
 **Telegram (урок 48):**
 
-16. `POST /api/telegram/webhook` → `503`, поки бот вимкнений або працює через polling. У режимі webhook (варіант В)
+16. `POST /api/telegram/webhook` → `503`, поки бот вимкнений або працює через polling. У режимі webhook (варіант Б)
     запит без правильного заголовка `X-Telegram-Bot-Api-Secret-Token` → `401`, тіло не update → `400`. Справжні
     update надсилає сам Telegram.
-17. Підписка й сповіщення через двійника. Сповіщення після збору через API надсилає процес uvicorn, тож запусти
-    його з тими самими `BOT_TOKEN` і `TELEGRAM_API_URL`, що й бота (крок 9, варіант А). Напиши боту
-    `/subscribe Україна` (термінал 3), потім у Swagger `DELETE /api/news` і `POST /api/scrape` з
-    `{"source": "snapshot"}` — нові новини зі словом у заголовку прийдуть у чат `1001` (`/_twin/sent?chat_id=1001`).
+17. Підписка й сповіщення. Сповіщення після збору через API надсилає процес uvicorn, тож запусти його з тим самим
+    `BOT_TOKEN`, що й бота (крок 9, варіант А). Напиши своєму боту в Telegram `/subscribe Україна`, потім у Swagger
+    `DELETE /api/news` і `POST /api/scrape` з `{"source": "snapshot"}` — нові новини зі словом у заголовку прийдуть
+    тобі в Telegram. (З двійником, варіант В, — у чат `1001`: `/_twin/sent?chat_id=1001`.)
 
 ### Postman
 
