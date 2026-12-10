@@ -24,7 +24,19 @@ import requests
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-app = FastAPI(title="Meteo API — урок 33")
+app = FastAPI(
+    title="Meteo API — урок 33",
+    description="API метеостанцій, який ноутбук уроку будує клітинка за клітинкою. Дані — справжні телеграми "
+                "SYNOP 12 станцій України в базі SQLite (`meteo_lesson.db` — робоча копія знімка).\n\n"
+                "Помилки — у форматі FastAPI: `{\"detail\": \"...\"}`. **404** — немає станції, **409** — такий "
+                "запис уже є, **422** — тіло чи параметр не тієї форми, **502** — не відповів чужий API.",
+    openapi_tags=[
+        {"name": "службове", "description": "перевірка, що сервер живий"},
+        {"name": "станції", "description": "CRUD станцій: SELECT, INSERT, UPDATE, DELETE за кожним ендпоінтом"},
+        {"name": "спостереження", "description": "спостереження станції: список, останнє, нове"},
+        {"name": "збагачення", "description": "наші дані + три чужі API в одній відповіді"},
+    ],
+)
 
 # ----------------------------------------------------------------- база даних SQLite
 
@@ -134,22 +146,30 @@ def find_station(station_id: int) -> dict:
 
 # ----------------------------------------------------------------- ендпоінти
 
-@app.get("/hello")
+@app.get("/hello", tags=["службове"], summary="Перший ендпоінт",
+         description="Повертає привітання — перевірка, що сервер запущено і відповідає.")
 def hello():
     return {"message": "Привіт! Це наш перший API"}
 
 
-@app.get("/stations")
+@app.get("/stations", tags=["станції"], summary="Список станцій",
+         description="Усі станції з бази, за номером: `id` (номер WMO), `name`, `region`. "
+                     "SQL: `SELECT id, name, region FROM stations ORDER BY id`.")
 def list_stations():
     return query("SELECT id, name, region FROM stations ORDER BY id")
 
 
-@app.get("/stations/{station_id}")
+@app.get("/stations/{station_id}", tags=["станції"], summary="Одна станція",
+         description="Станція за номером WMO, наприклад `33345` — Київ. `station_id` не число — **422**.",
+         responses={404: {"description": "станції з таким id немає"}})
 def get_station(station_id: int):
     return find_station(station_id)
 
 
-@app.get("/stations/{station_id}/observations")
+@app.get("/stations/{station_id}/observations", tags=["спостереження"], summary="Спостереження станції",
+         description="Усі спостереження станції за часом: температура, тиск, вітер, вологість. "
+                     "`?hour=12` — лише строк 12:00 UTC.",
+         responses={404: {"description": "станції з таким id немає"}})
 def list_observations(station_id: int, hour: int | None = None):
     find_station(station_id)
     sql = "SELECT time, temperature, pressure, wind_speed, humidity FROM observations WHERE station_id = ?"
@@ -160,7 +180,10 @@ def list_observations(station_id: int, hour: int | None = None):
     return query(sql + " ORDER BY time", params)
 
 
-@app.post("/stations", status_code=201)
+@app.post("/stations", status_code=201, tags=["станції"], summary="Створити станцію",
+          description="Тіло — JSON `{\"id\": 33631, \"name\": \"Ужгород\", \"region\": \"Закарпатська\"}`, "
+                      "усі три поля обов'язкові. Відповідь — **201** і створена станція. SQL: `INSERT`.",
+          responses={409: {"description": "станція з таким id уже є"}})
 def create_station(station: StationIn):
     if query("SELECT id FROM stations WHERE id = ?", (station.id,)):
         raise HTTPException(status_code=409, detail="Станція з таким id уже є")
@@ -168,7 +191,10 @@ def create_station(station: StationIn):
     return find_station(station.id)
 
 
-@app.patch("/stations/{station_id}")
+@app.patch("/stations/{station_id}", tags=["станції"], summary="Змінити станцію",
+           description="PATCH: змінює лише надіслані поля — `name`, `region` або обидва. "
+                       "Повертає станцію після зміни. SQL: `UPDATE`.",
+           responses={404: {"description": "станції з таким id немає"}})
 def update_station(station_id: int, changes: StationPatch):
     find_station(station_id)
     for field, value in changes.model_dump(exclude_unset=True).items():
@@ -176,14 +202,19 @@ def update_station(station_id: int, changes: StationPatch):
     return find_station(station_id)
 
 
-@app.delete("/stations/{station_id}", status_code=204)
+@app.delete("/stations/{station_id}", status_code=204, tags=["станції"], summary="Видалити станцію",
+            description="Видаляє станцію разом з її спостереженнями. Відповідь — **204** без тіла. SQL: `DELETE`.",
+            responses={404: {"description": "станції з таким id немає"}})
 def delete_station(station_id: int):
     find_station(station_id)
     execute("DELETE FROM observations WHERE station_id = ?", (station_id,))
     execute("DELETE FROM stations WHERE id = ?", (station_id,))
 
 
-@app.get("/stations/{station_id}/latest")
+@app.get("/stations/{station_id}/latest", tags=["спостереження"], summary="Останнє спостереження",
+         description="Найсвіжіше спостереження станції (задача 1 ноутбука). "
+                     "SQL: `ORDER BY time DESC LIMIT 1`.",
+         responses={404: {"description": "станції немає або в неї ще немає спостережень"}})
 def latest_observation(station_id: int):
     find_station(station_id)
     rows = query("SELECT time, temperature, pressure, wind_speed, humidity FROM observations "
@@ -193,7 +224,11 @@ def latest_observation(station_id: int):
     return rows[0]
 
 
-@app.post("/stations/{station_id}/observations", status_code=201)
+@app.post("/stations/{station_id}/observations", status_code=201, tags=["спостереження"],
+          summary="Додати спостереження",
+          description="Тіло — `{\"time\": \"2026-12-05T12:00Z\", \"temperature\": -3.5}` (задача 2 ноутбука). "
+                      "Відповідь — **201** і додане спостереження.",
+          responses={404: {"description": "станції з таким id немає"}, 409: {"description": "спостереження за цей строк уже є"}})
 def add_observation(station_id: int, observation: ObservationIn):
     find_station(station_id)
     if query("SELECT time FROM observations WHERE station_id = ? AND time = ?", (station_id, observation.time)):
@@ -203,7 +238,11 @@ def add_observation(station_id: int, observation: ObservationIn):
     return observation.model_dump()
 
 
-@app.get("/stations/{station_id}/summary")
+@app.get("/stations/{station_id}/summary", tags=["збагачення"], summary="Станція + три чужі API",
+         description="Збирає одну відповідь з чотирьох джерел: станція і останнє спостереження з нашої бази, "
+                     "координати й населення (Open-Meteo Geocoding), погода «зараз» за моделлю (Open-Meteo "
+                     "Forecast), схід і захід сонця (Sunrise-Sunset). Потрібен інтернет.",
+         responses={404: {"description": "станції з таким id немає"}, 502: {"description": "чужий API не відповів або геокодер не знайшов місто"}})
 def station_summary(station_id: int):
     station = find_station(station_id)
     rows = query("SELECT time, temperature, pressure, wind_speed, humidity FROM observations "

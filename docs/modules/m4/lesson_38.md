@@ -159,7 +159,7 @@ python bridge_drf_vs_fastapi.py
 FastAPI будує API з **анотацій типів**: параметр функції стає параметром запиту, його тип і `Query(...)` — правилами перевірки, `response_model` — формою відповіді. Той самий Pydantic, що в уроці 37, тільки тепер на вході й виході HTTP.
 
 ```python title="news_hub/api.py (фрагмент)"
-app = FastAPI(title="news_hub API", version="0.38.0", lifespan=lifespan, openapi_tags=[...])
+app = FastAPI(title="news_hub API", version="0.2.0", lifespan=lifespan, openapi_tags=[...])
 
 
 @app.get("/api/news", response_model=list[NewsItem], tags=["news"], summary="Список новин")
@@ -458,12 +458,12 @@ print(sorted(schema["components"]["schemas"]))
 ```
 
 ```text
-3.1.0 | news_hub API 0.38.0
-GET    /health            ['system'] Health
+3.1.0 | news_hub API 0.2.0
+GET    /health            ['system'] Сервер працює
 GET    /api/news          ['news'] Список новин
-DELETE /api/news          ['news'] Delete All News
-GET    /api/news/count    ['news'] News Count
-GET    /api/news/stats    ['news'] News Stats
+DELETE /api/news          ['news'] Видалити всі новини
+GET    /api/news/count    ['news'] Кількість новин
+GET    /api/news/stats    ['news'] Статистика новин
 POST   /api/scrape        ['scrape'] Зібрати новини
 ['HTTPValidationError', 'NewsItem', 'PageResult', 'ScrapeReport', 'ScrapeRequest', 'Stats', 'ValidationError']
 ```
@@ -503,7 +503,7 @@ pm.collectionVariables.set("total", report.news_total);   // запам'ятал
 $ npx newman run postman/news_hub.postman_collection.json
 newman
 
-news_hub — урок 38
+news_hub — крок 2
 
 → 1. health
   GET http://127.0.0.1:8000/health [200 OK, 140B, 24ms]

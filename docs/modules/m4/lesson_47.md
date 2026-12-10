@@ -244,7 +244,8 @@ flowchart TD
 Захист — `dependencies=[AdminDep]` у декораторі: 10 наявних ендпоінтів (запис, збір, аналіз і статуси задач) і 4 нові `/api/sources` — разом 14:
 
 ```python title="news_hub/api.py (фрагмент)"
-@app.delete("/api/news", tags=["news"], dependencies=[AdminDep])
+@app.delete("/api/news", tags=["news"], summary="Видалити всі новини", description=DELETE_ALL_NEWS_DOC,
+            dependencies=[AdminDep], responses=ADMIN_ONLY)
 async def delete_all_news(repo: RepoDep) -> dict[str, int]:
     return {"deleted": await repo.clear()}
 ```
@@ -462,35 +463,51 @@ INFO:     127.0.0.1:40018 - "POST /webhook/s3cr3t-from-env HTTP/1.1" 200 OK
 
 Заголовок з секретом кращий, але він ходить у **кожному** запиті: хто перехопив один запит, той знає секрет назавжди і може надсилати будь-що.
 
-### Стало: підпис HMAC, час і захист від повтору
+### Стало: підпис HMAC, час, id доставки
 
-Відправник рахує підпис:
+Відправник рахує підпис і надсилає три заголовки:
 
-```python
+```text
 X-Webhook-Timestamp: 1790574152
-X-Webhook-Signature: sha256=hex(HMAC-SHA256(WEBHOOK_SECRET, "1790574152." + тіло))
+X-Webhook-Delivery: 9f1c2b7e4d0a4c3b8e6f5a2d1c0b9a87
+X-Webhook-Signature: sha256=hex(HMAC-SHA256(WEBHOOK_SECRET, "1790574152.9f1c2b7e4d0a4c3b8e6f5a2d1c0b9a87." + тіло))
 ```
 
+`X-Webhook-Delivery` — id **події** (як `X-GitHub-Delivery`): відправник, що не дочекався відповіді й повторює ту саму подію, надсилає той самий id — навіть з новим часом і новим підписом.
+
 ```python title="news_hub/webhooks.py"
+def sign(secret: bytes, timestamp: int, delivery: str, body: bytes) -> str:
+    """Те, що рахує відправник: sha256=<hex>."""
+    message = f"{timestamp}.{delivery}.".encode() + body
+    return "sha256=" + hmac.new(secret, message, hashlib.sha256).hexdigest()
+
+
 def verify_signature(secret: bytes, headers: Mapping[str, str], body: bytes, now: float | None = None) -> str:
-    """Перевіряє час і підпис; повертає підпис (для захисту від повтору). WebhookRejected — ні."""
+    """Перевіряє час, id і підпис; повертає id доставки (для захисту від повтору). WebhookRejected — ні."""
     signature, timestamp = headers.get(SIGNATURE_HEADER, ""), headers.get(TIMESTAMP_HEADER, "")
-    if not signature or not timestamp.isdigit():
-        raise WebhookRejected(f"потрібні заголовки {SIGNATURE_HEADER} і {TIMESTAMP_HEADER}")
+    delivery = headers.get(DELIVERY_HEADER, "")
+    if not signature or not (timestamp.isascii() and timestamp.isdigit()):   # "²".isdigit() — True, int("²") — ValueError
+        raise WebhookRejected(f"потрібні заголовки {SIGNATURE_HEADER}, {TIMESTAMP_HEADER} і {DELIVERY_HEADER}")
+    if not DELIVERY_ID.fullmatch(delivery):
+        raise WebhookRejected(f"{DELIVERY_HEADER}: 8–64 символи A-Z a-z 0-9 _ -")
     now = time.time() if now is None else now
     if abs(now - int(timestamp)) > TOLERANCE_SECONDS:
         raise WebhookRejected(f"запит старший за {TOLERANCE_SECONDS} с (або годинник відправника не той)")
-    if not hmac.compare_digest(signature.encode(), sign(secret, int(timestamp), body).encode()):
+    if not hmac.compare_digest(signature.encode(), sign(secret, int(timestamp), delivery, body).encode()):
         raise WebhookRejected("підпис не збігається")
-    return signature
+    return delivery
 
 
-async def remember_delivery(redis: Redis, signature: str) -> None:
-    """Той самий підпис удруге за вікно — повтор. Ключ живе вдвічі довше за вікно часу."""
-    fresh = await redis.set(f"webhook:seen:{signature}", "1", nx=True, ex=2 * TOLERANCE_SECONDS)
-    if not fresh:
-        raise WebhookRejected("цей запит уже отримано (повтор)", status_code=409)
+async def claim_delivery(redis: Redis, delivery: str, job_id: str) -> str | None:
+    """None — доставка нова, тепер вона за job_id. Інакше — job_id, з яким її вже прийняли."""
+    key = f"webhook:delivery:{delivery}"
+    if await redis.set(key, job_id, nx=True, ex=2 * TOLERANCE_SECONDS):
+        return None
+    existing = await redis.get(key)
+    return str(existing) if existing is not None else None      # ключ щойно зник — вважаємо доставку новою
 ```
+
+Ключ повтору — id доставки, а не підпис. Якби ключем був підпис, відправник, що повторює подію з новим часом, отримав би новий підпис — і збір запустився б удруге. Повтор відповідає `200` з **тим самим** завданням, а не `409`: відправник, що не дочекався першої відповіді, бачить успіх і не повторює по колу.
 
 Що дає кожна частина:
 
@@ -499,7 +516,7 @@ async def remember_delivery(redis: Redis, signature: str) -> None:
 | підпис від **тіла** | перехоплений запит можна переслати зі зміненим тілом (`"source": "live"` замість `"snapshot"`) |
 | підпис від **сирих байтів**, до розбору JSON | `{"a":1}` і `{"a": 1}` — той самий JSON, але інші байти й інший підпис; розбирати чужий JSON до перевірки — зайвий ризик |
 | **час** у підписі + вікно 5 хв | перехоплений запит можна повторити завтра |
-| **`SET NX`** на підпис | усередині 5 хвилин той самий запит можна повторити багато разів |
+| **id доставки** у підписі + `SET NX` на id | усередині 5 хвилин ту саму подію можна запустити багато разів — і чужим перехопленим запитом, і власним повтором відправника з новим часом |
 | `hmac.compare_digest` | `==` порівнює до першої розбіжності, тож за часом відповіді підпис можна підбирати по символу |
 | секрет **не передається** | хто перехопив запит, секрету не знає |
 
@@ -510,26 +527,26 @@ sequenceDiagram
     participant S as news_hub
     participant R as Redis
 
-    C->>S: POST /api/webhooks/scrape<br/>X-Webhook-Timestamp, X-Webhook-Signature
-    S->>S: час у вікні 5 хв? HMAC(час + тіло) збігається?
-    S->>R: SET webhook:seen:«підпис» NX EX 600
+    C->>S: POST /api/webhooks/scrape<br/>Timestamp, Delivery d1, Signature
+    S->>S: час у вікні 5 хв? HMAC(час.d1.тіло) збігається?
+    S->>R: SET webhook:delivery:d1 job1 NX EX 600
     R-->>S: OK (вперше)
-    S-->>C: 202 job_id — збір у фоні
-    A->>S: той самий запит (перехоплений)
-    S->>R: SET … NX
-    R-->>S: nil (уже був)
-    S-->>A: 409 повтор
-    A->>S: те саме, тіло змінено
+    S-->>C: 202 job1 — збір у фоні
+    C->>S: повтор після тайм-ауту: новий час і підпис, той самий d1
+    S->>R: SET webhook:delivery:d1 … NX
+    R-->>S: nil — уже за job1
+    S-->>C: 200 job1 (той самий, збір не повторюється)
+    A->>S: перехоплений запит, d1 замінено на d2
     S-->>A: 401 підпис не збігається
 ```
 
 Справжній запуск (відправник підписує `news_hub.webhooks.sign`, як це зробив би cron):
 
 ```text
-підписаний        → 202 queued
-той самий ще раз  → 409 цей запит уже отримано (повтор)
-змінене тіло      → 401 підпис не збігається
-без підпису       → 401 потрібні заголовки X-Webhook-Signature і X-Webhook-Timestamp
+підписаний                          → 202 queued
+той самий ще раз                    → 200 той самий job_id, збір не запускається
+змінене тіло                        → 401 підпис не збігається
+без підпису                         → 401 потрібні заголовки X-Webhook-Signature, X-Webhook-Timestamp і X-Webhook-Delivery
 ```
 
 Telegram (урок 48) так не підписує: він надсилає лише заголовок `X-Telegram-Bot-Api-Secret-Token`. Для нього в `webhooks.py` є `verify_secret_token` — теж з `compare_digest`, і теж без секрету в URL.
@@ -555,7 +572,7 @@ graph LR
         RL["rate limit<br>login / scrape / analyze"]
         RD["GET /api/news*<br>публічно"]
         WR["запис, збір, аналіз,<br>/api/sources — AdminDep"]
-        WH["/api/webhooks/scrape<br>verify_signature + SET NX"]
+        WH["/api/webhooks/scrape<br>verify_signature + claim_delivery"]
     end
     subgraph OUT["куди ходить сервер"]
         SF["safe_fetch<br>IP після DNS, перенаправлення"]
@@ -580,7 +597,7 @@ graph LR
 |---|---|
 | `security.py` | пароль (bcrypt), JWT, `require_admin`; налаштування з env з трьома станами |
 | `safe_fetch.py` | один вихід у мережу для URL ззовні: `FetchPolicy`, `check_url`, `PolicyResolver` |
-| `webhooks.py` | підпис, вікно часу, повтор; `verify_secret_token` для Telegram |
+| `webhooks.py` | підпис, вікно часу, id доставки (`claim_delivery` — повтор не запускає збір вдруге); `verify_secret_token` для Telegram |
 | `middleware.py` | + ліміт спроб входу |
 | `api.py` | лише підключає: `dependencies=[AdminDep]`, `Depends(get_fetch_policy)`, `Depends(get_webhook_secret)` |
 
@@ -590,12 +607,12 @@ graph LR
 
 | Файл | Що перевіряє | Тестів |
 |---|---|---|
-| `tests/unit/test_security.py` | хеш і сіль, 72 байти, вхід, строк дії; 7 підроблених токенів (інший секрет, `alg: none`, HS512 тим самим секретом, змінений payload, без `role`, без `exp`, не JWT); налаштування з env | 16 |
+| `tests/unit/test_security.py` | хеш і сіль, 72 байти, вхід, строк дії; 7 підроблених токенів (інший секрет, `alg: none`, HS512 тим самим секретом, змінений payload, без `role`, без `exp`, не JWT); налаштування з env; `LoginGuard` — невдачі на одне ім'я | 17 |
 | `tests/unit/test_safe_fetch.py` | 16 адрес `is_public_ip`; 14 заборонених URL; дозволені; явна політика; IPv4 всередині IPv6 | 35 |
-| `tests/unit/test_webhooks.py` | підпис; 8 способів підробити (змінене тіло, інший порядок байтів, чужий секрет, старий і майбутній час, …); повтор; секрет Telegram | 11 |
-| `tests/integration/test_admin_api.py` | `PUBLIC` = усі незахищені маршрути; кожен закритий без токена → 401; вхід, brute-force → 429, прострочений, `alg: none`, роль → 403, не налаштовано → 503, Swagger | 27 |
+| `tests/unit/test_webhooks.py` | підпис; 8 способів підробити (змінене тіло, інший порядок байтів, чужий секрет, старий і майбутній час, …); повтор; id доставки: той самий при повторі з новим часом, `claim_delivery` один раз; секрет Telegram | 15 |
+| `tests/integration/test_admin_api.py` | `PUBLIC` = усі незахищені маршрути; кожен закритий без токена → 401; вхід, brute-force → 429, прострочений, `alg: none`, роль → 403, не налаштовано → 503, Swagger, `DOCS_ENABLED`; невдачі під одним ім'ям з різних адрес → 429; заголовки безпеки в кожній відповіді | 36 |
 | `tests/integration/test_sources_ssrf.py` | справжній aiohttp проти двох локальних серверів: стрічка через перенаправлення; перенаправлення на внутрішній сервіс, метадані, `file://` → 400 (внутрішній сервер — 0 запитів); HTML, 2,6 МБ, петля → 502; `localhost` за DNS → 400 | 14 |
-| `tests/integration/test_webhooks_api.py` | 202 без JWT; 4 × 401; повтор 409; непідписане сміття — 401, а не 422; без секрету — 503 | 8 |
+| `tests/integration/test_webhooks_api.py` | 202 без JWT; 4 × 401; точний повтор і повтор з новим підписом — 200 з тим самим завданням, збір один; непідписане сміття — 401, а не 422; без секрету — 503 | 9 |
 
 Тести уроків 38–44 не змінились: фікстура `client` тепер надсилає токен адміна, а для «будь-кого» є нова фікстура `anon`. Змінились два тести: `test_openapi_lists_endpoints` — нові ендпоінти в переліку; `test_failed_commit_is_500_not_200` — його власний клієнт тепер з токеном.
 
@@ -738,7 +755,7 @@ is_safe_url: True
 | Налаштування | без значень за замовчуванням: не задано → 503, задано погано → не стартує |
 | Хто може писати | `dependencies=[AdminDep]` + тест, що обходить усі маршрути і порівнює з `PUBLIC` |
 | SSRF | перевіряти IP **з'єднання** (resolver), а не рядок URL; кожне перенаправлення; порти, розмір, тип; відповідь не віддавати |
-| Webhook | HMAC(час + сирі байти тіла), вікно 5 хв, `SET NX` проти повтору, `compare_digest`, секрет не в URL |
+| Webhook | HMAC(час + id доставки + сирі байти тіла), вікно 5 хв, `SET NX` на id доставки — повтор отримує те саме завдання, `compare_digest`, секрет не в URL |
 | Що ловлять тести | атаки — так (підроблені токени, адреси, повтори); витік часу — ні: це рецензія |
 
 ### Самоперевірка
@@ -746,7 +763,7 @@ is_safe_url: True
 1. Чим `401` відрізняється від `403` у `require_admin`? Наведи запит для кожного.
 2. Навіщо перевіряти пароль, коли ім'я вже неправильне?
 3. Чому `http://localhost/admin` пройшов `POST /api/sources`, але не пройшов `/fetch`? Чи не краще перевіряти DNS при додаванні?
-4. Навіщо в підписі webhook час, якщо є `SET NX`? І навпаки?
+4. Навіщо в підписі webhook час, якщо є `SET NX` на id доставки? І навпаки?
 5. Чому підпис рахують від сирих байтів, а не від `json.loads(body)`?
 6. Який захист уроку жоден тест не перевіряє і чому?
 
@@ -755,7 +772,7 @@ is_safe_url: True
     1. `401` — ми не знаємо, хто це: токена немає, підпис не збігається, строк минув (`DELETE /api/news` без заголовка). `403` — знаємо, хто, але прав немає: справжній токен з `role: user`.
     2. Інакше чуже ім'я відповідає миттєво, а своє — після bcrypt (~0,2 с). Різниця в часі підказує, що ім'я вгадано, і далі треба перебирати лише паролі.
     3. Ім'я без DNS не перевірити, а DNS можна змінити будь-коли після додавання. Перевірка при додаванні дала б хибну впевненість, тому IP перевіряє resolver при **кожному** з'єднанні.
-    4. `SET NX` без часу мусив би пам'ятати підписи вічно. Час без `SET NX` дозволяє повторити запит багато разів за 5 хвилин. Разом: старе відкидає час, свіже повторення — Redis, а ключі живуть лише 10 хвилин.
+    4. `SET NX` без часу мусив би пам'ятати id доставок вічно. Час без `SET NX` дозволяє повторити запит багато разів за 5 хвилин. Разом: старе відкидає час, свіже повторення — Redis, а ключі живуть лише 10 хвилин.
     5. Відправник підписує байти, які надсилає. `json.loads` + `json.dumps` дає інші байти (пробіли, порядок ключів), і підписи не збігалися б навіть для справжнього запиту. До того ж розбирати JSON до перевірки — означає обробляти дані невідомо від кого.
     6. Порівняння секрету за сталий час (`compare_digest`): результат той самий, що в `==`, різниця лише в часі. Це правило в `CLAUDE.md` проєкту і пункт рецензії.
 

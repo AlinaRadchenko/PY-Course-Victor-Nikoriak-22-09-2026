@@ -74,7 +74,14 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,                     # з кожним refresh — новий refresh-токен
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
-SPECTACULAR_SETTINGS = {"TITLE": "CrispyNotes API", "VERSION": "1.0.0"}
+SPECTACULAR_SETTINGS = {
+    "TITLE": "CrispyNotes API",
+    "VERSION": "1.0.0",
+    "DESCRIPTION": "REST API нотаток CrispyNotes поверх тих самих selectors і services, що й HTML-сторінки. "
+                   "Видно свої нотатки й нотатки своїх груп; змінює й видаляє лише автор. Вхід: "
+                   "POST /api/token/ → кнопка Authorize → `Bearer <access>`, або сесія сайту (/accounts/login/).",
+    "SERVE_INCLUDE_SCHEMA": False,   # сам /api/schema/ у списку ендпоінтів не показуємо
+}
 
 MIDDLEWARE = [
     "debug_toolbar.middleware.DebugToolbarMiddleware",

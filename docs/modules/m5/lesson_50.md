@@ -154,7 +154,7 @@ name: news_hub
 
 x-app: &app                                  # спільне для migrate, api, bot — YAML-якір
   build: .
-  image: news_hub:49
+  image: news_hub:11
   env_file: .env
   environment: &app-env
     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-news}:${POSTGRES_PASSWORD:?задай POSTGRES_PASSWORD у .env}@postgres:5432/${POSTGRES_DB:-news_hub}
@@ -622,7 +622,7 @@ git pull && docker compose up -d --build --wait
 ```
 
 ```text
- Image news_hub:49 Built
+ Image news_hub:11 Built
  Container news_hub-postgres-1 Running
  Container news_hub-redis-1 Running
  Container news_hub-migrate-1 Recreated        ← нова версія: міграції знову, один раз
@@ -695,9 +695,9 @@ graph LR
 | Сервіс | Образ | Назовні | Скільки | Чекає |
 |---|---|---|---|---|
 | nginx | `nginx:1.27-alpine` | `:80` | 1 | api healthy |
-| api | `news_hub:49` | — | 1…N | migrate завершився, redis healthy |
-| migrate | `news_hub:49` | — | один раз | postgres healthy |
-| bot | `news_hub:49` | — | 1 (profile) | migrate, redis |
+| api | `news_hub:11` | — | 1…N | migrate завершився, redis healthy |
+| migrate | `news_hub:11` | — | один раз | postgres healthy |
+| bot | `news_hub:11` | — | 1 (profile) | migrate, redis |
 | postgres, redis | офіційні | — | 1 | — |
 
 Проєкт нотаток влаштований так само: `nginx` → `web ×N` (daphne), `release` замість `migrate` (міграції + статика), `db`, `redis` (channel layer чату); статику nginx читає зі спільного тому `staticfiles`.

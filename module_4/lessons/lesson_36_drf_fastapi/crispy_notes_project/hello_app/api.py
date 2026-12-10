@@ -5,7 +5,7 @@ View не робить ORM-запитів сам: читання — selectors, 
 Кожен запит бачить лише нотатки поточного користувача (захист від IDOR).
 Теорія: https://nikoriakviktor.github.io/notes_chat_app/06_application_architecture/drf_rest_api_full/
 """
-from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
@@ -44,17 +44,61 @@ class NoteInputSerializer(serializers.Serializer):
             self.fields["notebook"].queryset = Notebook.objects.filter(user=request.user)
 
 
-# ViewSet не знає серіалізаторів сам — описуємо їх для OpenAPI-схеми явно
+# ViewSet не знає серіалізаторів сам — описуємо їх для OpenAPI-схеми явно.
+# summary / description / responses — те, що бачить Swagger UI на /api/docs/.
+_NOT_LOGGED_IN = OpenApiResponse(description="Не увійшли: немає сесії (cookie) чи Basic-заголовка; для POST/PATCH/"
+                                             "DELETE через сесію — ще й без CSRF-токена. Тіло: {\"detail\": \"...\"}.")
+_NOT_FOUND = OpenApiResponse(description="Нотатки з таким id немає серед ваших — чужа виглядає так само, "
+                                         "ніби її немає (захист від IDOR).")
+_INVALID = OpenApiResponse(description="Тіло не пройшло перевірку NoteInputSerializer: "
+                                       "{\"поле\": [\"помилка\"]}.")
+
+
 @extend_schema_view(
-    list=extend_schema(responses=NoteOutputSerializer(many=True), parameters=[
-        OpenApiParameter("search", str, description="пошук у заголовку й тексті"),
-        OpenApiParameter("notebook", int, description="id свого записника"),
-    ]),
-    retrieve=extend_schema(responses=NoteOutputSerializer),
-    create=extend_schema(request=NoteInputSerializer, responses={201: NoteOutputSerializer}),
-    partial_update=extend_schema(request=NoteInputSerializer, responses=NoteOutputSerializer),
-    destroy=extend_schema(responses={204: None}),
-    pin=extend_schema(request=None, responses=NoteOutputSerializer),
+    list=extend_schema(
+        summary="Мої нотатки",
+        description="Повертає нотатки поточного користувача: спершу закріплені, далі нові. "
+                    "`?search=` шукає в заголовку й тексті, `?notebook=<id>` — лише нотатки "
+                    "одного свого записника. Дані — `selectors.get_user_notes`.",
+        parameters=[
+            OpenApiParameter("search", str, description="пошук у заголовку й тексті"),
+            OpenApiParameter("notebook", int, description="id свого записника"),
+        ],
+        responses={200: NoteOutputSerializer(many=True), 403: _NOT_LOGGED_IN,
+                   404: OpenApiResponse(description="`?notebook=` — не ваш записник або не число.")},
+    ),
+    retrieve=extend_schema(
+        summary="Одна нотатка",
+        description="Повертає одну свою нотатку за `id` разом із назвою записника й тегами.",
+        responses={200: NoteOutputSerializer, 403: _NOT_LOGGED_IN, 404: _NOT_FOUND},
+    ),
+    create=extend_schema(
+        summary="Створити нотатку",
+        description="Створює нотатку від імені поточного користувача (`services.create_note`). "
+                    "Власника задає сервер, а не клієнт; `notebook` — лише id свого записника. "
+                    "Обов'язкове поле — `title`; `priority` 1–4.",
+        request=NoteInputSerializer,
+        responses={201: NoteOutputSerializer, 400: _INVALID, 403: _NOT_LOGGED_IN},
+    ),
+    partial_update=extend_schema(
+        summary="Змінити частину полів",
+        description="PATCH: змінює лише надіслані поля своєї нотатки (`services.update_note`). "
+                    "PUT не підтримується.",
+        request=NoteInputSerializer,
+        responses={200: NoteOutputSerializer, 400: _INVALID, 403: _NOT_LOGGED_IN, 404: _NOT_FOUND},
+    ),
+    destroy=extend_schema(
+        summary="Видалити нотатку",
+        description="Видаляє свою нотатку (`services.delete_note`). Відповідь — 204 без тіла.",
+        responses={204: None, 403: _NOT_LOGGED_IN, 404: _NOT_FOUND},
+    ),
+    pin=extend_schema(
+        summary="Закріпити / відкріпити",
+        description="Перемикає `is_pinned` своєї нотатки (`services.toggle_pin_note`) і повертає її. "
+                    "Тіло запиту не потрібне.",
+        request=None,
+        responses={200: NoteOutputSerializer, 403: _NOT_LOGGED_IN, 404: _NOT_FOUND},
+    ),
 )
 class NoteViewSet(viewsets.ViewSet):
     permission_classes = [permissions.IsAuthenticated]

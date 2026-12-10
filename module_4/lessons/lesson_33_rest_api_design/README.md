@@ -2,23 +2,42 @@
 
 Урок веде від питання «навіщо програмам API» до власного API з базою даних. FastAPI з'являється лише в розділі 5 — як інструмент. Перед цим ми звертаємось до чужих API, розбираємо API бібліотек Python, проєктуємо свій API на папері й перевіряємо дизайн звичайною функцією.
 
-Сторінка уроку в книзі: `docs/modules/m4/lesson_33.md` (на сайті курсу — «Модуль 4 → 33. REST → Урок»).
+Сторінка уроку в книзі курсу: [урок 33](https://nikoriakviktor.github.io/PY-Course-Victor-Nikoriak-22-09-2026/modules/m4/lesson_33/) і [поглиблення «Як проєктувати API»](https://nikoriakviktor.github.io/PY-Course-Victor-Nikoriak-22-09-2026/modules/m4/lesson_33_deep/).
 
 ## Зміст
 
-1. [Що лежить у папці](#що-лежить-у-папці)
-2. [Порядок заняття](#порядок-заняття)
-3. [Швидкий старт у Colab](#швидкий-старт-у-colab)
-4. [Запуск на своєму комп'ютері](#запуск-на-своєму-компютері)
-5. [Запуск API з файлу](#запуск-api-з-файлу)
-6. [Чотири способи звернутися до API](#чотири-способи-звернутися-до-api)
-7. [Ендпоінти нашого API](#ендпоінти-нашого-api)
-8. [Чужі API уроку](#чужі-api-уроку)
-9. [База даних](#база-даних)
-10. [Презентації](#презентації)
-11. [Тести](#тести)
-12. [Якщо щось не працює](#якщо-щось-не-працює)
-13. [Поглиблення](#поглиблення)
+1. [Що змінилось порівняно з уроком 32](#що-змінилось-порівняно-з-уроком-32)
+2. [Що лежить у папці](#що-лежить-у-папці)
+3. [Книга](#книга)
+4. [Порядок заняття](#порядок-заняття)
+5. [Швидкий старт у Colab](#швидкий-старт-у-colab)
+6. [Запуск на своєму комп'ютері](#запуск-на-своєму-компютері)
+7. [Запуск API з файлу](#запуск-api-з-файлу)
+8. [Що відкрити](#що-відкрити)
+9. [Чотири способи звернутися до API](#чотири-способи-звернутися-до-api)
+10. [Ендпоінти нашого API](#ендпоінти-нашого-api)
+11. [Чужі API уроку](#чужі-api-уроку)
+12. [База даних](#база-даних)
+13. [Презентації](#презентації)
+14. [Тести](#тести)
+15. [Якщо щось не працює](#якщо-щось-не-працює)
+16. [Поглиблення](#поглиблення)
+
+## Що змінилось порівняно з уроком 32
+
+В уроці 32 ми були **клієнтом**: навчальні сервери (Smachno API, TaskFlow-заглушка) були готові, ми лише
+надсилали їм запити. В уроці 33 ми переходимо на **той бік** і будуємо свій сервер:
+
+| Урок 32 | Урок 33 |
+|---|---|
+| Сервер готовий, ми його лише запускаємо | `stations_api.py` пишемо самі, ендпоінт за ендпоінтом |
+| Дані — у пам'яті навчального сервера | Дані — у базі SQLite (`meteo_snapshot/meteo.db`), за кожним ендпоінтом — SQL-запит |
+| Читаємо чужу документацію `/docs` | Наша `/docs` генерується з коду: `summary`, `description`, коди помилок у кожного ендпоінта |
+| Обробляємо 404, 422, 503 як клієнт | Самі вирішуємо, коли відповісти 201, 204, 404, 409, 422, 502 |
+| Ходимо до одного API | `/summary` — наш API сам стає клієнтом трьох чужих (Open-Meteo, Sunrise-Sunset) |
+
+Поглиблення додає повний метеосервіс `meteo_api/` — REST-версію API, що раніше відповідав
+`POST /filter_telegrams/` (`meteo_api/legacy/`), — і показує ті самі дані через RPC, GraphQL, SOAP, SSE, WebSocket, webhook і gRPC.
 
 ## Що лежить у папці
 
@@ -30,7 +49,7 @@
 | `stations_api.py` | готовий API одним файлом: усе, що ноутбук будує клітинка за клітинкою | усім |
 | `meteo_snapshot/meteo.db` | база SQLite: 12 станцій, 383 спостереження за 1–4 грудня 2026 | усім |
 | `meteo_snapshot/synop.csv` | сирі телеграми SYNOP з ogimet.com — джерело бази | для довідки |
-| `tests/test_stations_api.py` | тести API | викладачу |
+| `tests/test_stations_api.py` | тести `stations_api.py` (чужі API підмінено) | викладачу |
 | `README.md` | ця інструкція | усім |
 
 Файли поглиблення (на основному занятті не потрібні):
@@ -39,15 +58,38 @@
 |---|---|
 | `note_lesson_33_rest_deep.ipynb`, `…_deep_student.ipynb` | ноутбук «Як проєктувати великий API» |
 | `Як проєктують API.html` | презентація до поглиблення |
-| `meteo_api/` | повний метеосервіс: декодер телеграм, версії API, GraphQL, gRPC, WebSocket |
-| `weather_map/` | карта погоди на Streamlit — клієнт метеосервісу |
-| `api_contract.py`, `demo_api.py` | приклади до поглиблення |
+| [`meteo_api/`](meteo_api/README.md) | повний метеосервіс: декодер телеграм, версії API, GraphQL, gRPC, WebSocket — карта файлів у [`meteo_api/README.md`](meteo_api/README.md) |
+| [`weather_map/`](weather_map/README.md) | карта погоди на Streamlit — клієнт метеосервісу ([`weather_map/README.md`](weather_map/README.md)) |
+| `api_contract.py` | контракт TaskFlow як дані Python + перевірка правил REST: `python api_contract.py` друкує, скільки ендпоінтів і порушень |
+| `demo_api.py` | стенд TaskFlow на стандартній бібліотеці (порт 8027): справжні 201 + `Location`, 204, 405 + `Allow`, 400 поруч із 422 — для `curl -i` |
+| `tests/test_api.py` | тести `meteo_api` (REST, імпорт, інші типи API) |
+| `tests/test_taskflow.py` | тести `api_contract.py` і `demo_api.py` |
+| `requirements.txt` | усі бібліотеки уроку разом із поглибленням |
 | `Dockerfile`, `docker-compose.yml` | запуск метеосервісу й карти в Docker |
 
 Файли, які **створює ноутбук** під час роботи (їх немає в git, видаляти можна будь-коли):
 
 - `meteo_lesson.db` — робоча копія бази, яку змінюють `POST`, `PATCH`, `DELETE`;
 - `stations_report.csv` — звіт із розділу 14.
+
+## Книга
+
+Курс: [урок 33](https://nikoriakviktor.github.io/PY-Course-Victor-Nikoriak-22-09-2026/modules/m4/lesson_33/) ·
+[поглиблення «Як проєктувати API»](https://nikoriakviktor.github.io/PY-Course-Victor-Nikoriak-22-09-2026/modules/m4/lesson_33_deep/).
+
+Книга FastAPI [News Hub](https://nikoriakviktor.github.io/news_hub/) — «як це працює всередині»:
+
+| Тема уроку | Де читати |
+|---|---|
+| Ресурси, адреси, методи за призначенням | [Принципи REST](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/rest_principles/), [Методи HTTP](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/http_methods/) |
+| 200, 201, 204, 404, 409, 422, 502 | [Коди відповідей](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/status_codes/), [Формат помилок](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/errors/) |
+| Фільтри й сторінки (`limit`, `offset`, `next`) | [Колекції: адреси, фільтри, сортування, пагінація](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/collections/) |
+| `/api/v1/` і перехід v1 → v2 | [Версіонування API](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/versioning/), [Кейс: API v1 → v2](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/legacy_case/) |
+| REST, RPC, GraphQL, gRPC, WebSocket, SSE, webhook | [Які бувають API](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/api_styles/) |
+| API, клієнт і карта погоди | [Архітектура: API, клієнт і карта](https://nikoriakviktor.github.io/news_hub/01_http_and_rest/meteo_architecture/) |
+| Перший FastAPI-застосунок | [Що таке FastAPI](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/what_is_fastapi/), [Маршрути, параметри і валідація](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/routes_and_validation/) |
+| `/docs`: `summary`, `description`, `responses` | [OpenAPI: опис API з коду](https://nikoriakviktor.github.io/news_hub/03_fastapi_core/openapi/) |
+| Крок 0 маршруту книги: перший API | [Перший застосунок](https://nikoriakviktor.github.io/news_hub/tutorials/00_first_api/first_app/) |
 
 ## Порядок заняття
 
@@ -80,20 +122,48 @@
 
 ## Запуск на своєму комп'ютері
 
-Потрібен Python 3.10 або новіший (у коді є запис `int | None`). Команди нижче — для **PowerShell** у Windows. У Linux і macOS відрізняється лише активація середовища: `source .venv/bin/activate`.
+Потрібен Python 3.10 або новіший (у коді є запис `int | None`). Одна команда — один блок; де команди
+для Windows PowerShell і Linux / macOS різні, наведено обидві.
+
+**1. Перейди в папку уроку** (з кореня репозиторію). Windows PowerShell:
 
 ```powershell
-# 1. перейти в папку уроку
 cd module_4\lessons\lesson_33_rest_api_design
+```
 
-# 2. створити й увімкнути віртуальне середовище
+Linux / macOS:
+
+```bash
+cd module_4/lessons/lesson_33_rest_api_design
+```
+
+**2. Створи віртуальне середовище:**
+
+```bash
 python -m venv .venv
+```
+
+**3. Увімкни його.** Windows PowerShell:
+
+```powershell
 .\.venv\Scripts\Activate.ps1
+```
 
-# 3. поставити бібліотеки основного уроку
+Linux / macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+**4. Постав бібліотеки основного уроку:**
+
+```bash
 pip install fastapi uvicorn requests pandas matplotlib plotly jupyter pytest httpx
+```
 
-# 4. відкрити ноутбук
+**5. Відкрий ноутбук:**
+
+```bash
 jupyter notebook note_lesson_33_rest_student.ipynb
 ```
 
@@ -103,7 +173,11 @@ jupyter notebook note_lesson_33_rest_student.ipynb
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-Повний набір бібліотек (разом із поглибленням) ставиться командою `pip install -r requirements.txt`.
+Повний набір бібліотек (разом із поглибленням: `meteo_api`, карта, тести) ставиться однією командою:
+
+```bash
+pip install -r requirements.txt
+```
 
 ## Запуск API з файлу
 
@@ -120,6 +194,32 @@ uvicorn stations_api:app --reload
 Сервер слухає `http://127.0.0.1:8000`. Термінал при цьому зайнятий: запити роби з браузера або з **другого** вікна термінала. Зупинити сервер — `Ctrl+C`.
 
 Перший запуск створює поруч файл `meteo_lesson.db` — робочу копію бази.
+
+**Метеосервіс поглиблення** (потрібен `pip install -r requirements.txt`) запускається так само, лише інший файл і порт:
+
+```bash
+uvicorn meteo_api.app:app --port 8032
+```
+
+Карта погоди до нього — у другому терміналі:
+
+```bash
+streamlit run weather_map/app.py
+```
+
+## Що відкрити
+
+Спершу запусти сервер (попередній розділ).
+
+| Адреса | Що там спробувати |
+|---|---|
+| <http://127.0.0.1:8000/docs> | Swagger UI нашого API: ендпоінти згруповані (службове, станції, спостереження, збагачення), у кожного — опис і коди помилок. `GET /stations/{station_id}` → **Try it out** → `33345` → **Execute**; потім `99999` — 404; потім `abc` — 422. `POST /stations` з тілом з розділу нижче — 201; ще раз те саме — 409 |
+| <http://127.0.0.1:8000/redoc> | Та сама документація як довідник: зручно читати, які коди повертає кожен ендпоінт |
+| <http://127.0.0.1:8000/stations/33393/summary> | Відповідь з чотирьох джерел: наша база + три чужі API (потрібен інтернет) |
+| <http://127.0.0.1:8032/docs> | Метеосервіс поглиблення: 18 операцій у чотирьох групах. `GET /api/v1/stations/{wmo}/observations` з `fields=temperature&limit=2` — подивись на `next`; `POST /api/v1/imports` — 202 і заголовок `Location` |
+| <http://127.0.0.1:8032/graphql> | GraphiQL — редактор GraphQL-запитів: `{ stations { wmo name } }` |
+| <http://127.0.0.1:8032/events/observations?station=34504> | Server-Sent Events: події приходять по одній |
+| <http://localhost:8501> | Карта погоди (Streamlit) — клієнт метеосервісу |
 
 ## Чотири способи звернутися до API
 
@@ -325,12 +425,12 @@ python tools/generate_student.py module_4/lessons/lesson_33_rest_api_design/note
 
 Після основного уроку:
 
-- сторінка «Поглиблення: як проєктувати API» в книзі (`docs/modules/m4/lesson_33_deep.md`);
+- сторінка [«Поглиблення: як проєктувати API»](https://nikoriakviktor.github.io/PY-Course-Victor-Nikoriak-22-09-2026/modules/m4/lesson_33_deep/) у книзі курсу;
 - ноутбук `note_lesson_33_rest_deep_student.ipynb`;
 - презентація `Як проєктують API.html`;
 - повний метеосервіс і карта погоди в Docker:
 
-  ```powershell
+  ```bash
   docker compose up --build
   ```
 

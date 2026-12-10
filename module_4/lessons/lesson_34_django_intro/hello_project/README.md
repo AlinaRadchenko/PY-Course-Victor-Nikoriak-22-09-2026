@@ -20,17 +20,74 @@
 
 ## Зміст
 
+- [Велика картина: навіщо ми це будуємо](#велика-картина-навіщо-ми-це-будуємо) (що будуємо, які проблеми розв'яжемо, як)
 - [Швидкий старт: запустити готовий проєкт](#швидкий-старт-запустити-готовий-проєкт)
-- [Що ти отримаєш в результаті](#що-ти-отримаєш-в-результаті)
-- [Кінцева структура проєкту](#кінцева-структура-проєкту)
+- [Що відкрити після запуску](#що-відкрити-після-запуску)
+- [Кінцева структура проєкту](#кінцева-структура-проєкту) (карта коду: файл → роль)
+- [Книга: де почитати глибше](#книга-де-почитати-глибше)
 - [Частина 1. Покроково з нуля: Hello, Django!](#частина-1-покроково-з-нуля-hello-django) (кроки 1–14)
 - [Адмін-панель Django — повне пояснення](#адмін-панель-django--повне-пояснення)
 - [Частина 2. Перша модель Note](#частина-2-перша-модель-note) (кроки Б1–Б5, ORM у shell)
 - [Частина 3. Нотатки на сторінці сайту](#частина-3-нотатки-на-сторінці-сайту) (кроки В1–В5, шлях запиту, MVT)
 - [Частина 4. Практика уроку: is_pinned і priority](#частина-4-практика-уроку-is_pinned-і-priority)
+- [Частина 5. Зв'язки між моделями — карта даних проєкту](#частина-5-звязки-між-моделями--карта-даних-проєкту) (`ForeignKey`, `ManyToManyField`, `OneToOneField`, самостійно — записники)
 - [Бонус. Django Debug Toolbar](#бонус-django-debug-toolbar)
 - [Часті помилки початківців](#часті-помилки-початківців)
 - [Що далі](#що-далі)
+
+---
+
+## Велика картина: навіщо ми це будуємо
+
+### Що ми будуємо
+
+Увесь Django-модуль ми будуємо **один** застосунок — нотатки. Він росте з уроку в урок, і кожен урок додає йому нову можливість:
+
+| Урок | Що з'являється в проєкті | Чого вчимось |
+|---|---|---|
+| **34** (цей) | модель `Note`, сторінка `/notes/`, адмінка; самостійно — записники | проєкт і застосунок, MVT, URL, view, шаблон, модель, міграції, ORM, зв'язки |
+| 35 | форми, CRUD, dashboard, вхід, записники, теги, нагадування, списки справ і покупок, спільний доступ | `ModelForm`, валідація, PRG, наслідування шаблонів, crispy, `User`, `@login_required` |
+| 36 | JSON API до тих самих нотаток | Django REST Framework, серіалізатори |
+| 41 | безпечний вхід, групи («Сім'я», «Команда») | хешування паролів, JWT, OWASP, права доступу |
+| 45 | той самий функціонал — але чистий код | services/selectors, патерни архітектури |
+| 46 | чат групи | WebSocket, ASGI, Channels |
+| 51 | тести запускаються самі на кожну зміну | CI, GitHub Actions |
+
+Паралельно в уроках 37–50 росте другий проєкт — агрегатор новин `news_hub` на FastAPI (Redis, тести, LLM, Telegram-бот, Docker). Нотатки — Django-гілка курсу. Повна версія нотаток — [Notes Chat App](https://github.com/NikoriakViktor/notes_chat_app).
+
+Чому саме нотатки? Тема проста — кожен розуміє, що таке нотатка. Тож уся увага йде на **Django**, а не на предметну область.
+
+### Які проблеми ми зустрінемо — і як розв'яжемо
+
+Ми не вчимо інструменти «про запас». Спершу проєкт **впирається в проблему** — потім беремо інструмент, який її розв'язує:
+
+| Проблема | Рішення | Інструмент | Урок |
+|---|---|---|---|
+| Дані треба зберігати й редагувати | модель → таблиця, адмінка | `models.Model`, `migrate`, `admin.site.register` | 34 |
+| Нотатки треба показати на сайті | URL → view → шаблон | `path()`, `render()`, `{% for %}` | 34 |
+| Нотаток багато — треба групувати | зв'язки між таблицями | `ForeignKey`, `ManyToManyField` | 34 → 35 |
+| Сторінка робить 101 запит до БД | завантажити зв'язане одним запитом | `select_related`, Debug Toolbar | 34 |
+| Користувач не має доступу до адмінки | форми на сайті + перевірка даних | `ModelForm`, `is_valid()`, PRG | 35 |
+| Той самий HTML на кожній сторінці | наслідування шаблонів | `{% extends %}`, crispy, context processor | 35 |
+| Нотатки бачать усі | власник у кожного запису | `User`, `@login_required`, `filter(user=…)` | 35 |
+| Список хочеться показати другу | «багато до багатьох» з користувачами | `shared_with = ManyToManyField(User)` | 35 |
+| Програмам потрібен JSON, а не HTML | REST API | Django REST Framework | 36 |
+| Паролі, токени, чужі дані | безпека, групи | хешування, JWT, OWASP | 41 |
+| View розрослись, з'явились баги | шари | services/selectors | 45 |
+| Повідомлення мають приходити миттєво | постійне з'єднання | WebSocket | 46 |
+| Тести забувають запускати | автоматична перевірка | GitHub Actions | 51 |
+
+### Як ми це робимо
+
+Кожен урок іде одним шляхом:
+
+1. **Проблема** — чого проєкту бракує.
+2. **Ідея** — урок і презентація [`../Як працює Django.html`](../Як%20працює%20Django.html).
+3. **Код** — цей README: кожен крок і кожна команда окремо.
+4. **Перевірка** — браузер, адмінка, `python manage.py test`.
+5. **Глибше** — книга [Zero to Hero](https://nikoriakviktor.github.io/notes_chat_app/tutorials/).
+
+Наприкінці модуля в тебе буде власний робочий застосунок у портфоліо і розуміння, як влаштований типовий бекенд на Python.
 
 ---
 
@@ -110,14 +167,20 @@ python manage.py test
 
 ---
 
-## Що ти отримаєш в результаті
+## Що відкрити після запуску
 
-```
-http://127.0.0.1:8000/        →  Hello, Django!
-http://127.0.0.1:8000/about/  →  Це моя перша сторінка на Django!
-http://127.0.0.1:8000/notes/  →  Список нотаток з бази даних (шаблон)
-http://127.0.0.1:8000/admin/  →  Адмін-панель (логін superuser)
-```
+Це перший Django-проєкт курсу: до нього в модулі були лише HTTP-клієнти й FastAPI-сервер уроку 33.
+Тут уперше з'являються **проєкт Django**, **застосунок** `hello_app`, **модель** `Note` у SQLite і **адмін-панель**.
+
+| Адреса | Що там | Що спробувати |
+|---|---|---|
+| http://127.0.0.1:8000/ | «Hello, Django!» — view `index` | Зміни текст у `hello_app/views.py`, онови сторінку: сервер перезапуститься сам |
+| http://127.0.0.1:8000/about/ | «Це моя перша сторінка на Django!» — view `about` | Відкрий http://127.0.0.1:8000/abou/ — подивись сторінку 404 з переліком маршрутів (так видно, лише коли `DEBUG = True`) |
+| http://127.0.0.1:8000/notes/ | список нотаток із бази через шаблон `note_list.html` | Додай нотатку в адмінці й онови сторінку; познач її `is_pinned` — вона стане першою |
+| http://127.0.0.1:8000/admin/ | адмін-панель (логін — superuser з `createsuperuser`) | Notes → Add: створи 3 нотатки; спробуй пошук і фільтр `is_pinned` праворуч |
+| http://127.0.0.1:8000/admin/auth/user/ | користувачі | Знайди свого superuser і подивись, що пароль зберігається як хеш |
+
+API і Swagger у цьому проєкті немає: сторінки віддають HTML. JSON API до тих самих нотаток з'явиться в уроці 36.
 
 ---
 
@@ -149,6 +212,22 @@ hello_project/                ← ти зараз тут (корінь проє�
         └── hello_app/
             └── note_list.html
 ```
+
+---
+
+## Книга: де почитати глибше
+
+| Тема | Django-книга |
+|---|---|
+| Проєкт і застосунок, `manage.py`, `settings.py` | [Структура проєкту](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/project_structure_full/) |
+| URL → view | [Маршрутизація URL](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/url_routing_full/) · [Views](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/views_full/) · [Шлях запиту](https://nikoriakviktor.github.io/notes_chat_app/02_django_core/request_lifecycle/) |
+| Модель, міграції, ORM | [Моделі](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_models/) · [Міграції](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_migrations_full/) · [ORM](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_orm_full/) |
+| Шаблони | [Django templates](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/django_templates_full/) |
+| Адмін-панель | [Django admin](https://nikoriakviktor.github.io/notes_chat_app/05_frontend_and_templates/django_admin_full/) |
+| N+1 і `select_related` | [Оптимізація запитів](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/query_optimization/) |
+| Той самий шлях покроково | [Крок 1 «Hello Django»](https://nikoriakviktor.github.io/notes_chat_app/tutorials/01_hello_django/) · [Крок 2 «Перша модель»](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/) |
+
+Урок у книзі курсу: [урок 34 «Django intro: MVT, ORM, admin»](https://nikoriakviktor.github.io/PY-Course-Victor-Nikoriak-22-09-2026/modules/m4/lesson_34/).
 
 ---
 
@@ -380,6 +459,14 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "hello_app",    # ← ДОДАЙ ЦЕЙ РЯДОК
 ]
+```
+
+Заодно в тому самому файлі встанови українську мову (адмінка стане українською) і київський час:
+
+```python
+LANGUAGE_CODE = "uk"
+
+TIME_ZONE = "Europe/Kyiv"
 ```
 
 > **Чому це важливо?**
@@ -1178,6 +1265,156 @@ python manage.py test
 ```
 
 📖 Книга: контрольні точки [кроку 1](https://nikoriakviktor.github.io/notes_chat_app/tutorials/01_hello_django/checkpoint/) і [кроку 2](https://nikoriakviktor.github.io/notes_chat_app/tutorials/02_first_model/checkpoint/) — чеклисти й типові помилки.
+
+---
+
+## Частина 5. Зв'язки між моделями — карта даних проєкту
+
+Поки в нас одна таблиця `hello_app_note`. Але щойно з'являються записники, теги й користувачі, таблиці треба **зв'язати**. Це ті самі ключі, що в SQL з уроку 30, лише описані Python-полем.
+
+📖 Поглиблено: [Django ORM](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/django_orm_full/), [ORM у схемах](https://nikoriakviktor.github.io/notes_chat_app/03_database_and_orm/orm_mermaid_full/).
+
+### Три види зв'язків
+
+| Зв'язок | Приклад | Поле Django | Що в базі |
+|---|---|---|---|
+| **1 : N** | один записник — багато нотаток | `ForeignKey` | колонка `notebook_id` у таблиці нотаток |
+| **M : N** | нотатка — багато тегів, тег — багато нотаток | `ManyToManyField` | окрема проміжна таблиця `note_tags (note_id, tag_id)` |
+| **1 : 1** | один користувач — один профіль | `OneToOneField` | колонка `user_id` з `UNIQUE` |
+
+**1 : N — `ForeignKey`.** Поле ставлять у модель з боку «багато»:
+
+```python
+class Notebook(models.Model):
+    title = models.CharField(max_length=100)
+
+
+class Note(models.Model):
+    notebook = models.ForeignKey(
+        Notebook,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notes",
+    )
+```
+
+```python
+note.notebook.title
+notebook.notes.all()
+Note.objects.filter(notebook__title="Робота")
+```
+
+- `note.notebook` — вперед: нотатка → її записник;
+- `notebook.notes.all()` — назад: записник → його нотатки (ім'я `notes` дав `related_name`; без нього було б `note_set`);
+- `notebook__title` — подвійне підкреслення йде «крізь» зв'язок, Django робить `JOIN`.
+
+**`on_delete`** — що робити з нотатками, коли видалили записник:
+
+| Значення | Що станеться |
+|---|---|
+| `CASCADE` | нотатки видаляться разом із записником |
+| `SET_NULL` | нотатки лишаться, `notebook` стане `None` (потрібно `null=True`) |
+| `PROTECT` | Django не дасть видалити записник, поки в ньому є нотатки |
+
+**M : N — `ManyToManyField`.** Колонки в `Note` не з'являється — Django сам створює третю таблицю:
+
+```python
+class Tag(models.Model):
+    name = models.CharField(max_length=50)
+
+
+class Note(models.Model):
+    tags = models.ManyToManyField(Tag, blank=True, related_name="notes")
+```
+
+```python
+note.tags.add(python_tag, django_tag)
+note.tags.all()
+tag.notes.all()
+Note.objects.filter(tags__name="python")
+```
+
+**1 : 1 — `OneToOneField`.** Вбудовану модель `User` (логін, хеш пароля, email) не змінюють — свої поля кладуть у профіль:
+
+```python
+from django.contrib.auth.models import User
+
+
+class UserProfile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
+    timezone = models.CharField(max_length=50, default="Europe/Kyiv")
+```
+
+```python
+request.user.profile.timezone
+```
+
+### Куди ростуть наші моделі
+
+Ось уся карта даних наперед — так виглядатиме проєкт уроку 35 (`crispy_notes_project`). Сьогодні з неї є лише `Note`.
+
+```mermaid
+erDiagram
+    User ||--|| UserProfile : "profile (1:1)"
+    User ||--o{ Notebook : "notebooks"
+    User ||--o{ Tag : "tags"
+    User ||--o{ Note : "notes"
+    Notebook |o--o{ Note : "notes (SET_NULL)"
+    Note }o--o{ Tag : "tags (M:N)"
+    Note ||--o{ Reminder : "reminders"
+    User ||--o{ TodoList : "todo_lists"
+    TodoList ||--o{ TodoItem : "items"
+    TodoList }o--o{ User : "shared_with (M:N)"
+    User ||--o{ ShoppingList : "shopping_lists"
+    ShoppingList ||--o{ ShopItem : "items"
+    ShoppingList }o--o{ User : "shared_with (M:N)"
+```
+
+| Модель | Що це | Зв'язки |
+|---|---|---|
+| `User` | вбудований користувач Django | власник усіх записів |
+| `UserProfile` | профіль: ім'я, часовий пояс | 1:1 з `User` |
+| `Notebook` | записник | N:1 до `User`; 1:N до `Note` |
+| `Note` | нотатка — центр проєкту | N:1 до `User` і `Notebook`; M:N з `Tag`; 1:N до `Reminder` |
+| `Tag` | тег | M:N з `Note` |
+| `Reminder` | нагадування до нотатки | N:1 до `Note` (`CASCADE`) |
+| `TodoList` / `TodoItem` | список справ і пункти | власник (FK) + `shared_with` (M:N до `User`) |
+| `ShoppingList` / `ShopItem` | список покупок і товари | так само, як список справ |
+
+Звідки правило «кожен бачить лише своє»: у кожній моделі є `user = ForeignKey(User)`, а view завжди фільтрує `Note.objects.filter(user=request.user)`. Спільний доступ — це другий зв'язок з тим самим `User`: `TodoList.objects.filter(Q(user=u) | Q(shared_with=u))`.
+
+### Самостійно: записники
+
+Перший зв'язок можна зробити вже сьогодні — це самостійне завдання уроку (розділ «Спробуй самостійно: блокноти» на сторінці уроку):
+
+1. Створи модель `Notebook` (`title`, `description`) **вище** за `Note` у `models.py`.
+2. Додай у `Note` поле `notebook` — `ForeignKey` з `on_delete=models.SET_NULL`, `null=True`, `blank=True`, `related_name="notes"`.
+3. Створи й застосуй міграцію:
+
+```
+python manage.py makemigrations
+```
+
+```
+python manage.py migrate
+```
+
+4. Зареєструй `Notebook` в адмінці, створи два записники, розклади нотатки.
+5. Перевір у shell:
+
+```
+python manage.py shell
+```
+
+```python
+from hello_app.models import Note, Notebook
+nb = Notebook.objects.first()
+nb.notes.all()
+Note.objects.filter(notebook__title=nb.title)
+```
+
+6. Видали записник в адмінці — нотатки мають лишитись із порожнім записником.
 
 ---
 

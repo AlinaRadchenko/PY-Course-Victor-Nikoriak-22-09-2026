@@ -551,7 +551,7 @@ graph LR
 
 ```bash
 pytest -m docker          # 6 passed in 44.73s — лише коли Docker є; без нього тести пропускаються
-pytest                    # 340 тестів застосунку — як і раніше, без Docker
+pytest                    # 361 тест застосунку — як і раніше, без Docker
 ```
 
 Старий Dockerfile проти цих тестів — 6 з 6 червоні. Кожну поломку нового Dockerfile (shell-форма `CMD`, без `USER app`, без `.env` у `.dockerignore`, HEALTHCHECK на інший порт) ловить принаймні один тест.

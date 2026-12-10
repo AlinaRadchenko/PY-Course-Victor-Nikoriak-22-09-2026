@@ -38,23 +38,33 @@ class NoteOut(NoteIn):
     id: int
 
 
-app = FastAPI(title="Notes API (FastAPI)")
+app = FastAPI(
+    title="Notes API (FastAPI)",
+    description="Скорочений `fastapi_notes.py` з уроку 36 для порівняння з DRF: три ендпоінти, дві нотатки в пам'яті. "
+                "Скрипт викликає їх через TestClient, без сервера.",
+    openapi_tags=[{"name": "notes", "description": "читання і створення нотаток"}],
+)
 FA_NOTES: dict[int, dict] = {k: dict(v) for k, v in NOTES_SEED.items()}
 
 
-@app.get("/api/notes/", response_model=list[NoteOut])
+@app.get("/api/notes/", response_model=list[NoteOut], tags=["notes"], summary="Список нотаток",
+         description="Усі нотатки; `?search=` — пошук у заголовку. Параметр стає аргументом функції.")
 def list_notes(search: str = ""):                      # ?search=... → аргумент функції
     return [n for n in FA_NOTES.values() if search.lower() in n["title"].lower()]
 
 
-@app.get("/api/notes/{note_id}/", response_model=NoteOut)
+@app.get("/api/notes/{note_id}/", response_model=NoteOut, tags=["notes"], summary="Одна нотатка",
+         description="Нотатка за `id`. `id` не число — **422** від FastAPI ще до виклику функції.",
+         responses={404: {"description": "нотатки з таким id немає"}})
 def get_note(note_id: int):                             # /api/notes/<id>/ → int, інакше 422
     if note_id not in FA_NOTES:
         raise HTTPException(404, "Нотатку не знайдено.")
     return FA_NOTES[note_id]
 
 
-@app.post("/api/notes/", status_code=201, response_model=NoteOut)
+@app.post("/api/notes/", status_code=201, response_model=NoteOut, tags=["notes"], summary="Створити нотатку",
+          description="Тіло перевіряє `NoteIn`: `title` 1–200 символів, `priority` 1–4 (рядок \"3\" Pydantic "
+                      "перетворить на число). Відповідь — **201**; погане тіло — **422**.")
 def create_note(body: NoteIn):                          # тіло → NoteIn, інакше 422
     note_id = max(FA_NOTES, default=0) + 1
     FA_NOTES[note_id] = {"id": note_id, **body.model_dump()}

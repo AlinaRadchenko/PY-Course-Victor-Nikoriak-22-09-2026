@@ -113,14 +113,17 @@ app = FastAPI(
     title="TaskFlow stub",
     version="1.0",
     description=(
-        "A stand-in for the TaskFlow API, data in memory. Lesson 32: today we are the **client**.\n\n"
-        f"Click **Authorize** and paste the token `{TOKEN}` to call TaskFlow routes from here.\n\n"
-        "Routes under `/lab/` are not TaskFlow: each one produces a specific failure on demand. "
-        "Their names are verbs on purpose — something we would not do in a real API."
+        "Заглушка API TaskFlow, дані в пам'яті (20 проєктів × 25 задач). Урок 32: сьогодні ми — **клієнт**.\n\n"
+        f"Натисни **Authorize** і встав токен `{TOKEN}` — тоді маршрути TaskFlow можна викликати звідси.\n\n"
+        "Помилки — в одному форматі: `{\"error\": {\"code\", \"message\", \"details\"}}`. "
+        "Маршрути `/lab/` — не TaskFlow: кожен на вимогу створює один збій. "
+        "Їхні назви — дієслова навмисно: у справжньому API так не роблять."
     ),
     openapi_tags=[
-        {"name": "auth"}, {"name": "projects"}, {"name": "tasks"},
-        {"name": "lab", "description": "not TaskFlow — failures on demand"},
+        {"name": "auth", "description": "вхід: логін і пароль → токен"},
+        {"name": "projects", "description": "проєкти (потрібен Bearer-токен)"},
+        {"name": "tasks", "description": "задачі проєкту: фільтри, сторінки, створення, зміна (потрібен токен)"},
+        {"name": "lab", "description": "не TaskFlow — збої на вимогу, без токена"},
     ],
 )
 
@@ -170,7 +173,11 @@ async def read_json(request):
     return data, None
 
 
-@app.post("/auth/login", tags=["auth"], summary="Exchange username + password for the token")
+@app.post("/auth/login", tags=["auth"], summary="Обміняти логін і пароль на токен",
+          description="Тіло — JSON `{\"username\": \"user1\", \"password\": \"password1\"}` (є user1…user3). "
+                      "Відповідь — `token` для заголовка `Authorization: Bearer <token>` і дані користувача.",
+          responses={400: {"description": "тіло — не JSON або не JSON-об'єкт"},
+                     401: {"description": "неправильний логін або пароль"}})
 async def login(request: Request):
     data, problem = await read_json(request)
     if problem:
@@ -182,7 +189,9 @@ async def login(request: Request):
     return send(200, {"token": TOKEN, "user": user})
 
 
-@app.get("/projects", tags=["projects"], summary="All projects (a plain list)")
+@app.get("/projects", tags=["projects"], summary="Усі проєкти (простий список)",
+         description="Повертає всі 20 проєктів одним списком, без сторінок.",
+         responses={401: {"description": "немає заголовка `Authorization: Bearer <токен>` або токен невірний"}})
 def list_projects(request: Request):
     if not authorized(request):
         return unauthorized()
@@ -202,10 +211,14 @@ def positive_int(value, name, details):
     return int(value)
 
 
-@app.get("/projects/{project_id}/tasks", tags=["tasks"], summary="Tasks of a project, filtered and paged")
+@app.get("/projects/{project_id}/tasks", tags=["tasks"], summary="Задачі проєкту з фільтрами і сторінками",
+         description="Query: `status` (todo, in_progress, done, cancelled), `assignee_id`, `page` (з 1), "
+                     "`page_size` (20 за замовчуванням, максимум 100). Відповідь — `{count, page, page_size, results}`. "
+                     "Сервер відповідає через `TASKFLOW_TASKS_DELAY` секунд (0.2) — як справжня мережа.",
+         responses={400: {"description": "неправильний параметр query (список у `error.details`)"},
+                    401: {"description": "немає заголовка `Authorization: Bearer <токен>` або токен невірний"},
+                    404: {"description": "проєкту з таким id немає"}})
 def list_tasks(request: Request, project_id: str):
-    """Query: `status`, `assignee_id`, `page` (from 1), `page_size` (default 20, max 100).
-    Answers after `TASKFLOW_TASKS_DELAY` seconds (0.2 by default) — a stand-in for a real round trip."""
     if not authorized(request):
         return unauthorized()
     project = find_project(project_id)
@@ -261,10 +274,14 @@ def task_problems(data, partial):
 EDITABLE = ("title", "description", "status", "priority", "assignee_id", "due_date")
 
 
-@app.post("/projects/{project_id}/tasks", tags=["tasks"], summary="Create a task", status_code=201)
+@app.post("/projects/{project_id}/tasks", tags=["tasks"], summary="Створити задачу", status_code=201,
+          description="Тіло: `title` (обов'язково), `description`, `status`, `priority` (low, medium, high), "
+                      "`assignee_id`, `due_date`. Відповідь — **201** із задачею і заголовком `Location: /tasks/<id>`.",
+          responses={400: {"description": "тіло — не JSON або не JSON-об'єкт"},
+                     401: {"description": "немає заголовка `Authorization: Bearer <токен>` або токен невірний"},
+                     404: {"description": "проєкту з таким id немає"},
+                     422: {"description": "поля задачі неправильні (список у `error.details`)"}})
 async def create_task(request: Request, project_id: str):
-    """Body: `title` (required), `description`, `status`, `priority`, `assignee_id`, `due_date`.
-    201 + `Location`; 422 with `error.details` if the fields are wrong."""
     if not authorized(request):
         return unauthorized()
     project = find_project(project_id)
@@ -291,7 +308,9 @@ def find_task(task_id):
     return TASKS.get(int(task_id)) if task_id.isdigit() else None
 
 
-@app.get("/tasks/{task_id}", tags=["tasks"], summary="One task")
+@app.get("/tasks/{task_id}", tags=["tasks"], summary="Одна задача",
+         description="Задача за `id` (1–500 після старту, далі — створені).",
+         responses={401: {"description": "немає заголовка `Authorization: Bearer <токен>` або токен невірний"}, 404: {"description": "задачі з таким id немає"}})
 def get_task(request: Request, task_id: str):
     if not authorized(request):
         return unauthorized()
@@ -301,7 +320,13 @@ def get_task(request: Request, task_id: str):
     return send(200, task)
 
 
-@app.patch("/tasks/{task_id}", tags=["tasks"], summary="Change some fields of a task")
+@app.patch("/tasks/{task_id}", tags=["tasks"], summary="Змінити частину полів задачі",
+           description="Змінює лише надіслані поля з `title`, `description`, `status`, `priority`, "
+                       "`assignee_id`, `due_date` і оновлює `updated_at`. Інші поля (`id`, `project_id`…) змінювати не можна.",
+           responses={400: {"description": "тіло — не JSON або не JSON-об'єкт"},
+                      401: {"description": "немає заголовка `Authorization: Bearer <токен>` або токен невірний"},
+                      404: {"description": "задачі з таким id немає"},
+                      422: {"description": "невідоме або неправильне поле (список у `error.details`)"}})
 async def update_task(request: Request, task_id: str):
     if not authorized(request):
         return unauthorized()
@@ -322,19 +347,27 @@ async def update_task(request: Request, task_id: str):
 
 # ── /lab/: not TaskFlow, failures on demand ─────────────────────────────────
 
-@app.get("/lab/hang", tags=["lab"], summary="Accept the connection and say nothing")
+@app.get("/lab/hang", tags=["lab"], summary="Прийняти з'єднання і мовчати",
+         description="Сервер приймає запит і не відповідає добу. Клієнт без `timeout` зависне — "
+                     "так перевіряють, що тайм-аут задано. У Swagger не натискай Execute: вкладка чекатиме.")
 async def lab_hang():
     await asyncio.sleep(24 * 3600)
 
 
-@app.get("/lab/html-error", tags=["lab"], summary="500 with HTML, like a load balancer")
+@app.get("/lab/html-error", tags=["lab"], summary="500 з HTML, як від балансувальника",
+         description="Відповідає **500** з HTML-сторінкою «502 Bad Gateway» замість JSON — "
+                     "клієнт, що одразу викликає `.json()`, впаде. Перевір статус і Content-Type.",
+         responses={500: {"description": "HTML-сторінка помилки nginx (text/html)"}})
 def lab_html_error():
     html = ("<html><head><title>502 Bad Gateway</title></head>"
             "<body><h1>502 Bad Gateway</h1><hr><center>nginx</center></body></html>")
     return HTMLResponse(html, status_code=500)
 
 
-@app.get("/lab/flaky", tags=["lab"], summary="503 twice (Retry-After: 1), then 200")
+@app.get("/lab/flaky", tags=["lab"], summary="Двічі 503 (Retry-After: 1), потім 200",
+         description="Перші 2 запити після старту або `POST /lab/reset` — **503** із заголовком `Retry-After: 1`, "
+                     "далі — 200. Для повторних спроб із паузою.",
+         responses={503: {"description": "спроба 1 і 2: «Try again later», заголовок Retry-After: 1"}})
 def lab_flaky():
     with _lock:
         _state["flaky_calls"] += 1
@@ -345,18 +378,24 @@ def lab_flaky():
     return send(200, {"ok": True, "attempt": attempt})
 
 
-@app.get("/lab/redirect", tags=["lab"], summary="302 to /projects")
+@app.get("/lab/redirect", tags=["lab"], summary="302 на /projects",
+         description="Відповідає **302** з `Location: /projects`. `requests` і браузер ідуть за редиректом самі "
+                     "`httpx` — лише з `follow_redirects=True`.",
+         responses={302: {"description": "перенаправлення на /projects"}})
 def lab_redirect():
     return Response(status_code=302, headers={"Location": "/projects"})
 
 
-@app.get("/lab/stats", tags=["lab"], summary="TCP connections and requests seen (not counting /lab/)")
+@app.get("/lab/stats", tags=["lab"], summary="Скільки TCP-з'єднань і запитів бачив сервер",
+         description="`{connections, requests}` без урахування `/lab/`. Порівняй: 10 запитів через `requests.get` "
+                     "і через одну `Session` — у другому випадку з'єднання одне.")
 def lab_stats():
     with _lock:
         return send(200, {"connections": len(_state["connections"]), "requests": _state["requests"]})
 
 
-@app.post("/lab/reset", tags=["lab"], summary="Zero the counters and /lab/flaky")
+@app.post("/lab/reset", tags=["lab"], summary="Обнулити лічильники і /lab/flaky",
+          description="Скидає лічильники `/lab/stats` і `/lab/flaky`. Дані TaskFlow (проєкти, задачі) не змінюються.")
 def lab_reset():
     with _lock:
         _state["connections"].clear()

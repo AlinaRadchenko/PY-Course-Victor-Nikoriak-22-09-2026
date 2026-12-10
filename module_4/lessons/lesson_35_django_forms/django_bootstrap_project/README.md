@@ -12,6 +12,65 @@
 
 ---
 
+## Коротко про проєкт
+
+Урок 35, рефакторинг 1 з 2: сайт нотаток з уроку 34 отримує вигляд і форми. Другий рефакторинг —
+[`crispy_notes_project`](../crispy_notes_project/) (той самий урок). Розбір уроку в книзі курсу:
+[урок 35 «Django: forms, HTML practice»](https://nikoriakviktor.github.io/PY-Course-Victor-Nikoriak-22-09-2026/modules/m4/lesson_35/).
+
+- [Що змінилось порівняно з hello_project (урок 34)](#що-змінилось-порівняно-з-hello_project-урок-34)
+- [Карта коду](#карта-коду)
+- [Запуск крок за кроком](#покрокові-інструкції) — кроки 1–7 нижче
+- [Що відкрити](#що-відкрити)
+
+### Що змінилось порівняно з hello_project (урок 34)
+
+| Що | Урок 34 (`hello_project`) | Урок 35 (`django_bootstrap_project`) | Навіщо |
+|---|---|---|---|
+| Нотатки на сайті | лише список `/notes/` | повний CRUD: список, деталь, створення, редагування, видалення | користувачу не потрібна адмінка, щоб працювати з нотатками |
+| Форма | немає | `hello_app/forms.py` — `NoteForm(ModelForm)` з Bootstrap-класами у `widgets` | Django сам перевіряє дані (`is_valid()`) і показує помилки біля полів |
+| Після POST | — | redirect + flash-повідомлення (`messages`) — патерн PRG | F5 після збереження не створює дублікат |
+| Шаблони | один `note_list.html` з голим HTML | `base.html` (Bootstrap 5 з CDN, navbar, алерти) + 4 сторінки через `{% extends %}` | спільний каркас пишемо один раз |
+| Адмінка | стандартна | `django-unfold` (Tailwind), `NoteAdmin` з пошуком і фільтром за датою | зручніша адмінка без власного HTML |
+| Налагодження | — | `django-debug-toolbar` (панель SQL праворуч) | видно, скільки запитів до бази робить сторінка |
+| Модель `Note` | `title`, `content`, `is_pinned`, `priority`, `created_at` | `title`, `content`, `created_at` — фокус уроку на формах і шаблонах | `is_pinned` і `priority` повертаються в `crispy_notes_project` |
+| Тести | 3 | 8: валідація форми, PRG, 404, видалення лише POST, CSRF | форма — новий вхід даних, його треба перевіряти |
+
+### Карта коду
+
+| Файл | Роль |
+|---|---|
+| `hello_project/settings.py` | `unfold` перед `django.contrib.admin`, `django_bootstrap5`, `debug_toolbar`, `MESSAGE_TAGS` → класи Bootstrap-алертів |
+| `hello_project/urls.py` | `admin/`, застосунок `hello_app` (namespace `hello_app`), маршрути Debug Toolbar |
+| `hello_app/models.py` | модель `Note` |
+| `hello_app/forms.py` | `NoteForm` — поля `title`, `content`, Bootstrap-класи у віджетах |
+| `hello_app/views.py` | `index`, `note_list`, `note_detail`, `note_create`, `note_edit`, `note_delete` (GET — підтвердження, POST — видалення) |
+| `hello_app/urls.py` | `/`, `/notes/`, `/notes/new/`, `/notes/<pk>/`, `/notes/<pk>/edit/`, `/notes/<pk>/delete/` |
+| `hello_app/admin.py` | Unfold-адмінка: `NoteAdmin`, перереєстровані `User` і `Group` |
+| `hello_app/templates/hello_app/base.html` | каркас сторінки: Bootstrap CDN, navbar, flash-повідомлення, footer |
+| `hello_app/templates/hello_app/note_*.html` | список (картки), деталь, форма, підтвердження видалення |
+| `hello_app/tests.py` | 8 тестів форм і views |
+| `requirements.txt` | Django 5.2, django-debug-toolbar, django-bootstrap5, django-unfold |
+
+### Що відкрити
+
+Після кроків 1–7 (`python manage.py runserver`):
+
+| Адреса | Що там | Що спробувати |
+|---|---|---|
+| http://127.0.0.1:8000/notes/ | список нотаток — Bootstrap-картки | Звузь вікно браузера: картки перестроюються 3 → 2 → 1 в ряд |
+| http://127.0.0.1:8000/notes/new/ | форма створення | Надішли порожній заголовок — помилка під полем, введене не зникає; потім збережи — зелений алерт і redirect |
+| http://127.0.0.1:8000/notes/1/ | деталь нотатки | Відкрий неіснуючий id (наприклад `/notes/999/`) — 404 |
+| http://127.0.0.1:8000/notes/1/edit/ | редагування | Зміни заголовок — після збереження потрапиш на деталь з алертом «оновлено» |
+| http://127.0.0.1:8000/notes/1/delete/ | підтвердження видалення | GET лише питає; видаляє тільки кнопка (POST) |
+| http://127.0.0.1:8000/admin/ | адмінка Unfold | Пошук за початком заголовка, фільтр за датою |
+| http://127.0.0.1:8000/ | «Hello, Django!» з уроку 34 | — |
+
+Праворуч на кожній сторінці — Django Debug Toolbar: вкладка SQL показує запити до бази.
+API і Swagger тут немає — JSON API з'явиться в уроці 36.
+
+---
+
 ## Спершу: від HTML і CSS до Bootstrap (25 хвилин)
 
 Перед фазами А–З відкрий у браузері презентацію **`../Як працює Bootstrap.html`** (папка уроку 35, працює офлайн, ← → для навігації).
@@ -53,7 +112,7 @@
 ## Що ти отримаєш в результаті
 
 ```
-http://localhost:8000/             →  Головна (редирект на /notes/)
+http://localhost:8000/             →  Hello, Django! (з уроку 34)
 http://localhost:8000/notes/       →  Список нотаток — Bootstrap Cards
 http://localhost:8000/notes/new/   →  Форма створення — Bootstrap Form
 http://localhost:8000/notes/1/     →  Деталь нотатки
@@ -195,6 +254,7 @@ python manage.py migrate
 
 ```bash
 python manage.py createsuperuser
+
 ```
 
 ```

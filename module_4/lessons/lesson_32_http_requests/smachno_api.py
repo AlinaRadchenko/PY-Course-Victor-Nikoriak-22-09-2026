@@ -136,7 +136,9 @@ def query_error(request: Request, exc: RequestValidationError):
 # Функції — звичайні `def`, не `async def`: FastAPI виконує їх у пулі потоків,
 # тож time.sleep у /status і /slow не блокує інші запити (розділ 7 ноутбука).
 
-@app.get("/", tags=["службове"], summary="Візитка API")
+@app.get("/", tags=["службове"], summary="Візитка API",
+         description="Назва API, номер уроку, посилання на /docs і /redoc та список ендпоінтів. "
+                     "Перший запит, яким перевіряють, що сервер живий.")
 def index():
     return {
         "name": "Smachno API",
@@ -153,6 +155,8 @@ def find_restaurant(restaurant_id):
 
 
 @app.get("/restaurants", tags=["ресторани"], summary="Список ресторанів",
+         description="Усі ресторани (5 штук). `?district=Поділ` — лише ресторани цього району; "
+                     "невідомий район — порожній список, а не помилка.",
          response_model=list[Restaurant])
 def list_restaurants(district: str | None = None):
     """`?district=Поділ` — лише ресторани цього району."""
@@ -160,7 +164,9 @@ def list_restaurants(district: str | None = None):
 
 
 @app.get("/restaurants/{restaurant_id}", tags=["ресторани"], summary="Один ресторан",
-         response_model=Restaurant, responses={404: {"model": Error}})
+         description="Ресторан за `id` (1–5). Немає такого — **404** з `{\"error\": \"...\"}`.",
+         response_model=Restaurant,
+         responses={404: {"model": Error, "description": "ресторану з таким id немає"}})
 def get_restaurant(restaurant_id: str):
     restaurant = find_restaurant(restaurant_id)
     if restaurant is None:
@@ -169,7 +175,12 @@ def get_restaurant(restaurant_id: str):
 
 
 @app.get("/restaurants/{restaurant_id}/status", tags=["ресторани"], summary="Чи відкрито (із затримкою)",
-         response_model=RestaurantStatus, responses={404: {"model": Error}})
+         description="Відповідає `open: true` після паузи `?delay=` секунд (0 за замовчуванням) — "
+                     "для прикладів з одночасними запитами. Немає ресторану — **404**; "
+                     "`delay` не число — **422** зі списком `errors`.",
+         response_model=RestaurantStatus,
+         responses={404: {"model": Error, "description": "ресторану з таким id немає"},
+                    422: {"model": Errors, "description": "`delay` — не число"}})
 def restaurant_status(restaurant_id: str, delay: float = 0):
     """`?delay=0.5` — сервер «думає» стільки секунд. Для прикладів з одночасними запитами."""
     restaurant = find_restaurant(restaurant_id)
@@ -181,7 +192,14 @@ def restaurant_status(restaurant_id: str, delay: float = 0):
 
 @app.post("/orders", tags=["замовлення"], summary="Створити замовлення", status_code=201,
           response_model=Order,
-          responses={400: {"model": Error}, 401: {"model": Error}, 422: {"model": Errors}})
+          description="Створює замовлення в пам'яті сервера й повертає його з `id` і `status: new`. "
+                      "Тіло — JSON `{restaurant_id, customer, total}`; потрібен заголовок "
+                      "`Authorization: Bearer smachno-token` (кнопка **Authorize**). "
+                      "Сервер перевіряє тіло сам: **401** — немає або невірний токен, **400** — тіло не JSON, "
+                      "**422** — JSON є, але поля неправильні (список у `errors`).",
+          responses={400: {"model": Error, "description": "тіло — не JSON або не JSON-об'єкт"},
+                     401: {"model": Error, "description": "немає заголовка Authorization або невірний токен"},
+                     422: {"model": Errors, "description": "неправильні поля: немає ресторану, порожній customer, total ≤ 0"}})
 async def create_order(request: Request, authorization: str | None = Header(None, include_in_schema=False)):
     """Тіло — JSON `{restaurant_id, customer, total}`; заголовок `Authorization: Bearer smachno-token`.
 
@@ -215,7 +233,9 @@ async def create_order(request: Request, authorization: str | None = Header(None
 
 
 @app.get("/flaky", tags=["навчальні збої"], summary="Двічі 503, потім 200",
-         responses={503: {"model": Error}})
+         description="Перші 2 запити після старту (або після `POST /reset`) — **503**, далі — 200. "
+                     "Для прикладів з повторними спробами (retry).",
+         responses={503: {"model": Error, "description": "перша і друга спроба: сервіс «тимчасово недоступний»"}})
 def flaky():
     """Перші 2 запити після старту (або після `POST /reset`) — 503, далі — 200."""
     with _lock:
@@ -226,13 +246,17 @@ def flaky():
     return {"ok": True, "attempt": calls}
 
 
-@app.get("/slow", tags=["навчальні збої"], summary="Відповідь через 3 секунди")
+@app.get("/slow", tags=["навчальні збої"], summary="Відповідь через 3 секунди",
+         description="Чекає 3 секунди й повертає `{\"ok\": true}`. Клієнт з `timeout=1` отримає тайм-аут — "
+                     "так перевіряють, що він не зависає назавжди.")
 def slow():
     time.sleep(3)
     return {"ok": True}
 
 
-@app.post("/reset", tags=["службове"], summary="Скинути замовлення і /flaky")
+@app.post("/reset", tags=["службове"], summary="Скинути замовлення і /flaky",
+         description="Очищає список замовлень і лічильник `/flaky` — наступний `/flaky` знову двічі дасть 503. "
+                     "Викликай між прикладами, щоб вони не впливали один на одного.")
 def reset():
     with _lock:
         _state["orders"].clear()
