@@ -446,6 +446,87 @@ a { color: var(--signal); }
 
 .mapstage .bn .ns { font-size: 11.5px; }
 .mpk { max-width: 250px; overflow: hidden; text-overflow: ellipsis; }
+/* Ясність: одна головна дія — «Крок →»; решта керування другорядне */
+#f { font-size: 16.5px; padding: 9px 20px; }
+#b, #play { font-size: 12.5px; padding: 5px 10px; }
+.tabs .sc { font-size: 12.5px; padding: 4px 9px; }
+.bn.dim { opacity: .07; }
+.edge.dim { opacity: .04; }
+.elabel.dim { opacity: .05; }
+/* ── mk2: ясність (одна головна дія) і малюнки до кожного пункту ── */
+.mk2-say { font-size: 16.5px !important; font-weight: 600; line-height: 1.35 !important; margin: 0; }
+.mk2-main { align-items: center; }
+.mk2-main #f { font-size: 16.5px; padding: 9px 20px; }
+.mk2-tabs { gap: 4px; opacity: .9; }
+.mk2-tabs .btn { font-size: 12px !important; padding: 3px 8px !important; }
+.mk2-sec { margin-top: 2px; }
+.mpanel .mpass { font-size: 12px; opacity: .85; }
+.mpanel .panel-code { font-size: 11.5px; }
+.bn { transition: opacity .35s; }
+.edge.active { stroke-width: 4.6; }
+/* файл із трьома справжніми рядками */
+.mk2-file { border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; background: #141f38; font-family: var(--mono); font-size: 11.5px; line-height: 1.5; }
+.mk2-fn { background: var(--ink); color: #fff; padding: 2px 10px; font-size: 11px; font-weight: 700; overflow-wrap: anywhere; }
+.mk2-file .mk2-fn::before { content: '📄 '; }
+.mk2-ln { color: #C9D1E3; padding: 0 10px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.mk2-ln.hot { background: rgba(244,177,131,.25); color: #fff; box-shadow: inset 4px 0 0 #F4B183; }
+/* вікно браузера */
+.mk2-win { border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; background: #fff; }
+.mk2-bar { display: flex; align-items: center; gap: 4px; background: #e9ecf2; padding: 3px 8px; font: 11px var(--mono); }
+.mk2-bar i { width: 7px; height: 7px; border-radius: 50%; background: #b8bfcc; }
+.mk2-bar span { background: #fff; border-radius: 8px; padding: 0 8px; margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk2-body { padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.mk2-body u { display: block; height: 12px; border: 1.5px solid #b8bfcc; border-radius: 5px; text-decoration: none; }
+.mk2-body em { align-self: flex-start; font-style: normal; font-weight: 700; font-size: 11px; background: #0d6efd; color: #fff; border-radius: 5px; padding: 1px 8px; }
+/* рядки таблиці бази */
+.mk2-db { border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; background: #fff; }
+.mk2-db .mk2-fn::before { content: '🗄 '; }
+.mk2-db table { width: 100%; border-collapse: collapse; font: 11.5px var(--mono); }
+.mk2-db th, .mk2-db td { text-align: left; padding: 1px 8px; border-bottom: 1px solid var(--line); }
+.mk2-db th { background: #fdf3d7; }
+/* стрічка «шар → файл → місце» */
+.mk2-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 12.5px; }
+.mk2-strip i { font-style: normal; font-weight: 800; color: var(--muted); }
+.mk2-strip s { text-decoration: line-through; opacity: .55; }
+.mk2-strip.sm { font-size: 11px; margin-bottom: 3px; }
+.mk2-chip { font-family: var(--mono); font-size: 11.5px; border: 1.5px solid var(--line); border-radius: 7px; padding: 1px 7px; background: #fff; overflow-wrap: anywhere; }
+.mk2-chip.hot { border-color: var(--hot); background: var(--hot-soft); font-weight: 700; }
+.mk2-chip.off { border-style: dashed; color: var(--muted); }
+/* файли: групи і картки */
+.mk2-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.mk2-g { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 8px; align-items: center; text-align: left; background: #fff; border: 2px solid var(--line); border-radius: 11px; padding: 6px 9px; cursor: pointer; font: inherit; color: inherit; }
+.mk2-g b { font-size: 13px; line-height: 1.2; } .mk2-g small { grid-column: 2; color: var(--muted); font-size: 11.5px; }
+.mk2-g.sel { border-color: var(--hot); background: var(--hot-soft); }
+.mk2-folder { grid-row: span 2; width: 28px; height: 20px; border-radius: 3px 5px 5px 5px; background: #f1c761; position: relative; }
+.mk2-folder::before { content: ''; position: absolute; left: 0; top: -5px; width: 12px; height: 6px; border-radius: 3px 3px 0 0; background: #f1c761; }
+.mk2-cards { display: flex; flex-direction: column; gap: 7px; max-height: calc(100vh - 262px); }
+.mk2-fcard { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 9px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 9px; font-size: 13px; }
+.mk2-fcard b { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; } .mk2-fcard small { display: block; color: var(--muted); font: 11px var(--mono); overflow-wrap: anywhere; }
+.mk2-fcard p { margin: 2px 0 0; font-size: 13px; line-height: 1.35; max-width: none; } .mk2-fcard p.mk2-when { color: var(--muted); font-size: 12px; }
+.mk2-ficon { width: 32px; height: 40px; border: 2px solid var(--ink); border-radius: 4px 10px 4px 4px; background: #fff; display: flex; flex-direction: column; gap: 3px; padding: 6px 4px 0; position: relative; }
+.mk2-ficon i { height: 2px; background: #b8bfcc; border-radius: 2px; } .mk2-ficon i:nth-child(2) { width: 70%; }
+.mk2-ficon span { position: absolute; left: -2px; right: -2px; bottom: 3px; font: 700 8.5px var(--mono); text-align: center; background: var(--ink); color: #fff; }
+.mk2-ficon.http span { background: #2f6df0; } .mk2-ficon.form span { background: #2E7D4F; } .mk2-ficon.sel span { background: #0f9bb5; } .mk2-ficon.svc span { background: #6a3fd0; } .mk2-ficon.orm span { background: #b07a12; } .mk2-ficon.tpl span { background: #C9581C; }
+/* «де шукати» */
+.mk2-q { display: flex; flex-direction: column; gap: 4px; max-height: calc(100vh - 250px); }
+.mk2-qb { text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 9px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 13.5px; color: inherit; }
+.mk2-qb.sel { border-color: var(--hot); background: var(--hot-soft); font-weight: 700; }
+/* мініатюри матеріалів */
+.mk2-th { flex: 0 0 74px; height: 44px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; gap: 3px; position: relative; font: 700 8.5px var(--mono); }
+.mk2-th i { width: 16px; height: 11px; border-radius: 3px; border: 1.5px solid; } .mk2-th .b1 { border-color: #f08a45; background: #fff2e7; } .mk2-th .b2 { border-color: #2f6df0; background: #e8efff; } .mk2-th .b3 { border-color: #b07a12; background: #fdf3d7; }
+.mk2-th .w { position: absolute; left: 12px; right: 12px; bottom: 9px; height: 0; border: 0; border-top: 2px dashed #8a5cf0; width: auto; }
+.mk2-th b { border-radius: 3px; padding: 1px 3px; background: #e8efff; color: #1f55c9; } .mk2-th.t2 b:nth-child(3) { background: #efe7ff; color: #6a3fd0; }
+.mk2-th.t3 b:first-child { background: #fff3d6; color: #8a5a00; } .mk2-th.t3 em { font-style: normal; }
+.mk2-th.t4, .mk2-th.t5 { flex-direction: column; gap: 1px; } .mk2-th.t4 b { width: 54px; text-align: center; } .mk2-th.t4 b:nth-child(2) { background: #efe7ff; color: #6a3fd0; } .mk2-th.t4 b:nth-child(3) { background: #fdf3d7; color: #8a5a00; }
+.mk2-th.t5 { background: #141f38; } .mk2-th.t5 b { background: none; color: #8FD3A7; }
+.sumrow { align-items: center; }
+@media (max-width: 900px) { .mk2-groups { grid-template-columns: 1fr 1fr; } .mk2-cards, .mk2-q { max-height: 46vh; } .mk2-th { flex-basis: 60px; } }
+.mk2-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mk2-row > span:last-child { min-width: 0; }
+.mk2-g b, .mk2-g small { overflow-wrap: anywhere; min-width: 0; }
+.mk2-fcard > div { min-width: 0; }
+@media (max-width: 900px) { .mk2-groups { grid-template-columns: 1fr; } }
+.mk2-th b { white-space: nowrap; font-size: 7.5px; overflow-wrap: normal; word-break: normal; } .mk2-th { flex: 0 0 84px; overflow: hidden; }
 </style>
 </head>
 <body>
@@ -548,6 +629,11 @@ function mkBoard(host, cfg, onPick) {
       const pairs = new Set(); if (seq) for (let j = 0; j + 1 < ids.length; j++) pairs.add(ids[j] + '>' + ids[j + 1]);
       E.forEach((e, j) => { const on = !seq || pairs.has(e.from + '>' + e.to); eEls[j].classList.toggle('dim', !on); eEls[j].classList.toggle('active', !!seq && on); });
       LAB.forEach((L, j) => lEls[j].classList.toggle('dim', !!seq && !(L.on || []).some(p => pairs.has(p))));
+      /* Для поступового показу (класи нічого не міняють, доки для них немає CSS): future — ще не дійшли, now — стрілка в поточний вузол. */
+      const step = {}; if (seq) for (let j = 0; j + 1 < ids.length; j++) { const k = ids[j] + '>' + ids[j + 1]; if (!(k in step)) step[k] = j + 1; }
+      N.forEach(n => nEls[n.id].classList.toggle('future', !!seq && ids.indexOf(n.id) > i));
+      E.forEach((e, j) => { const s = step[e.from + '>' + e.to]; eEls[j].classList.toggle('future', !!seq && s > i); eEls[j].classList.toggle('now', !!seq && s === i); });
+      LAB.forEach((L, j) => lEls[j].classList.toggle('future', !!seq && !(L.on || []).some(p => step[p] <= i)));
       if (cur && wrap.scrollWidth > wrap.clientWidth + 2) { const n = by[cur]; wrap.scrollLeft = Math.max(0, n.x * scale - wrap.clientWidth / 2); }
     },
   };
@@ -595,11 +681,14 @@ function flowScene(el, ctx, cfg) {
     const pre = $('#nc', el); pre.style.display = d.code ? '' : 'none';
     pre.innerHTML = (d.code || []).map(l => Array.isArray(l) ? `<span class="${l[1]}">${esc(l[0])}</span>` : esc(l)).join('\n'); pre.scrollTop = 0;
     const tip = $('#nn', el); tip.style.display = d.note ? '' : 'none'; tip.innerHTML = d.note || '';
-    $('#b', el).disabled = i === 0; $('#f', el).disabled = i === seq.length - 1;
+    const keys = Object.keys(SC), last = i === seq.length - 1, more = cfg.chain && keys.indexOf(sc) < keys.length - 1;
+    $('#b', el).disabled = i === 0; $('#f', el).disabled = last && !more;
+    if (cfg.chain) $('#f', el).textContent = last && more ? 'Наступний запит →' : 'Крок →';
   };
+  if (cfg.chain) el.classList.add('fs');
   $$('.sc', el).forEach(b => b.onclick = () => { ctx.run++; sc = b.dataset.k; i = 0; show(); });
   $('#b', el).onclick = () => { ctx.run++; i--; show(); };
-  $('#f', el).onclick = () => { ctx.run++; i++; show(); };
+  $('#f', el).onclick = () => { ctx.run++; const keys = Object.keys(SC); if (cfg.chain && i === seqOf(sc).length - 1) { sc = keys[keys.indexOf(sc) + 1]; i = 0; } else i++; show(); };
   $('#auto', el).onclick = async () => { const my = ++ctx.run, n = seqOf(sc).length; for (i = 0; i < n; i++) { show(); await sleep(1600); if (my !== ctx.run) return; } i = n - 1; };
   show();
 }
@@ -994,20 +1083,21 @@ add('hero', 'Вся картина', (el, ctx) => {
   el.innerHTML = `
   <div class="mhead">
     <h2>CrispyNotes на одному рисунку</h2>
-    <p class="lead">Кожна сторінка — той самий маршрут тими самими шарами. Обери подорож і подивись, як їде запит.</p>
+    <p class="lead">Тисни одну кнопку <b>«Крок →»</b> — запит поїде схемою, а блоки з’являтимуться, коли він до них дійде.</p>
   </div>
   <div class="mgrid">
     <div class="widget mboardw" id="bw">${LEGEND}<div id="bd"></div></div>
     <div class="widget mpanel" id="pn">
-      <div class="tabs"><button class="btn ghost sc" data-k="" type="button">Вся схема</button>${Object.entries(JOURNEYS).map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v.label}</button>`).join('')}</div>
-      <div class="mpass" id="ps"></div>
       <div class="steps" id="st"></div>
       <span class="ptag" id="pt"></span>
       <h3 id="nt"></h3>
-      <p id="nl"></p>
+      <p id="nl" class="mk2-say"></p>
+      <div class="controls mk2-main"><button class="btn" id="f" type="button">Почати подорож →</button><button class="btn ghost" id="b" type="button">← Крок</button></div>
       <pre class="log panel-code" id="nc"></pre>
       <p class="tip blue" id="nn"></p>
-      <div class="controls"><button class="btn ghost" id="b" type="button">← Крок</button><button class="btn" id="f" type="button">Крок →</button><button class="btn ghost" id="play" type="button">Програти</button><a class="btn ghost" id="more" href="#layers" style="text-decoration:none">Про шари →</a></div>
+      <div class="mpass" id="ps"></div>
+      <span class="wlabel mk2-sec">Інші подорожі</span>
+      <div class="tabs mk2-tabs"><button class="btn ghost sc" data-k="" type="button">Вся схема</button>${Object.entries(JOURNEYS).map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v.label}</button>`).join('')}<button class="btn ghost" id="play" type="button">▶ Програти саму</button><a class="btn ghost" id="more" href="#layers" style="text-decoration:none">Про шари →</a></div>
     </div>
   </div>`;
   const by = {}; HERO.N.forEach(n => by[n.id] = n);
@@ -1029,24 +1119,29 @@ add('hero', 'Вся картина', (el, ctx) => {
     const my = ++tok;
     $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === sc));
     $('#more', el).style.display = sc ? 'none' : '';
-    $('#b', el).style.display = $('#f', el).style.display = sc ? '' : 'none';
+    $('#b', el).style.display = sc ? '' : 'none';
+    const JK = Object.keys(JOURNEYS);
     if (!sc) {
+      $('#f', el).disabled = false; $('#f', el).textContent = 'Почати подорож →';
       bd.show({ also: pick ? [pick] : [] }); bd.packet();
       $('#st', el).innerHTML = ''; $('#st', el).style.display = 'none';
       $('#ps', el).innerHTML = '<span><b>маршрут</b>Browser → Middleware → urls.py → view → форма → service або selector → models → база → шаблон → Browser</span>';
       const n = pick && by[pick];
       if (n) panel('Блок схеми', `${n.ic} ${n.t}`, NODE[pick].lead, NODE[pick].code, NODE[pick].note);
-      else panel('Вся схема', 'Як читати рисунок', 'Ліворуч — вхід запиту. У центрі — <code>views.py</code>, диригент. Праворуч — шари, до яких view звертається. Внизу — шаблони, якими відповідь повертається в браузер.', null, 'Натисни блок — побачиш, що це і який там код. Обери подорож угорі — побачиш маршрут крок за кроком.');
+      else panel('Вся схема', 'Увесь проєкт на одному рисунку', 'Ліворуч запит входить. У центрі <code>views.py</code> — диригент. Праворуч шари, яких він кличе. Внизу шаблони повертають відповідь.', null, 'Натисни «Почати подорож» — і пройди шлях одного запиту крок за кроком.');
       return;
     }
     const J = JOURNEYS[sc], st = J.steps[i], n = by[st.at];
     const on = new Set(), seen = new Set();
-    J.steps.forEach((s, m) => { on.add(s.at); (s.via || []).forEach(x => on.add(x)); (s.also || []).forEach(x => on.add(x)); if (m <= i) hops(s).forEach(h => seen.add(h.j)); });
+    /* поступовий показ: видно лише блоки й дроти, до яких запит уже дійшов */
+    J.steps.forEach((s, m) => { if (m > i) return; on.add(s.at); (s.via || []).forEach(x => on.add(x)); (s.also || []).forEach(x => on.add(x)); hops(s).forEach(h => seen.add(h.j)); });
     const hs = hops(st), act = new Map(hs.map(h => [h.j, h.rev]));
     $('#ps', el).innerHTML = J.pass.map(p => `<span><b>${p[0]}</b>${esc(p[1])}</span>`).join('');
     $('#st', el).style.display = ''; $('#st', el).innerHTML = J.steps.map((_, m) => `<i class="${m <= i ? 'on' : ''}"></i>`).join('');
     panel(`${J.label} · крок ${i + 1} / ${J.steps.length}`, `${n.ic} ${st.h || n.t}`, st.lead, st.code, st.note);
-    $('#b', el).disabled = i === 0; $('#f', el).disabled = i === J.steps.length - 1;
+    const lastStep = i === J.steps.length - 1, moreJ = JK.indexOf(sc) < JK.length - 1;
+    $('#b', el).disabled = i === 0; $('#f', el).disabled = lastStep && !moreJ;
+    $('#f', el).textContent = lastStep && moreJ ? 'Наступна подорож →' : 'Крок →';
     if (move && hs.length) {
       bd.show({ on, cur: null, also: st.also, seen, active: new Map() });
       const ok = await bd.travel(st.pk, st.c, hs, () => my === tok);
@@ -1057,7 +1152,12 @@ add('hero', 'Вся картина', (el, ctx) => {
   };
   $$('.sc', el).forEach(b => b.onclick = () => { ctx.run++; sc = b.dataset.k; i = 0; pick = null; show(false); });
   $('#b', el).onclick = () => { if (!sc || i === 0) return; ctx.run++; i--; show(false); };
-  $('#f', el).onclick = () => { if (!sc || i >= JOURNEYS[sc].steps.length - 1) return; ctx.run++; i++; show(true); };
+  $('#f', el).onclick = () => {
+    const JK = Object.keys(JOURNEYS); ctx.run++;
+    if (!sc) { sc = JK[0]; i = 0; pick = null; return show(false); }
+    if (i >= JOURNEYS[sc].steps.length - 1) { const n = JK.indexOf(sc); if (n >= JK.length - 1) return; sc = JK[n + 1]; i = 0; return show(false); }
+    i++; show(true);
+  };
   $('#play', el).onclick = async () => {
     const run = ++ctx.run; if (!sc) sc = 'login';
     const n = JOURNEYS[sc].steps.length;
@@ -1142,8 +1242,10 @@ add('system', 'Рівень 1 · Система', (el, ctx) => {
   <div class="mgrid even">
     <div class="widget mboardw"><span class="wlabel">Хто з ким розмовляє</span><div id="bd"></div></div>
     <div class="widget mpanel">
-      <div class="tabs">${Object.entries(SYSTAB).map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v.label}</button>`).join('')}</div>
-      <h3 id="nt"></h3><p id="nl"></p><pre class="log panel-code" id="nc"></pre><p class="tip blue" id="nn"></p>
+      <h3 id="nt"></h3><p id="nl" class="mk2-say"></p>
+      <div class="controls mk2-main"><button class="btn" id="f" type="button">Далі: наступна стрілка →</button></div>
+      <pre class="log panel-code" id="nc"></pre><p class="tip blue" id="nn"></p>
+      <div class="tabs mk2-tabs">${Object.entries(SYSTAB).map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v.label}</button>`).join('')}</div>
     </div>
   </div>`;
   let k = 'all';
@@ -1157,6 +1259,7 @@ add('system', 'Рівень 1 · Система', (el, ctx) => {
     const tip = $('#nn', el); tip.style.display = t.note ? '' : 'none'; tip.innerHTML = t.note || '';
   };
   $$('.sc', el).forEach(b => b.onclick = () => { ctx.run++; k = b.dataset.k; show(); });
+  $('#f', el).onclick = () => { ctx.run++; const K = Object.keys(SYSTAB); k = K[(K.indexOf(k) + 1) % K.length]; show(); };
   show();
 });
 
@@ -1172,30 +1275,48 @@ const LAYERS = {
   tpl: { t: 'Шаблони + context processor — показ', nodes: ['pages', 'dash', 'base', 'ctx', 'comp'], does: 'Перетворити context на HTML. Три рівні: <code>base.html</code> → <code>layouts/dashboard.html</code> → сторінка. <code>sidebar_context</code> додає дані бічної панелі до кожної сторінки.', not: 'Не рахує і не вирішує: лише показує те, що дали. Не ходить у базу сам (виняток — два лічильники в <code>sidebar_context</code>).', files: ['templates/base.html', 'templates/layouts/dashboard.html', 'templates/registration/ — 2 файли', 'templates/components/ — 3 файли (не підключені)', 'hello_app/templates/hello_app/ — 18 сторінок', 'hello_app/context_processors.py'], more: `${deck('crispy')}, ${deck('bs')}` },
   static: { t: 'Статика — зовнішній вигляд', nodes: ['static'], does: 'Кольори, відступи, темна тема. Bootstrap — із CDN, власні правила — в <code>app.css</code>.', not: 'Не містить логіки. Сторінка працює й без CSS — лише негарно.', files: ['hello_app/static/hello_app/css/app.css', 'static/css/project.css (не підключений)'], more: deck('bs') },
 };
+/* малюнок до шару: справжній файл і три справжні рядки з нього */
+const mk2file = (name, lines, hot) => `<div class="mk2-file"><div class="mk2-fn">${esc(name)}</div>${lines.map((l, j) => `<div class="mk2-ln${j === (hot == null ? -1 : hot) ? ' hot' : ''}">${esc(l) || '&nbsp;'}</div>`).join('')}</div>`;
+const mk2win = (url, body) => `<div class="mk2-win"><div class="mk2-bar"><i></i><i></i><i></i><span>${esc(url)}</span></div><div class="mk2-body">${body}</div></div>`;
+const LPIC = {
+  client: mk2win('127.0.0.1:8000/notes/new/', '<b>Нова нотатка</b><u></u><u></u><em>Зберегти нотатку</em>'),
+  http: mk2file('hello_app/urls.py', ["path('notes/', views.note_list, name='note_list'),", "path('notes/new/', views.note_create, name='note_create'),", "path('notes/<int:pk>/', views.note_detail, name='note_detail'),"], 1),
+  views: mk2file('hello_app/views.py', ['@login_required', 'def note_create(request):', '    form = NoteForm(request.POST, user=request.user)', '    if form.is_valid():', '        note = services.create_note(user=request.user, …)'], 1),
+  forms: mk2file('hello_app/forms.py', ['class NoteForm(forms.ModelForm):', '    self.helper = FormHelper()', '    self.helper.layout = Layout(Fieldset(…), Submit(…))'], 0),
+  svc: mk2file('hello_app/services.py', ["def create_note(*, user, title, content='', notebook=None,", '                priority=1, is_pinned=False, tag_ids=None):', '    with transaction.atomic():'], 0),
+  sel: mk2file('hello_app/selectors.py', ['def get_user_notes(user, *, archived=False, notebook=None,', '                   tag=None, search=None):'], 0),
+  models: `<div class="mk2-db"><div class="mk2-fn">таблиця hello_app_note</div><table><tr><th>id</th><th>title</th><th>priority</th><th>user_id</th></tr><tr><td>1</td><td>План на тиждень</td><td>2</td><td>1</td></tr><tr><td>2</td><td>Ідеї</td><td>1</td><td>1</td></tr></table></div>`,
+  tpl: mk2file('hello_app/templates/hello_app/note_form.html', ["{% extends 'layouts/dashboard.html' %}", '{% load crispy_forms_tags %}', '{% crispy form %}'], 2),
+  static: mk2file('hello_app/static/hello_app/css/app.css', [':root {', '    --sidebar-bg:          #16161e;', '    --sidebar-hover:       rgba(255,255,255,0.06);'], 1),
+};
 const LAYER_OF = {}; Object.entries(LAYERS).forEach(([k, L]) => L.nodes.forEach(n => LAYER_OF[n] = k));
 add('layers', 'Рівень 2 · Шари', (el, ctx) => {
   el.classList.add('wide', 'mapstage');
   el.innerHTML = `
-  <div class="mhead"><h2>Шари всередині Django</h2><p class="lead">Та сама схема. Натисни блок: за що шар відповідає, чого йому не можна і де про нього докладно.</p></div>
+  <div class="mhead"><h2>Шари всередині Django</h2><p class="lead">Та сама схема. Тисни <b>«Наступний шар →»</b>: підсвітиться один шар — з малюнком його файлу.</p></div>
   <div class="mgrid">
     <div class="widget mboardw" id="bw">${LEGEND}<div id="bd"></div></div>
     <div class="widget mpanel" id="pn">
-      <div class="tabs">${Object.entries(LAYERS).filter(([k]) => k !== 'client').map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v.t.split(/ — |: | \+ /)[0]}</button>`).join('')}</div>
+      <div class="controls mk2-main"><button class="btn" id="f" type="button">Наступний шар →</button><span class="ptag" id="pt"></span></div>
       <div class="dcard" id="card"></div>
+      <div class="tabs mk2-tabs">${Object.entries(LAYERS).filter(([k]) => k !== 'client').map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v.t.split(/ — |: | \+ /)[0]}</button>`).join('')}</div>
     </div>
   </div>`;
   const pn = $('#pn', el), bw = $('#bw', el);
-  let k = 'views';
+  let k = 'http';
+  const LK = Object.keys(LAYERS).filter(x => x !== 'client');
   const bd = mapBoard($('#bd', el), Object.assign({}, HERO, { onFit: () => { pn.style.maxHeight = window.innerWidth > 900 ? bw.offsetHeight + 'px' : ''; } }), id => { ctx.run++; k = LAYER_OF[id]; show(); });
   const show = () => {
     const L = LAYERS[k];
     $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k));
     bd.show({ on: new Set(L.nodes), also: L.nodes, seen: new Set() });
-    $('#card', el).innerHTML = `<h3>${L.t}</h3>
-      <div class="kv"><b>Відповідає за</b><span>${L.does}</span><b>Не робить</b><span>${L.not}</span><b>Файли</b><span>${L.files.map(f => `<code>${esc(f)}</code>`).join('<br>')}</span><b>Докладно</b><span>${L.more}</span></div>`;
+    $('#pt', el).textContent = LK.indexOf(k) >= 0 ? `шар ${LK.indexOf(k) + 1} з ${LK.length}` : 'поза Django';
+    $('#card', el).innerHTML = `<h3>${L.t}</h3><p class="mk2-say">${L.does}</p>${LPIC[k] || ''}
+      <div class="kv"><b>Не робить</b><span>${L.not}</span><b>Файли</b><span>${L.files.map(f => `<code>${esc(f)}</code>`).join('<br>')}</span><b>Докладно</b><span>${L.more}</span></div>`;
     pn.scrollTop = 0;
   };
   $$('.sc', el).forEach(b => b.onclick = () => { ctx.run++; k = b.dataset.k; show(); });
+  $('#f', el).onclick = () => { ctx.run++; k = LK[(Math.max(0, LK.indexOf(k)) + 1) % LK.length]; show(); };
   show();
 });
 
@@ -1288,13 +1409,13 @@ const DCARD = {
 add('domain', 'Рівень 3 · Домен', (el, ctx) => {
   el.classList.add('wide', 'mapstage');
   el.innerHTML = `
-  <div class="mhead"><h2>Домен: які речі живуть у базі</h2><p class="lead">Це розгорнутий блок <code>models.py</code>. Стрілка йде від моделі, яка зберігає посилання. Натисни модель — відкриється її картка.</p></div>
+  <div class="mhead"><h2>Домен: які речі живуть у базі</h2><p class="lead">Це розгорнутий блок <code>models.py</code>. Тисни <b>«Наступна модель →»</b>: підсвітяться модель і її сусіди, праворуч — картка.</p></div>
   <div class="mgrid even">
     <div class="widget mboardw">
       <div class="mlegend"><span><i style="border-color:${MCOL.req}"></i>ForeignKey, on_delete=CASCADE</span><span><i style="border-color:${MCOL.write}"></i>ForeignKey, SET_NULL</span><span><i class="d" style="border-color:${MCOL.read}"></i>ManyToManyField</span></div>
       <div id="bd"></div>
     </div>
-    <div class="widget mpanel"><div class="dcard" id="card"></div><p class="tip blue">Картка — це опис речі словами ще до коду: що знає, що вміє, які правила.</p></div>
+    <div class="widget mpanel"><div class="controls mk2-main"><button class="btn" id="f" type="button">Наступна модель →</button><button class="btn ghost" id="all" type="button">Уся схема</button></div><div class="dcard" id="card"></div><p class="tip blue">Картка — це опис речі словами ще до коду: що знає, що вміє, які правила.</p></div>
   </div>`;
   let k = 'note', full = true;
   const bd = mapBoard($('#bd', el), DOM, id => { ctx.run++; full = !full && id === k; k = id; show(); });
@@ -1305,6 +1426,9 @@ add('domain', 'Рівень 3 · Домен', (el, ctx) => {
     const c = DCARD[k];
     $('#card', el).innerHTML = `<h3>${c.t}</h3><div class="kv">${c.rows.map(r => `<b>${r[0]}</b><span>${r[1]}</span>`).join('')}</div>`;
   };
+  const DK = DOM.N.map(n => n.id).filter(id => DCARD[id]);
+  $('#f', el).onclick = () => { ctx.run++; k = full ? k : DK[(DK.indexOf(k) + 1) % DK.length]; full = false; show(); };
+  $('#all', el).onclick = () => { ctx.run++; full = true; show(); };
   show();
 });
 
@@ -1359,11 +1483,26 @@ add('files', 'Довідник', el => {
   el.classList.add('wide', 'mapstage');
   el.innerHTML = `
   <div class="mhead"><h2>Файл → роль</h2><p class="lead">Усі файли проєкту: що це, який шар і коли його відкриваєш. Колір шару — як у блоку на головній схемі.</p></div>
-  <div class="widget">
-    <div class="mscroll"><table class="tbl mfiles"><thead><tr><th>Файл</th><th>Що це</th><th>Шар</th><th>Коли відкриваєш</th></tr></thead><tbody>
-    ${FILES.map(f => f.length === 2 ? `<tr class="grp"><td colspan="4">${f[0]}</td></tr>` : `<tr><td>${esc(f[0])}</td><td>${esc(f[1])}</td><td><span class="lay ${LCLS[f[2]]}">${LNAME[f[2]]}</span></td><td>${esc(f[3])}</td></tr>`).join('')}
-    </tbody></table></div>
+  <div class="mgrid half">
+    <div class="widget">
+      <div class="controls mk2-main"><button class="btn" id="f" type="button">Наступна група →</button><span class="ptag" id="pt"></span></div>
+      <div class="mk2-groups" id="gr"></div>
+    </div>
+    <div class="widget"><span class="wlabel" id="gl"></span><div class="mscroll mk2-cards" id="fl"></div></div>
   </div>`;
+  const GR = []; FILES.forEach(f => { if (f.length === 2) GR.push({ t: f[0], items: [] }); else GR[GR.length - 1].items.push(f); });
+  let g = 0;
+  $('#gr', el).innerHTML = GR.map((x, j) => `<button type="button" class="mk2-g" data-j="${j}"><span class="mk2-folder"></span><b>${x.t}</b><small>${x.items.length} ${x.items.length === 1 ? 'файл' : x.items.length < 5 ? 'файли' : 'файлів'}</small></button>`).join('');
+  const show = () => {
+    $$('.mk2-g', el).forEach((b, j) => b.classList.toggle('sel', j === g));
+    $('#pt', el).textContent = `група ${g + 1} з ${GR.length}`; $('#gl', el).textContent = GR[g].t;
+    $('#fl', el).innerHTML = GR[g].items.map(f => { const nm = f[0].split('/').pop(), dir = f[0].slice(0, f[0].length - nm.length);
+      return `<div class="mk2-fcard"><div class="mk2-ficon ${LCLS[f[2]] || ''}"><i></i><i></i><i></i><span>${esc((nm.split('.').pop() || '').slice(0, 4))}</span></div><div><b>${esc(nm)}</b> <span class="lay ${LCLS[f[2]]}">${LNAME[f[2]]}</span><small>${esc(dir)}</small><p>${esc(f[1])}</p><p class="mk2-when">Відкриваєш, коли: ${esc(f[3])}</p></div></div>`; }).join('');
+    $('#fl', el).scrollTop = 0;
+  };
+  $$('.mk2-g', el).forEach(b => b.onclick = () => { g = +b.dataset.j; show(); });
+  $('#f', el).onclick = () => { g = (g + 1) % GR.length; show(); };
+  show();
 });
 
 /* ───── ДОВІДНИК: де шукати, якщо… ───── */
@@ -1388,11 +1527,30 @@ add('where', 'Довідник', el => {
   el.classList.add('wide', 'mapstage');
   el.innerHTML = `
   <div class="mhead"><h2>Де шукати, якщо хочеш…</h2><p class="lead">Спершу подумай, який це шар: вигляд, перевірка, читання, запис чи дані. Шар підкаже файл.</p></div>
-  <div class="widget">
-    <div class="mscroll"><table class="tbl mwhere"><thead><tr><th>Хочу…</th><th>Файл і місце</th><th>Що ще знати</th></tr></thead><tbody>
-    ${WHERE.map(w => `<tr><td><b>${esc(w[0])}</b></td><td>${esc(w[1])}</td><td>${esc(w[2])}</td></tr>`).join('')}
-    </tbody></table></div>
+  <div class="mgrid half">
+    <div class="widget"><span class="wlabel">Хочу…</span><div class="mscroll mk2-q" id="ql">${WHERE.map((w, j) => `<button type="button" class="mk2-qb" data-j="${j}">${esc(w[0])}</button>`).join('')}</div></div>
+    <div class="widget">
+      <div class="controls mk2-main"><button class="btn" id="f" type="button">Наступне «хочу» →</button><span class="ptag" id="pt"></span></div>
+      <p class="mk2-say" id="qs"></p>
+      <div class="mk2-strip" id="sp"></div>
+      <div id="fc"></div>
+      <p class="tip blue" id="qn"></p>
+    </div>
   </div>`;
+  const layerOf = f => /models\.py/.test(f) ? ['дані', 'orm'] : /forms\.py/.test(f) ? ['форма', 'form'] : /selectors\.py/.test(f) ? ['читання', 'sel'] : /services\.py/.test(f) ? ['запис і правила', 'svc'] : /views\.py|urls\.py|settings\.py/.test(f) ? ['HTTP', 'http'] : ['показ', 'tpl'];
+  let q = 0;
+  const show = () => {
+    const w = WHERE[q], parts = w[1].split(' → '), file = parts[0], place = parts.slice(1).join(' → '), L = layerOf(w[1]);
+    $$('.mk2-qb', el).forEach((b, j) => b.classList.toggle('sel', j === q));
+    $('#pt', el).textContent = `${q + 1} з ${WHERE.length}`;
+    $('#qs', el).innerHTML = `Хочу <b>${esc(w[0])}</b> — це шар «${L[0]}».`;
+    $('#sp', el).innerHTML = `<span class="lay ${L[1]}">шар: ${L[0]}</span><i>→</i><span class="mk2-chip">${esc(file)}</span>${place ? `<i>→</i><span class="mk2-chip hot">${esc(place)}</span>` : ''}`;
+    $('#fc', el).innerHTML = mk2file(file, place ? ['…', place, '…'] : ['…'], place ? 1 : null);
+    $('#qn', el).textContent = w[2];
+  };
+  $$('.mk2-qb', el).forEach(b => b.onclick = () => { q = +b.dataset.j; show(); });
+  $('#f', el).onclick = () => { q = (q + 1) % WHERE.length; show(); const b = $$('.mk2-qb', el)[q], box = $('#ql', el); box.scrollTop = Math.max(0, b.offsetTop - box.offsetTop - 60); };
+  show();
 });
 
 /* ───── ПРАВИЛО ЗАЛЕЖНОСТЕЙ ───── */
@@ -1467,7 +1625,12 @@ add('rule', 'Правило', (el, ctx) => {
     </div>
     <div class="widget mpanel">
       <span class="wlabel">Де проєкт порушує власне правило</span>
-      <div class="mscroll viol" id="vl">${VIOL.map(v => v[0] === 'h' ? `<h4>${v[1]}</h4>` : `<div class="${v[0] === 'u' ? 'un' : ''}">${v[1]}</div>`).join('')}</div>
+      <div class="mscroll viol" id="vl">${(() => { let g = -1; const S = [
+        '<span class="lay http">view</span><i>⤳</i><s class="lay sel">selectors.py</s><i>⤳</i><span class="lay orm">ORM</span>',
+        '<span class="lay http">view</span><i>⤳</i><s class="lay svc">services.py</s><i>⤳</i><span class="lay orm">ORM</span>',
+        '<span class="lay http">view</span><i>=</i><span class="lay svc">правило тут</span><i>,</i><s class="lay svc">а не в service</s>',
+        '<span class="mk2-chip">файл є</span><i>·</i><span class="mk2-chip off">жодна стрілка не веде</span>'];
+        return VIOL.map(v => { if (v[0] === 'h') { g++; return `<h4>${v[1]}</h4>`; } return `<div class="${v[0] === 'u' ? 'un' : ''}"><span class="mk2-strip sm">${S[g]}</span>${v[1]}</div>`; }).join(''); })()}</div>
       <p class="tip">Це не «погано написано», а чесний стан навчального проєкту. Кожен рядок списку — готова вправа: перенеси в selector або service.</p>
     </div>
   </div>`;
@@ -1481,7 +1644,14 @@ add('rule', 'Правило', (el, ctx) => {
 
 /* ───── ПОРЯДОК МАТЕРІАЛІВ ───── */
 add('order', 'Далі', el => {
-  const row = (n, html) => `<div class="sumrow"><span class="sn">${n}</span><span>${html}</span></div>`;
+  const TH = {
+    1: '<span class="mk2-th"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="w"></i></span>',
+    2: '<span class="mk2-th t2"><b>GET</b><b>POST</b><b>302</b></span>',
+    3: '<span class="mk2-th t3"><b>Layout</b><em>→</em><b>&lt;form&gt;</b></span>',
+    4: '<span class="mk2-th t4"><b>view</b><b>service</b><b>model</b></span>',
+    5: '<span class="mk2-th t5"><b>$ git add</b><b>$ git commit</b></span>',
+  };
+  const row = (n, html) => `<div class="sumrow"><span class="sn">${n}</span><span class="mk2-row">${TH[n]}<span>${html}</span></span></div>`;
   el.innerHTML = `
   <div class="text">
     <p class="eyebrow">Порядок матеріалів уроку</p>
