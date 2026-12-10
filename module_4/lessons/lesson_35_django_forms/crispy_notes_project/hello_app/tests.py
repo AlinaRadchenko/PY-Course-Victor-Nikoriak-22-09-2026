@@ -1,6 +1,10 @@
-"""Тести шару форм і шаблонів: login, crispy-форма, context processor, закріплення.
+"""Тести проєкту: форми і шаблони (через HTTP) та шари selectors / services (без HTTP).
 
-Повне тестування проєкту (сервіси, selectors, Selenium) — урок 42.
+- LoginRequiredTests … SidebarContextTests — ходять на сторінки тестовим клієнтом.
+- ServiceTests і SelectorTests — викликають функції напряму, як звичайний Python:
+  ні URL, ні форми, ні шаблону. Це і є вигода шарів (docs/SELECTORS_AND_SERVICES.md).
+
+Повне тестування проєкту (Selenium, покриття) — урок 42.
 
     python manage.py test
 """
@@ -8,8 +12,9 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
+from . import selectors, services
 from .forms import NoteForm
-from .models import Note, Notebook
+from .models import Note, Notebook, Tag
 
 
 class NotesTestCase(TestCase):
@@ -56,3 +61,77 @@ class SidebarContextTests(NotesTestCase):
         Notebook.objects.create(user=self.olena, title="Робота")
         response = self.client.get(reverse("hello_app:note_list"))
         self.assertEqual([nb.title for nb in response.context["sidebar_notebooks"]], ["Робота"])
+
+
+class ServiceTests(TestCase):
+    """Бізнес-правила перевіряємо без HTTP: немає self.client, немає URL — лише виклик функції."""
+
+    def setUp(self):
+        self.olena = User.objects.create_user("olena", password="pass-12345")
+        self.bob = User.objects.create_user("bob", password="pass-12345")
+
+    def test_create_note_ignores_foreign_tags(self):
+        own = Tag.objects.create(user=self.olena, name="робота")
+        foreign = Tag.objects.create(user=self.bob, name="чужий")
+        note = services.create_note(user=self.olena, title="План", tag_ids=[own.id, foreign.id])
+        self.assertEqual([tag.name for tag in note.tags.all()], ["робота"])
+
+    def test_only_one_default_notebook(self):
+        first = services.create_notebook(user=self.olena, title="Робота", is_default=True)
+        second = services.create_notebook(user=self.olena, title="Дім", is_default=True)
+        first.refresh_from_db()
+        self.assertFalse(first.is_default)
+        self.assertTrue(second.is_default)
+
+    def test_cannot_share_todo_list_with_yourself(self):
+        todo = services.create_todo_list(user=self.olena, title="Тиждень")
+        ok, message = services.share_todo_list(todo, "olena")
+        self.assertFalse(ok)
+        self.assertEqual(message, "Не можна поділитись із собою.")
+        self.assertEqual(todo.shared_with.count(), 0)
+
+    def test_share_todo_list_with_unknown_user(self):
+        todo = services.create_todo_list(user=self.olena, title="Тиждень")
+        ok, message = services.share_todo_list(todo, "nobody")
+        self.assertFalse(ok)
+        self.assertEqual(message, "Користувача «nobody» не знайдено.")
+
+    def test_todo_items_are_added_to_the_end(self):
+        todo = services.create_todo_list(user=self.olena, title="Тиждень")
+        first = services.add_todo_item(todo, text="Купити молоко")
+        second = services.add_todo_item(todo, text="Полити квіти")
+        self.assertEqual([first.order_position, second.order_position], [1, 2])
+
+
+class SelectorTests(TestCase):
+    """Selectors теж тестуються напряму: що повернули і скількома запитами."""
+
+    def setUp(self):
+        self.olena = User.objects.create_user("olena", password="pass-12345")
+        self.bob = User.objects.create_user("bob", password="pass-12345")
+
+    def test_get_user_notes_returns_only_own_not_archived(self):
+        services.create_note(user=self.olena, title="Моя")
+        services.create_note(user=self.bob, title="Чужа")
+        archived = services.create_note(user=self.olena, title="Стара")
+        services.archive_note(archived)
+        notes = selectors.get_user_notes(self.olena)
+        self.assertEqual([note.title for note in notes], ["Моя"])
+
+    def test_get_user_notes_has_no_n_plus_one(self):
+        work = services.create_notebook(user=self.olena, title="Робота")
+        tag = Tag.objects.create(user=self.olena, name="python")
+        for number in range(5):
+            services.create_note(user=self.olena, title=f"Нотатка {number}", notebook=work, tag_ids=[tag.id])
+        # 2 запити на будь-яку кількість нотаток: нотатки + записники (JOIN) і всі теги одним запитом
+        with self.assertNumQueries(2):
+            for note in selectors.get_user_notes(self.olena):
+                str(note.notebook)
+                list(note.tags.all())
+
+    def test_shared_todo_list_is_visible_to_guest_only(self):
+        todo = services.create_todo_list(user=self.olena, title="Тиждень")
+        ivan = User.objects.create_user("ivan", password="pass-12345")
+        services.share_todo_list(todo, "bob")
+        self.assertEqual(selectors.get_todo_list_detail(self.bob, todo.pk), todo)
+        self.assertIsNone(selectors.get_todo_list_detail(ivan, todo.pk))

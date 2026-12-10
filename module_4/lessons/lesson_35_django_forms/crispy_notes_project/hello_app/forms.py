@@ -143,7 +143,8 @@ class NoteForm(forms.ModelForm):
             ),
             # HTML — вставляє довільний HTML (без escaping!)
             HTML('<hr class="my-4">'),
-            # Submit → <button type="submit" class="btn btn-primary me-2">
+            # Submit → <input type="submit" value="Зберегти нотатку" class="btn btn-primary btn btn-primary me-2">
+            # (це <input>, не <button>; css_class дописується до типових btn btn-primary)
             Submit('submit', 'Зберегти нотатку', css_class='btn btn-primary me-2'),
             HTML('<a href="javascript:history.back()" class="btn btn-outline-secondary">Скасувати</a>'),
         )
