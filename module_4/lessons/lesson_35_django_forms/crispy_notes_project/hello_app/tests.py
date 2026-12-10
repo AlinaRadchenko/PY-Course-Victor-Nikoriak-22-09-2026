@@ -8,6 +8,8 @@
 
     python manage.py test
 """
+import pathlib
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -135,3 +137,42 @@ class SelectorTests(TestCase):
         services.share_todo_list(todo, "bob")
         self.assertEqual(selectors.get_todo_list_detail(self.bob, todo.pk), todo)
         self.assertIsNone(selectors.get_todo_list_detail(ivan, todo.pk))
+
+
+class AccessRuleTests(NotesTestCase):
+    """Правило «хто бачить об'єкт» живе в selectors, а views лише відповідають 404."""
+
+    def test_list_shared_with_two_users_opens_for_owner(self):
+        # раніше: .get() з умовою «власник АБО shared_with» повертав список двічі → 500
+        todo = services.create_todo_list(user=self.olena, title="Тиждень")
+        User.objects.create_user("ivan", password="pass-12345")
+        services.share_todo_list(todo, "bob")
+        services.share_todo_list(todo, "ivan")
+        self.assertEqual(selectors.get_todo_list_detail(self.olena, todo.pk), todo)
+        response = self.client.get(reverse("hello_app:todo_detail", args=[todo.pk]))
+        self.assertEqual(response.status_code, 200)
+
+    def test_foreign_note_edit_is_404(self):
+        note = services.create_note(user=self.bob, title="Чужа")
+        self.assertIsNone(selectors.get_own_note(self.olena, note.pk))
+        response = self.client.get(reverse("hello_app:note_edit", args=[note.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_guest_can_toggle_item_but_not_delete_it(self):
+        todo = services.create_todo_list(user=self.bob, title="Покупки на дачу")
+        item = services.add_todo_item(todo, text="Купити цвяхи")
+        services.share_todo_list(todo, "olena")
+        self.client.post(reverse("hello_app:todo_item_toggle", args=[item.pk]))
+        item.refresh_from_db()
+        self.assertTrue(item.is_done)
+        response = self.client.post(reverse("hello_app:todo_item_delete", args=[item.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_bad_filter_in_address_is_ignored(self):
+        response = self.client.get(reverse("hello_app:note_list") + "?tag=abc&notebook=999")
+        self.assertEqual(response.status_code, 200)
+
+    def test_views_never_query_the_database_directly(self):
+        source = (pathlib.Path(__file__).parent / "views.py").read_text(encoding="utf-8")
+        self.assertNotIn(".objects.", source)
+        self.assertNotIn("get_object_or_404", source)

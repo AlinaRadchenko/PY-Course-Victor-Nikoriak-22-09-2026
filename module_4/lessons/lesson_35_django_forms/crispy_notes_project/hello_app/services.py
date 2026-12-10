@@ -86,7 +86,7 @@ def archive_note(note):
     Note.objects.filter(pk=note.pk).update(is_archived=True)
 
 
-def create_notebook(*, user, title, color='#4A90E2', is_default=False):
+def create_notebook(*, user, title, description='', color='#4A90E2', is_default=False):
     """Створює записник.
 
     Правило: записник за замовчуванням у користувача один — якщо is_default=True,
@@ -95,7 +95,9 @@ def create_notebook(*, user, title, color='#4A90E2', is_default=False):
     with transaction.atomic():
         if is_default:
             Notebook.objects.filter(user=user, is_default=True).update(is_default=False)
-        return Notebook.objects.create(user=user, title=title, color=color, is_default=is_default)
+        return Notebook.objects.create(
+            user=user, title=title, description=description, color=color, is_default=is_default
+        )
 
 
 def update_notebook(notebook, *, title, description='', color, is_default):
