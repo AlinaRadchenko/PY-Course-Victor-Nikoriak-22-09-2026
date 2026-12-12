@@ -84,7 +84,7 @@ _INVALID = OpenApiResponse(description="Тіло не пройшло перев�
     partial_update=extend_schema(
         summary="Змінити частину полів",
         description="PATCH: змінює лише надіслані поля своєї нотатки (`services.update_note`). "
-                    "PUT не підтримується.",
+                    "`\"notebook\": null` прибирає нотатку із записника. PUT не підтримується.",
         request=NoteInputSerializer,
         responses={200: NoteOutputSerializer, 400: _INVALID, 403: _NOT_LOGGED_IN, 404: _NOT_FOUND},
     ),
@@ -216,6 +216,7 @@ class NoteViewSet(viewsets.ViewSet):
         """PATCH /api/notes/{id}/ — змінити лише надіслані поля.
 
         Тіло (JSON): {"priority": 4}  — title та інші поля лишаються як були.
+                     {"notebook": null} — прибрати нотатку із записника.
         PUT (заміна всієї нотатки) тут свідомо не реалізовано → 405 Method Not Allowed.
 
         Кроки:  _get_note (своя? інакше 404)

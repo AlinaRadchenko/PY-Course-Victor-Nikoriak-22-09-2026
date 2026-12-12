@@ -19,8 +19,8 @@
 | `hello_app/api.py` (новий) | `NoteOutputSerializer` (що бачить клієнт), `NoteInputSerializer` (що клієнт може надіслати; записник — лише свій), `NoteViewSet`: list, retrieve, create, partial_update, destroy, дія `pin`; `extend_schema` з описом кожної операції для Swagger; docstring з прикладом `curl` у кожному методі | JSON для програм, а не HTML для людей; view не робить ORM-запитів — читає через selectors, змінює через services |
 | `hello_project/urls.py` | `DefaultRouter` → `/api/notes/`, `/api/notes/<id>/`, `/api/notes/<id>/pin/`; `/api/schema/` (OpenAPI), `/api/docs/` (Swagger UI), `/api/redoc/` (ReDoc) | роутер будує маршрути з ViewSet; документація генерується з коду |
 | `hello_project/settings.py` | `rest_framework`, `drf_spectacular`; `REST_FRAMEWORK`: вхід сесією (браузер) і Basic (curl), `IsAuthenticated` за замовчуванням; `SPECTACULAR_SETTINGS` з назвою й описом API | без входу API нічого не віддає — нотатки приватні |
-| `hello_app/services.py` | `update_note` зберігає й `updated_at` у `update_fields` | `auto_now` оновлюється лише тоді, коли поле є в `update_fields`; інакше PATCH не змінював дату |
-| `hello_app/tests_api.py` (новий) | 11 тестів API: 403 без входу, лише свої нотатки, чужа → 404, нечисловий id → 404, власник із запиту, помилки валідації, чужий записник, PATCH, видалення й pin, фільтр, схема | API — новий вхід даних, його перевіряємо окремо від сторінок |
+| `hello_app/services.py` | `update_note` зберігає й `updated_at` у `update_fields`; `notebook=None` прибирає записник (значення «не передали» — `_UNSET`) | `auto_now` оновлюється лише тоді, коли поле є в `update_fields`; інакше PATCH не змінював дату. Раніше `None` пропускався — записник не прибирався ні через API, ні у формі |
+| `hello_app/tests_api.py` (новий) | 12 тестів API: 403 без входу, лише свої нотатки, чужа → 404, нечисловий id → 404, власник із запиту, помилки валідації, чужий записник, PATCH, `notebook: null`, видалення й pin, фільтр, схема | API — новий вхід даних, його перевіряємо окремо від сторінок |
 | `requirements.txt` | + `djangorestframework`, `drf-spectacular` | |
 
 ## Карта коду
@@ -253,7 +253,8 @@ curl -u admin:пароль -X PATCH http://127.0.0.1:8000/api/notes/5/ -H "Conte
 Відповідь: `200` і оновлена нотатка (з новим `updated_at`).
 
 - `PUT` (заміна всієї нотатки) свідомо не реалізовано → `405 Method Not Allowed`.
-- `{"notebook": null}` записник **не прибирає**: `services.update_note` пропускає поля зі значенням `None`.
+- `{"notebook": null}` прибирає нотатку із записника. Якщо `notebook` не надіслали — записник не змінюється:
+  `services.update_note` відрізняє «не передали» (`_UNSET`) від «передали `None`».
 
 ### `DELETE /api/notes/<id>/` — видалити
 
