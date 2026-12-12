@@ -16,7 +16,7 @@
 
 | Файл | Що змінилось | Навіщо |
 |---|---|---|
-| `hello_app/api.py` (новий) | `NoteOutputSerializer` (що бачить клієнт), `NoteInputSerializer` (що клієнт може надіслати; записник — лише свій), `NoteViewSet`: list, retrieve, create, partial_update, destroy, дія `pin`; `extend_schema` з описом кожної операції для Swagger | JSON для програм, а не HTML для людей; view не робить ORM-запитів — читає через selectors, змінює через services |
+| `hello_app/api.py` (новий) | `NoteOutputSerializer` (що бачить клієнт), `NoteInputSerializer` (що клієнт може надіслати; записник — лише свій), `NoteViewSet`: list, retrieve, create, partial_update, destroy, дія `pin`; `extend_schema` з описом кожної операції для Swagger; docstring з прикладом `curl` у кожному методі | JSON для програм, а не HTML для людей; view не робить ORM-запитів — читає через selectors, змінює через services |
 | `hello_project/urls.py` | `DefaultRouter` → `/api/notes/`, `/api/notes/<id>/`, `/api/notes/<id>/pin/`; `/api/schema/` (OpenAPI), `/api/docs/` (Swagger UI), `/api/redoc/` (ReDoc) | роутер будує маршрути з ViewSet; документація генерується з коду |
 | `hello_project/settings.py` | `rest_framework`, `drf_spectacular`; `REST_FRAMEWORK`: вхід сесією (браузер) і Basic (curl), `IsAuthenticated` за замовчуванням; `SPECTACULAR_SETTINGS` з назвою й описом API | без входу API нічого не віддає — нотатки приватні |
 | `hello_app/services.py` | `update_note` зберігає й `updated_at` у `update_fields` | `auto_now` оновлюється лише тоді, коли поле є в `update_fields`; інакше PATCH не змінював дату |
@@ -138,16 +138,152 @@ curl -u admin:пароль http://127.0.0.1:8000/api/notes/
 
 ## Ендпоінти API
 
-| Метод і шлях | Що робить | Коди |
-|---|---|---|
-| `GET /api/notes/` | мої нотатки; `?search=`, `?notebook=<id>` | 200, 403, 404 (чужий записник) |
-| `POST /api/notes/` | створити (власник — з запиту) | 201, 400, 403 |
-| `GET /api/notes/<id>/` | одна своя нотатка | 200, 403, 404 |
-| `PATCH /api/notes/<id>/` | змінити надіслані поля | 200, 400, 403, 404 |
-| `DELETE /api/notes/<id>/` | видалити | 204, 403, 404 |
-| `POST /api/notes/<id>/pin/` | закріпити / відкріпити | 200, 403, 404 |
+Усі шість ендпоінтів — методи одного класу `NoteViewSet` у [`hello_app/api.py`](hello_app/api.py).
+Адреси з назв методів будує `DefaultRouter` у `hello_project/urls.py`:
 
-Повні описи — у Swagger UI (`/api/docs/`); їх задає `extend_schema` в `hello_app/api.py`.
+| Метод і шлях | Метод у `NoteViewSet` | Що робить | Коди |
+|---|---|---|---|
+| `GET /api/notes/` | `list` | мої нотатки; `?search=`, `?notebook=<id>` | 200, 403, 404 (чужий записник) |
+| `POST /api/notes/` | `create` | створити (власник — з запиту) | 201, 400, 403 |
+| `GET /api/notes/<id>/` | `retrieve` | одна своя нотатка | 200, 403, 404 |
+| `PATCH /api/notes/<id>/` | `partial_update` | змінити надіслані поля | 200, 400, 403, 404 |
+| `DELETE /api/notes/<id>/` | `destroy` | видалити | 204, 403, 404 |
+| `POST /api/notes/<id>/pin/` | `pin` (`@action`) | закріпити / відкріпити | 200, 403, 404 |
+
+Кожен запит проходить один шлях:
+
+```text
+запит → IsAuthenticated (увійшов? інакше 403) → метод NoteViewSet
+      → selectors (читання) / services (зміни) → NoteOutputSerializer → JSON
+```
+
+### Спільні правила
+
+- **Вхід обов'язковий.** Без сесії (браузер) чи Basic-заголовка (`curl -u`) — `403 {"detail": "..."}`.
+  POST/PATCH/DELETE через сесію ще й потребують CSRF-токена — Browsable API і Swagger UI підставляють його самі.
+- **Чуже = не існує.** Нотатку шукають за `id` **і** власником (`selectors.get_note_detail`).
+  Чужа нотатка дає 404, а не 403 — так не можна дізнатися, які `id` зайняті (захист від IDOR).
+- **`<id>` — лише число.** `/api/notes/abc/` → 404 від роутера (`lookup_value_regex`), а не 500.
+- **Помилка в тілі → 400** зі списком помилок по полях: `{"title": ["Це поле обов'язкове."]}`.
+  (FastAPI на ту саму помилку відповідає 422 — див. [README уроку](../README.md).)
+
+### Що повертає API — одна нотатка
+
+Так виглядає кожна нотатка у відповіді (`NoteOutputSerializer`):
+
+```json
+{
+  "id": 5,
+  "title": "Купити каву",
+  "content": "зернову",
+  "priority": 2,
+  "priority_label": "🟡 Середній",
+  "is_pinned": false,
+  "notebook": "Особисте",
+  "tags": ["покупки"],
+  "updated_at": "2026-12-12T10:15:00Z"
+}
+```
+
+| Поле | Звідки |
+|---|---|
+| `priority_label` | текст пріоритету з `PRIORITY_CHOICES` (`get_priority_display`) |
+| `notebook` | **назва** записника (або `null`), а не його `id` |
+| `tags` | назви тегів |
+| `user` | **немає** — клієнт і так знає, що нотатки його |
+
+### Що можна надіслати — тіло POST і PATCH
+
+`NoteInputSerializer`:
+
+| Поле | Тип | Обов'язкове | За замовчуванням |
+|---|---|---|---|
+| `title` | рядок до 200 символів | так (у POST) | — |
+| `content` | рядок, можна порожній | ні | `""` |
+| `priority` | 1 — низький, 2 — середній, 3 — високий, 4 — терміново | ні | `1` |
+| `is_pinned` | `true` / `false` | ні | `false` |
+| `notebook` | `id` **свого** записника | ні | `null` |
+
+Поля `user` немає: власника задає сервер (`request.user`). Чужий `notebook` → 400.
+Теги через API поки не змінюються — лише на сторінках.
+
+### `GET /api/notes/` — список моїх нотаток
+
+Повертає **неархівні** нотатки поточного користувача: спершу закріплені, далі за пріоритетом
+і датою зміни. Порожній список — теж 200, а не 404.
+
+| Параметр | Приклад | Що робить |
+|---|---|---|
+| `search` | `?search=кава` | шукає в `title` і `content`, без різниці великих і малих літер |
+| `notebook` | `?notebook=3` | лише нотатки записника 3; чужий записник або не число → 404 |
+
+```bash
+curl -u admin:пароль "http://127.0.0.1:8000/api/notes/?search=кава"
+```
+
+Відповідь: `200` і JSON-масив нотаток.
+
+### `POST /api/notes/` — створити нотатку
+
+```bash
+curl -u admin:пароль -X POST http://127.0.0.1:8000/api/notes/ -H "Content-Type: application/json" -d '{"title": "Купити каву", "priority": 2}'
+```
+
+Відповідь: `201 Created` і створена нотатка — вже з `id`, який дала база.
+Без `title` або з `"priority": 9` → `400` з помилками по полях.
+
+Що всередині: `_input` перевіряє тіло → `services.create_note(user=request.user, ...)` → `NoteOutputSerializer`.
+
+### `GET /api/notes/<id>/` — одна нотатка
+
+```bash
+curl -u admin:пароль http://127.0.0.1:8000/api/notes/5/
+```
+
+Відповідь: `200` і нотатка. Немає такої або вона чужа → `404 {"detail": "Нотатку не знайдено."}`.
+
+### `PATCH /api/notes/<id>/` — змінити частину полів
+
+Надсилай лише те, що змінюєш; решта полів лишається як була.
+
+```bash
+curl -u admin:пароль -X PATCH http://127.0.0.1:8000/api/notes/5/ -H "Content-Type: application/json" -d '{"priority": 4}'
+```
+
+Відповідь: `200` і оновлена нотатка (з новим `updated_at`).
+
+- `PUT` (заміна всієї нотатки) свідомо не реалізовано → `405 Method Not Allowed`.
+- `{"notebook": null}` записник **не прибирає**: `services.update_note` пропускає поля зі значенням `None`.
+
+### `DELETE /api/notes/<id>/` — видалити
+
+```bash
+curl -u admin:пароль -X DELETE http://127.0.0.1:8000/api/notes/5/
+```
+
+Відповідь: `204 No Content` — успіх без тіла. Повторний DELETE того самого `id` → `404`.
+
+### `POST /api/notes/<id>/pin/` — закріпити / відкріпити
+
+Тіло не потрібне: `is_pinned` перемикається на протилежне (`services.toggle_pin_note`).
+
+```bash
+curl -u admin:пароль -X POST http://127.0.0.1:8000/api/notes/5/pin/
+```
+
+Відповідь: `200` і нотатка з новим `is_pinned`.
+
+Це не стандартна CRUD-операція, а власна дія `@action(detail=True, methods=["post"])`:
+`detail=True` додає `<id>` в адресу, а POST — бо дія змінює дані.
+
+### Де ще описано ці ендпоінти
+
+- **Swagger UI** — http://127.0.0.1:8000/api/docs/: описи задає `extend_schema` над `NoteViewSet`.
+- **Коментарі в коді** — docstring кожного методу в `hello_app/api.py`: кроки, коди відповідей і приклад `curl`.
+- **Тести** — `hello_app/tests_api.py`: кожне правило вище перевірено тестом.
+
+Приклади `curl` — для Linux / macOS (bash). У Windows PowerShell зручніше пробувати ці запити
+у Swagger UI («Try it out») або в Browsable API на http://127.0.0.1:8000/api/notes/.
 
 ## Історія проєкту по уроках
 
