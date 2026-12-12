@@ -61,6 +61,16 @@ class NoteApiTests(APITestCase):
         self.assertEqual((self.note.title, self.note.priority), ("Вивчити DRF і FastAPI", 3))
         self.assertGreater(self.note.updated_at, before)
 
+    def test_patch_notebook_null_clears_it(self):
+        study = Notebook.objects.create(user=self.olena, title="Навчання")
+        self.client.patch(f"/api/notes/{self.note.pk}/", {"notebook": study.pk}, format="json")
+        response = self.client.patch(f"/api/notes/{self.note.pk}/", {"priority": 4}, format="json")
+        self.assertEqual(response.data["notebook"], "Навчання")      # не надіслали — не чіпаємо
+        response = self.client.patch(f"/api/notes/{self.note.pk}/", {"notebook": None}, format="json")
+        self.assertIsNone(response.data["notebook"])                 # null — прибираємо
+        self.note.refresh_from_db()
+        self.assertIsNone(self.note.notebook)
+
     def test_delete_and_pin(self):
         pinned = self.client.post(f"/api/notes/{self.note.pk}/pin/")
         self.assertTrue(pinned.data["is_pinned"])
