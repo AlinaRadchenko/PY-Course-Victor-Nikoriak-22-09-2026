@@ -263,6 +263,39 @@ a { color: var(--signal); }
 .card code, .pill code, .caption code { overflow-wrap: anywhere; }
 .text .log, .text .code { max-width: 100%; }
 @media (max-width: 900px) { .zones { grid-template-columns: 1fr; } .gate { transform: rotate(90deg); } .arow { grid-template-columns: 1fr; } }
+/* --- повна структура модулів --- */
+.mtree { font-size: 13px; }
+.mtree .dirn, .mtree button { padding: 1px 6px; }
+.mgraph { position: relative; display: flex; flex-direction: column; gap: 34px; padding: 6px 0; }
+.mlines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.mrow { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; position: relative; }
+.mrow .al { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mcells { display: flex; justify-content: space-around; gap: 10px; flex-wrap: wrap; }
+.mnode { font-family: var(--mono); font-size: 14px; font-weight: 700; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--line); background: #fff; cursor: pointer; position: relative; z-index: 1; transition: background .2s, border-color .2s; }
+.mnode:hover { border-color: var(--signal); }
+.mnode.sel { border-color: var(--hot); background: var(--hot-soft); }
+.mnode.imp { border-color: var(--signal); background: var(--signal-soft); }
+.mnode.by { border-color: var(--ok); background: var(--ok-soft); }
+#card h3 { font-family: var(--mono); font-size: 17px; }
+@media (max-width: 900px) { .mrow { grid-template-columns: 1fr; } }
+/* --- архітектура FastAPI --- */
+.fstack { display: flex; flex-direction: column; gap: 6px; }
+.flayer { display: flex; gap: 12px; align-items: center; text-align: left; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--line); background: #fff; cursor: pointer; font: inherit; color: inherit; transition: transform .2s, background .2s, border-color .2s; }
+.flayer .ic { font-size: 24px; width: 32px; text-align: center; }
+.flayer .nd { font-size: 13px; color: var(--muted); }
+.flayer:hover { border-color: var(--signal); }
+.flayer.on { border-color: var(--hot); background: var(--hot-soft); transform: translateX(6px); }
+.flayer.fl-you { border-left: 6px solid var(--hot); }
+.flayer.fl-fastapi { border-left: 6px solid var(--ok); margin-left: 8px; }
+.flayer.fl-pydantic, .flayer.fl-starlette { border-left: 6px solid var(--signal); margin-left: 16px; }
+.flayer.fl-uvicorn { border-left: 6px solid var(--muted); margin-left: 24px; }
+.flow.pipe { gap: 4px; }
+.flow.pipe .node { padding: 5px 10px; }
+.flow.pipe .node .ic { font-size: 18px; }
+.flow.pipe .node .nt { font-size: 14px; }
+.flow.pipe .node .nd { font-size: 12px; }
+.node.off { opacity: .3; }
+.node.err { border-color: var(--bad); background: var(--bad-soft); }
 </style>
 </head>
 <body>
@@ -346,11 +379,328 @@ const FA_FN = [
 ];
 
 /* М0. Вхід у міст */
+/* ================= АРХІТЕКТУРА САМОГО FASTAPI: від простого до складного ================= */
+const FA_SEC = 'Архітектура FastAPI';
+
+/* Р1. З висоти: функція стає адресою */
+add('fa-what', FA_SEC, (el, ctx) => {
+  const R = [
+    ['GET /hello', '200 OK\n{"message": "Привіт, світ!"}', 'Параметра <code>name</code> немає в адресі — FastAPI бере значення за замовчуванням <code>"світ"</code>.'],
+    ['GET /hello?name=Олена', '200 OK\n{"message": "Привіт, Олена!"}', '<code>?name=Олена</code> — рядок запиту. FastAPI бачить параметр функції <code>name</code> і передає туди <code>"Олена"</code>.'],
+    ['GET /bye', '404 Not Found\n{"detail": "Not Found"}', 'Функції для <code>/bye</code> немає — FastAPI сам відповідає 404. Твій код не викликався.'],
+    ['POST /hello', '405 Method Not Allowed\n{"detail": "Method Not Allowed"}', 'Адреса є, але лише для <code>GET</code> (<code>@app.get</code>). Для POST — 405.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Урок 38 · архітектура FastAPI · рівень 1</p>
+    <h1>FastAPI з висоти: функція стає адресою</h1>
+    <p class="lead">Спершу найпростіша картина. Ти пишеш <b>звичайну функцію</b> і ставиш над нею <b>декоратор</b> з методом і адресою. Тепер, коли хтось відкриє цю адресу, FastAPI викличе твою функцію, а те, що вона поверне, віддасть як <b>JSON</b>.</p>
+    ${codeLines([
+      ['from fastapi import FastAPI', 'dim'],
+      [' ', ''],
+      ['app = FastAPI()                       # застосунок', ''],
+      [' ', ''],
+      ['@app.get("/hello")                    # метод + адреса', 'warn'],
+      ['def hello(name: str = "світ"):        # звичайна функція', 'ok'],
+      ['    return {"message": f"Привіт, {name}!"}', 'ok'],
+    ])}
+    <p class="note">Запуск: <code>uvicorn main:app --reload</code> → <code>http://127.0.0.1:8000/hello</code>.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Три учасники</span>
+    <div class="flow" id="fl">
+      <div class="node"><span class="ic">🧑‍💻</span><span><span class="nt">Клієнт</span><br><span class="nd">браузер, Postman, інша програма</span></span></div>
+      <div class="node"><span class="ic">🚀</span><span><span class="nt">FastAPI</span><br><span class="nd">шукає функцію за методом і адресою, готує аргументи</span></span></div>
+      <div class="node"><span class="ic">⚙️</span><span><span class="nt">Твоя функція</span><br><span class="nd">hello(name) → dict</span></span></div>
+      <div class="node"><span class="ic">📤</span><span><span class="nt">Відповідь</span><br><span class="nd">dict → JSON + статус-код</span></span></div>
+    </div>
+    <div class="tabs">${R.map((r, i) => `<button class="btn ghost" data-i="${i}" type="button">${esc(r[0])}</button>`).join('')}</div>
+    <pre class="log" id="out" style="min-height:0;white-space:pre-wrap"><span class="dim"># обери запит</span></pre>
+    <p class="caption" id="cap">Обери запит — побачиш, що відповість сервер.</p>
+    <p class="tip">Головне на цьому рівні: <span class="key">ти пишеш лише функцію</span>. Прийняти запит, знайти функцію, дістати параметри, зробити JSON — робота FastAPI.</p>
+  </div>`;
+  $$('.tabs .btn', el).forEach(b => b.onclick = async () => {
+    const r = R[+b.dataset.i], ok = r[1].startsWith('200');
+    $$('.tabs .btn', el).forEach(x => { x.classList.toggle('sel', x === b); x.classList.toggle('ghost', x !== b); });
+    $('#out', el).innerHTML = '<span class="dim">…</span>';
+    const nodes = $$('#fl .node', el);
+    nodes[2].style.opacity = ok ? '' : '.35';
+    await playNodes(el, ctx, 450);
+    $('#out', el).innerHTML = `<span class="dim">&gt; ${esc(r[0])}</span>\n<span class="${ok ? 'ok' : 'bad'}">${esc(r[1])}</span>`;
+    $('#cap', el).innerHTML = r[2];
+  });
+});
+
+/* Р2. З чого зроблено FastAPI: шари */
+add('fa-stack', FA_SEC, (el) => {
+  const L = [
+    ['you', '🧑‍💻', 'Твій код', 'функції-ендпоінти, моделі, залежності', 'Бізнес-логіка: що робити з запитом. Усе інше — шари нижче.', '<code>@app.get(...)</code>, <code>class NewsItem(BaseModel)</code>, <code>def get_store()</code>', 'views.py, forms.py, models.py'],
+    ['fastapi', '🚀', 'FastAPI', 'клей: читає анотації функцій', 'Дивиться на <b>підпис</b> функції і вирішує, звідки брати кожен параметр (шлях, рядок запиту, тіло, залежність). Викликає Pydantic для перевірки, розв’язує <code>Depends</code>, будує OpenAPI і сторінку <code>/docs</code>. <code>FastAPI</code> — це <b>підклас</b> <code>Starlette</code>.', '<code>FastAPI()</code>, <code>Depends</code>, <code>Query</code>, <code>response_model</code>', 'немає прямого аналога: у DRF це роблять серіалізатор + ViewSet вручну'],
+    ['pydantic', '🛂', 'Pydantic', 'перевірка і серіалізація даних', 'Перевіряє й приводить типи вхідних даних, перетворює відповідь на JSON-сумісні дані, генерує JSON Schema для <code>/docs</code>. Нічого не знає про HTTP — урок 37.', '<code>class ScrapeRequest(BaseModel)</code>', 'forms.Form, DRF Serializer'],
+    ['starlette', '⭐', 'Starlette', 'веб-фундамент', 'Маршрутизація (метод + шлях → функція), об’єкти <code>Request</code>/<code>Response</code>, middleware, <code>lifespan</code>, WebSocket, тестовий клієнт. Про типи і Pydantic нічого не знає.', '<code>Request</code>, <code>JSONResponse</code>, <code>app.add_middleware</code>', 'URLconf, HttpRequest/HttpResponse, MIDDLEWARE'],
+    ['uvicorn', '🦄', 'uvicorn', 'ASGI-сервер', 'Окрема програма: слухає порт, приймає TCP-з’єднання, розбирає байти HTTP і викликає застосунок за протоколом <b>ASGI</b>. Можна замінити на інший ASGI-сервер (Hypercorn, Granian).', '<code>uvicorn news_hub.api:app --reload</code>', 'runserver / gunicorn'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Рівень 2 · з чого зроблено FastAPI</p>
+    <h2>FastAPI — це «клей» між двома бібліотеками</h2>
+    <p class="lead">FastAPI сам по собі невеликий. Він стоїть на двох готових бібліотеках: <b>Starlette</b> (веб) і <b>Pydantic</b> (дані), а запускає його окремий сервер <b>uvicorn</b>. Кожен шар робить одну справу. <b>Натисни шар.</b></p>
+    ${codeLines([
+      ['>>> FastAPI.__mro__[:2]', 'dim'],
+      ["(<class 'fastapi.applications.FastAPI'>,", 'ok'],
+      [" <class 'starlette.applications.Starlette'>)", 'ok'],
+      ['# news_hub: fastapi 0.168 · starlette 1.10', 'dim'],
+      ['#           pydantic 2.14 · uvicorn 0.57', 'dim'],
+    ])}
+    <p class="tip">Звідси назва: FastAPI <b>швидкий</b>, бо Starlette і uvicorn асинхронні, а ядро Pydantic — на Rust; і <b>швидко писати</b>, бо типи замінюють ручні перевірки.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Шари: зверху — твій код, знизу — мережа</span>
+    <div class="fstack">${L.map(l => `<button type="button" class="flayer fl-${l[0]}" data-k="${l[0]}"><span class="ic">${l[1]}</span><span><b>${l[2]}</b><br><span class="nd">${l[3]}</span></span></button>`).join('')}</div>
+    <div id="card" class="caption"></div>
+  </div>`;
+  const show = k => {
+    const l = L.find(x => x[0] === k);
+    $$('.flayer', el).forEach(b => b.classList.toggle('on', b.dataset.k === k));
+    $('#card', el).innerHTML = `<b>${l[2]}.</b> ${l[4]}<br><span class="pill info" style="margin-top:8px">ти бачиш</span> ${l[5]}<br><span class="pill wait" style="margin-top:6px">у Django</span> ${l[6]}`;
+  };
+  $$('.flayer', el).forEach(b => b.onclick = () => show(b.dataset.k));
+  show('fastapi');
+});
+
+/* Р3. ASGI: домовленість між сервером і застосунком */
+add('fa-asgi', FA_SEC, (el) => {
+  const T = {
+    raw: [[
+      ['async def app(scope, receive, send):        # увесь «застосунок»', 'warn'],
+      ['    await send({"type": "http.response.start", "status": 200,', ''],
+      ['                "headers": [(b"content-type", b"application/json")]})', ''],
+      ['    await send({"type": "http.response.body",', ''],
+      ['                "body": b\'{"hello": "asgi"}\'})', ''],
+    ], 'Найменший ASGI-застосунок: <b>асинхронна функція з трьома аргументами</b>. uvicorn запустить її як є. Але маршрути, параметри, JSON і помилки — усе вручну.'],
+    scope: ['scope', [
+      ['# що uvicorn передає застосунку для POST /items/7?q=x', 'dim'],
+      ["{'type': 'http', 'http_version': '1.1', 'method': 'POST',", 'ok'],
+      [" 'path': '/items/7', 'query_string': b'q=x',", 'ok'],
+      [" 'headers': [(b'content-type', b'application/json'),", 'ok'],
+      ["             (b'content-length', b'14'), …]}", 'ok'],
+      ['# тіло не в scope: його читають через await receive()', 'dim'],
+    ], '<code>scope</code> — словник з усім про запит, крім тіла. Тіло може бути великим, тому його читають частинами через <code>receive()</code>. Відповідь віддають через <code>send()</code>.'],
+    fastapi: [[
+      ['app = FastAPI()', ''],
+      [' ', ''],
+      ['@app.get("/")', ''],
+      ['async def hello():', ''],
+      ['    return {"hello": "asgi"}', 'ok'],
+      [' ', ''],
+      ['>>> inspect.iscoroutinefunction(app.__call__)', 'dim'],
+      ['True       # app(scope, receive, send) — той самий протокол', 'ok'],
+    ], 'Об’єкт <code>app = FastAPI()</code> — теж ASGI-застосунок: у нього є <code>async __call__(scope, receive, send)</code>. Тому uvicorn однаково запускає і голу функцію, і FastAPI. Різниця — у тому, скільки роботи зроблено за тебе.'],
+  };
+  T.raw.unshift('raw'); T.fastapi.unshift('fastapi');
+  const TABS = [['raw', 'Голий ASGI'], ['scope', 'Що в scope'], ['fastapi', 'FastAPI — теж ASGI']];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Рівень 3 · як сервер говорить із застосунком</p>
+    <h2>ASGI — домовленість між uvicorn і FastAPI</h2>
+    <p class="lead">uvicorn і FastAPI — різні програми різних авторів. Щоб вони порозумілися, є стандарт <b>ASGI</b> (Asynchronous Server Gateway Interface): застосунок — це <b>async-функція</b> <code>app(scope, receive, send)</code>.</p>
+    <table class="tbl"><thead><tr><th></th><th>WSGI</th><th>ASGI</th></tr></thead><tbody>
+      <tr><td>Хто</td><td>Django (класично), Flask</td><td>FastAPI, Starlette, Django (asgi.py)</td></tr>
+      <tr><td>Застосунок</td><td class="mono">app(environ, start_response)</td><td class="mono">async app(scope, receive, send)</td></tr>
+      <tr><td>Поки чекаємо БД / мережу</td><td>потік заблокований</td><td>event loop обслуговує інші запити</td></tr>
+      <tr><td>WebSocket, стрімінг</td><td>ні</td><td>так</td></tr>
+    </tbody></table>
+    <p class="tip">Через ASGI FastAPI може тримати сотні одночасних запитів, які чекають мережу, в одному процесі — це те, що використовує наш <code>POST /api/scrape</code> з <code>aiohttp</code>.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs">${TABS.map(t => `<button class="btn ghost" data-k="${t[0]}" type="button">${t[1]}</button>`).join('')}</div>
+    <div id="code"></div>
+    <p class="caption" id="cap"></p>
+    <p class="note">Справжній вивід: FastAPI 0.168, Starlette 1.10.</p>
+  </div>`;
+  const show = k => {
+    const t = T[k];
+    $$('.tabs .btn', el).forEach(b => { b.classList.toggle('sel', b.dataset.k === k); b.classList.toggle('ghost', b.dataset.k !== k); });
+    $('#code', el).innerHTML = codeLines(t[1]); $('#cap', el).innerHTML = t[2];
+  };
+  $$('.tabs .btn', el).forEach(b => b.onclick = () => show(b.dataset.k));
+  show('raw');
+});
+
+/* Р4. Що FastAPI робить, коли ти пишеш @app.post — ще до першого запиту */
+add('fa-startup', FA_SEC, (el) => {
+  const P = [
+    [0, 'item_id: int', 'path', 'Ім’я <code>item_id</code> є в шаблоні адреси <code>{item_id}</code> → <b>параметр шляху</b>. <code>/items/abc</code> → 422 з <code>loc: ["path", "item_id"]</code>.'],
+    [1, 'item: Item', 'body', '<code>Item</code> — модель Pydantic → <b>тіло запиту</b> (JSON).'],
+    [2, 'q: str = ""', 'query', 'Простий тип (str, int, bool, Literal…), якого немає в шляху → <b>рядок запиту</b> <code>?q=…</code>. Є значення за замовчуванням → необов’язковий.'],
+    [3, 'db: Annotated[str, Depends(get_db)]', 'dep', '<code>Depends</code> → <b>залежність</b>: не з запиту. FastAPI викличе <code>get_db()</code> і передасть результат. Залежність може мати свої параметри — FastAPI розбере і їх.'],
+  ];
+  const SRC = { path: ['bad', 'шлях'], query: ['info', 'рядок запиту'], body: ['ok', 'тіло JSON'], dep: ['warn', 'залежність'] };
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Рівень 4 · ще до першого запиту</p>
+    <h2>Що FastAPI робить, коли Python читає <code>@app.post</code></h2>
+    <p class="lead">Декоратор спрацьовує <b>один раз</b>, коли імпортується модуль, — а не на кожен запит. У цей момент FastAPI <b>аналізує підпис</b> функції й готує план: звідки брати кожен параметр і як його перевіряти. На запитах він лише виконує цей план.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:28px;align-items:start">
+    <div class="widget">
+      <span class="wlabel">Ендпоінт (натисни параметр)</span>
+      ${codeLines([
+        ['class Item(BaseModel):', ''],
+        ['    title: str', ''],
+        [' ', ''],
+        ['def get_db(): ...', ''],
+        [' ', ''],
+        ['@app.post("/items/{item_id}")', 'warn'],
+        ['async def create(', ''],
+        ['    item_id: int,', ''],
+        ['    item: Item,', ''],
+        ['    q: str = "",', ''],
+        ['    db: Annotated[str, Depends(get_db)],', ''],
+        [') -> Item:', ''],
+        ['    return item', 'ok'],
+      ], 'sig')}
+      <p class="caption" id="cap">Натисни один з чотирьох параметрів у коді.</p>
+    </div>
+    <div class="widget">
+      <span class="wlabel">План, який FastAPI склав (route.dependant)</span>
+      <table class="tbl"><tbody>
+        <tr><td><span class="pill bad">шлях</span></td><td class="mono">item_id</td></tr>
+        <tr><td><span class="pill info">рядок запиту</span></td><td class="mono">q</td></tr>
+        <tr><td><span class="pill ok">тіло JSON</span></td><td class="mono">item</td></tr>
+        <tr><td><span class="pill warn">залежності</span></td><td class="mono">get_db</td></tr>
+      </tbody></table>
+      <span class="wlabel">Маршрути застосунку (app.routes)</span>
+      ${codeLines([
+        ["Route     /openapi.json        ← додав FastAPI", 'dim'],
+        ["Route     /docs                ← додав FastAPI", 'dim'],
+        ["Route     /docs/oauth2-redirect", 'dim'],
+        ["Route     /redoc               ← додав FastAPI", 'dim'],
+        ["APIRoute  /items/{item_id}     ← твій, methods={'POST'}", 'ok'],
+      ])}
+      <p class="tip">Тому FastAPI знає про твій API все ще до запуску: з цього ж плану він збирає <code>/openapi.json</code> і <code>/docs</code>. Справжній вивід FastAPI 0.168.</p>
+    </div>
+  </div>`;
+  const lines = $$('#sig .ln', el);
+  P.forEach(p => { const ln = lines[7 + p[0]]; ln.style.cursor = 'pointer'; ln.onclick = () => {
+    lines.forEach(x => x.classList.toggle('pick', x === ln));
+    $('#cap', el).innerHTML = `<span class="pill ${SRC[p[2]][0]}">${SRC[p[2]][1]}</span> <code>${esc(p[1])}</code> — ${p[3]}`;
+  }; });
+});
+
+/* Р5. Повний конвеєр запиту крізь FastAPI */
+add('fa-pipeline', FA_SEC, (el, ctx) => {
+  const N = [
+    ['🦄', 'uvicorn', 'байти HTTP → scope', 'Читає з сокета <code>POST /items/7?q=x</code> і заголовки, складає <code>scope</code> і викликає <code>await app(scope, receive, send)</code>.'],
+    ['🧯', 'ServerErrorMiddleware', 'Starlette · найзовнішня обгортка', 'Ловить <b>будь-який</b> непійманий виняток і відповідає <b>500</b>. З <code>debug=True</code> — сторінка з traceback.'],
+    ['🧅', 'Твої middleware', 'CORS, логування, час запиту', '<code>app.add_middleware(...)</code> — код навколо <b>кожного</b> запиту: до і після. У news_hub їх ще немає — урок 40.'],
+    ['🚦', 'ExceptionMiddleware', 'HTTPException → відповідь', 'Перетворює <code>HTTPException(404)</code> і помилки перевірки (<code>RequestValidationError</code>) на JSON з потрібним кодом — 404, 422…'],
+    ['🧹', 'AsyncExitStackMiddleware', 'прибирання після відповіді', 'Закриває залежності з <code>yield</code> (сесія БД, файл) — навіть якщо була помилка.'],
+    ['🧭', 'Router', 'метод + шлях → маршрут', 'Перебирає <code>app.routes</code>: шаблон <code>/items/{item_id}</code> збігся → <code>APIRoute</code>. Не збіглося нічого → <b>404</b>; шлях є, метод інший → <b>405</b>.'],
+    ['📋', 'APIRoute: план', 'path · query · body · Depends', 'Виконує план, складений при <code>@app.post</code>: дістає <code>item_id</code> зі шляху, <code>q</code> з рядка запиту, читає тіло JSON, викликає залежності.'],
+    ['🛂', 'Pydantic', 'перевірка всіх параметрів', 'Перевіряє і приводить типи всіх параметрів разом. Хоч одна помилка → <code>RequestValidationError</code> → <b>422</b> зі списком усіх помилок.'],
+    ['⚙️', 'Твоя функція', 'async def — у event loop; def — у потоці', '<code>async def</code> виконується в циклі подій; звичайний <code>def</code> FastAPI запускає в пулі потоків, щоб не блокувати інших.'],
+    ['📐', 'response_model', 'результат → JSON', 'Перевіряє і серіалізує повернене значення за <code>response_model</code> / типом повернення → <code>JSONResponse</code>. Помилка тут → <b>500</b>: це баг сервера, а не клієнта.'],
+    ['📤', 'Назад до клієнта', 'крізь middleware → uvicorn → байти', 'Відповідь проходить ті самі обгортки у зворотному порядку; uvicorn пише байти в сокет.'],
+  ];
+  const SC = {
+    ok: ['✅ 200', 'POST /items/7?q=x  {"title": "Hi"}', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'HTTP/1.1 200 OK\n{"title":"Hi"}', 'ok', 'Пройшли всі шари. Твоя функція отримала <code>item_id=7</code>, <code>q="x"</code>, <code>item=Item(title="Hi")</code>.'],
+    v422: ['❌ 422', 'POST /items/abc  {}', [0, 1, 2, 3, 4, 5, 6, 7, 3, 10], 'HTTP/1.1 422 Unprocessable Content\n{"detail": [\n  {"type": "int_parsing", "loc": ["path", "item_id"],\n   "msg": "Input should be a valid integer, unable to parse string as an integer", "input": "abc"},\n  {"type": "missing", "loc": ["body", "title"],\n   "msg": "Field required", "input": {}}]}', 'bad', 'Pydantic знайшов <b>дві</b> помилки — і в шляху, і в тілі. Виняток підхопив ExceptionMiddleware і зробив 422. <b>Твоя функція не викликалась.</b>'],
+    e404: ['🔍 404', 'GET /itemz/7', [0, 1, 2, 3, 4, 5, 3, 10], 'HTTP/1.1 404 Not Found\n{"detail":"Not Found"}', 'bad', 'Router не знайшов маршруту — далі запит не пішов. Відповідь 404 зробив сам FastAPI.'],
+    e500: ['💥 500', 'POST /items/7 — у функції ділення на нуль', [0, 1, 2, 3, 4, 5, 6, 7, 8, 1, 10], 'HTTP/1.1 500 Internal Server Error\nInternal Server Error', 'bad', 'Функція впала з <code>ZeroDivisionError</code>. Ніхто його не обробив — його зловив найзовнішній <b>ServerErrorMiddleware</b> і віддав 500. У консолі uvicorn — traceback.'],
+  };
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Рівень 5 · повна картина</p>
+    <h2>Повний шлях запиту крізь FastAPI</h2>
+    <p class="lead">Тепер усе разом. Запит проходить крізь шари як крізь цибулину: <b>middleware</b> обгортають застосунок, усередині <b>Router</b> знаходить маршрут, <b>APIRoute</b> виконує план параметрів, <b>Pydantic</b> перевіряє, і лише потім — <b>твоя функція</b>. Обери сценарій і подивись, де запит зупиниться.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:28px;align-items:start">
+    <div class="widget">
+      <div class="tabs">${Object.entries(SC).map(([k, s]) => `<button class="btn ghost" data-k="${k}" type="button">${s[0]}</button>`).join('')}</div>
+      <div class="controls"><button class="btn ghost" id="skip" type="button">⏭ Показати відповідь одразу</button></div>
+      <div class="flow pipe" id="fl">${N.map((n, i) => `<div class="node" data-i="${i}"><span class="ic">${n[0]}</span><span><span class="nt">${n[1]}</span><br><span class="nd">${n[2]}</span></span></div>`).join('')}</div>
+    </div>
+    <div class="widget">
+      <span class="wlabel">Запит</span>
+      <pre class="log" id="in" style="min-height:0"></pre>
+      <div class="caption" id="cap">Обери сценарій.</div>
+      <span class="wlabel">Відповідь</span>
+      <pre class="log" id="out" style="white-space:pre-wrap"></pre>
+      <p class="note">Стек middleware — справжній для FastAPI 0.168 (<code>app.build_middleware_stack()</code>); між ними є ще дві службові обгортки FastAPI (ліміт розміру тіла, телеметрія помилок). 422 — справжній вивід; у <code>detail</code> прибрано поле <code>ctx</code>.</p>
+    </div>
+  </div>`;
+  let cur = 'ok';
+  const finish = s => {
+    $('#cap', el).innerHTML = s[5];
+    $('#out', el).innerHTML = `<span class="${s[4]}">${esc(s[3])}</span>`;
+  };
+  const run = async k => {
+    cur = k;
+    const s = SC[k], my = ++ctx.run, nodes = $$('#fl .node', el);
+    $$('.tabs .btn', el).forEach(b => { b.classList.toggle('sel', b.dataset.k === k); b.classList.toggle('ghost', b.dataset.k !== k); });
+    nodes.forEach(n => n.classList.remove('on', 'done', 'off', 'err'));
+    $('#in', el).textContent = s[1];
+    const visited = new Set(s[2]);
+    nodes.forEach((n, i) => { if (!visited.has(i)) n.classList.add('off'); });
+    let prev = null;
+    for (let j = 0; j < s[2].length; j++) {
+      const i = s[2][j], back = j > 0 && i <= s[2][j - 1];
+      if (prev !== null) { nodes[prev].classList.remove('on'); nodes[prev].classList.add('done'); }
+      nodes[i].classList.remove('done'); nodes[i].classList.add('on');
+      if (back && s[4] === 'bad') nodes[i].classList.add('err');
+      $('#cap', el).innerHTML = `<b>${N[i][1]}.</b> ${N[i][3]}`;
+      $('#out', el).innerHTML = `<span class="dim"># запит іде крізь шари: крок ${j + 1} з ${s[2].length} — ${esc(N[i][1])}\n# відповідь з’явиться, коли він повернеться до клієнта</span>`;
+      prev = i;
+      await sleep(550); if (my !== ctx.run) return;
+    }
+    nodes[prev].classList.remove('on'); nodes[prev].classList.add('done');
+    finish(s);
+  };
+  $$('.tabs .btn', el).forEach(b => b.onclick = () => run(b.dataset.k));
+  $('#skip', el).onclick = () => {
+    const s = SC[cur], nodes = $$('#fl .node', el); ctx.run++;
+    nodes.forEach((n, i) => { n.classList.remove('on'); n.classList.toggle('done', s[2].includes(i)); });
+    finish(s);
+  };
+  run('ok');
+});
+
+/* Р6. Підсумок рівнів → перехід */
+add('fa-levels', FA_SEC, (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Підсумок архітектури</p>
+    <h2>П’ять рівнів однієї картини</h2>
+    <p class="lead">Ту саму річ ми побачили з п’яти відстаней. Коли щось не працює, питай: <b>на якому рівні</b> зупинився запит?</p>
+    <p class="tip">Далі — міст з уроку 36: той самий API нотаток на DRF і на FastAPI. А потім — наш <code>news_hub</code>, де ця архітектура працює на справжніх новинах.</p>
+    <div class="controls"><button class="btn" id="nx" type="button">Міст з уроку 36 →</button></div>
+  </div>
+  <div class="widget">
+    <div class="sumlist">
+      <div class="sumrow" style="font-size:18px"><span class="sn">1</span><span><b>Функція стає адресою.</b> <span class="note">Декоратор = метод + шлях; повернув dict — отримав JSON.</span></span></div>
+      <div class="sumrow" style="font-size:18px"><span class="sn">2</span><span><b>Шари.</b> <span class="note">uvicorn (сервер) → Starlette (веб) → FastAPI (клей) → Pydantic (дані) → твій код.</span></span></div>
+      <div class="sumrow" style="font-size:18px"><span class="sn">3</span><span><b>ASGI.</b> <span class="note">Застосунок — це async app(scope, receive, send). Тому uvicorn запускає FastAPI.</span></span></div>
+      <div class="sumrow" style="font-size:18px"><span class="sn">4</span><span><b>План при старті.</b> <span class="note">@app.post аналізує підпис один раз: шлях, рядок запиту, тіло, Depends.</span></span></div>
+      <div class="sumrow" style="font-size:18px"><span class="sn">5</span><span><b>Конвеєр запиту.</b> <span class="note">middleware → Router → план → Pydantic → функція → response_model → назад.</span></span></div>
+    </div>
+    <table class="tbl"><thead><tr><th>Бачиш</th><th>Зупинилось на</th></tr></thead><tbody>
+      <tr><td><span class="pill bad">404 / 405</span></td><td>Router: немає маршруту чи методу</td></tr>
+      <tr><td><span class="pill bad">422</span></td><td>Pydantic: параметри чи тіло не пройшли перевірку</td></tr>
+      <tr><td><span class="pill bad">500</span></td><td>твоя функція або response_model: баг на сервері</td></tr>
+      <tr><td><span class="pill ok">200</span></td><td>пройшли всі рівні</td></tr>
+    </tbody></table>
+  </div>`;
+  $('#nx', el).onclick = () => go(S.findIndex(s => s.id === 'bridge'));
+});
+
 add('bridge', BR_SEC, (el) => {
   el.innerHTML = `
   <div class="text">
-    <p class="eyebrow">Урок 38 · перші 20 хвилин</p>
-    <h1>FastAPI — це ViewSet, розкладений на функції</h1>
+    <p class="eyebrow">Міст з уроку 36</p>
+    <h2>FastAPI — це ViewSet, розкладений на функції</h2>
     <p class="lead">В уроці 36 ти вже бачив API нотаток двічі: <code>NoteViewSet</code> у DRF і <code>fastapi_notes.py</code>. В уроці 37 — Pydantic на нотатках. Тепер так само: спершу FastAPI на <b>знайомих нотатках</b>, потім — <code>news_hub</code>.</p>
     <p class="tip">Головне речення: <span class="key">у DRF адресу, параметри й тіло розбираєш ти</span>, у FastAPI — <b>фреймворк, за анотаціями</b>, ще до виклику твоєї функції.</p>
   </div>
@@ -969,9 +1319,10 @@ add('arch', 'Як течуть дані', (el) => {
     client: ['🧑‍💻', 'Клієнти', 'httpx · Postman · /docs · згодом бот', 'Будь-яка програма, що вміє HTTP: <code>httpx</code> у ноутбуці, Postman, Swagger UI на <code>/docs</code>, в уроці 48 — Telegram-бот.', 'поза проєктом', 'відповідь: JSON + статус-код', 'HTTP-запит: метод, шлях, рядок запиту, тіло JSON'],
     uvicorn: ['🦄', 'uvicorn', 'ASGI-сервер, порт 8000', 'Слухає порт, приймає TCP-з’єднання, розбирає HTTP і викликає застосунок за протоколом ASGI. Не знає нічого про новини.', '<code>uvicorn news_hub.api:app --reload</code>', 'байти HTTP-запиту', '<code>scope</code> (dict) + <code>receive</code>/<code>send</code> → у застосунок'],
     app: ['🚀', 'app = FastAPI(...)', 'маршрути, lifespan, OpenAPI', 'Сам застосунок. Тримає таблицю маршрутів (через Starlette), <code>lifespan</code>, теги для <code>/docs</code>.', '<code>news_hub/api.py</code>', '<code>scope</code> від uvicorn', 'виклик потрібного ендпоінта'],
-    routes: ['🧭', 'Ендпоінти', '/health · /api/news · /api/scrape …', 'Шість функцій з декораторами <code>@app.get</code>, <code>@app.post</code>, <code>@app.delete</code>. Тонкі: беруть перевірені параметри і кличуть сховище.', '<code>news_hub/api.py</code>', 'перевірені параметри + залежності', '<code>list[NewsItem]</code>, <code>ScrapeReport</code>, <code>dict</code>'],
+    routes: ['🧭', 'Ендпоінти', '/health · /api/news · /api/scrape …', 'Шість функцій з декораторами <code>@app.get</code>, <code>@app.post</code>, <code>@app.delete</code>. Тонкі: беруть перевірені параметри і кличуть сховище.', '<code>news_hub/api.py</code>', 'перевірені параметри + залежності', 'моделі відповіді: <code>list[NewsItem]</code>, <code>Stats</code>, <code>ScrapeReport</code>, <code>NewsCount</code>, <code>HealthStatus</code>, <code>DeleteResult</code>'],
     deps: ['🔌', 'Залежності', 'get_store · get_scrapers', '<code>StoreDep = Annotated[NewsStore, Depends(get_store)]</code>: ендпоінт просить сховище, FastAPI його дає. У тестах — підміна.', '<code>news_hub/api.py</code>', '<code>request</code>', '<code>NewsStore</code>, словник скраперів'],
-    schemas: ['📐', 'Моделі запиту/відповіді', 'ScrapeRequest · ScrapeReport · Stats', 'Pydantic-моделі на межі HTTP: що можна надіслати в тілі і що повернеться у відповіді.', '<code>news_hub/api.py</code>', 'JSON-тіло (рядки, числа)', 'Python-об’єкт або помилку 422'],
+    schemas: ['📐', 'Моделі запиту/відповіді', 'NewsQuery · ScrapeRequest · ScrapeReport …', 'Pydantic-моделі на межі HTTP: у кожного ендпоінта модель на вході (<code>NewsQuery</code>, <code>ScrapeRequest</code>) і на виході (<code>HealthStatus</code>, <code>NewsCount</code>, <code>Stats</code>, <code>ScrapeReport</code>, <code>DeleteResult</code>).', '<code>news_hub/schemas.py</code>', 'параметри URL, JSON-тіло (рядки, числа)', 'Python-об’єкт або помилку 422'],
+    docs: ['📝', 'Тексти /docs', 'API_DESCRIPTION · *_DOC', 'Опис API, теги і опис кожного ендпоінта для Swagger. Окремо від коду — можна правити, не чіпаючи логіки.', '<code>news_hub/DOCS/api_docs.py</code>', '—', 'рядки для <code>FastAPI(description=…)</code> і <code>@app.get(…, description=…)</code>'],
     models: ['🧾', 'NewsItem · validate_news', 'правила даних новини', 'Модель з уроку 37. Перевіряє новину з парсера і водночас описує відповідь API і схему в <code>/docs</code>.', '<code>news_hub/models.py</code>', '<code>RawNews</code> (сирий dict)', '<code>(valid, rejected)</code>'],
     store: ['🗄️', 'NewsStore', 'find · add_many · stats · clear', 'Сховище в пам’яті процесу: словник <code>url → NewsItem</code>. Той самий <code>url</code> двічі не збережеться. Урок 39 замінить його на SQLAlchemy з тими самими методами.', '<code>news_hub/store.py</code>', '<code>NewsItem</code>-и, фільтри', 'список новин, лічильники'],
     scraper: ['🕸️', 'Скрапер', 'scrape_all_async · scrape_sequential', '<code>aiohttp</code> + <code>asyncio.gather</code>: 7 сторінок rbc.ua одночасно або по черзі, з часом кожної сторінки.', '<code>news_hub/scraper.py</code>', 'список URL або <code>None</code>', '<code>ScrapeOutcome</code>: сирі новини + <code>PageResult</code>'],
@@ -982,11 +1333,11 @@ add('arch', 'Як течуть дані', (el) => {
   const ROWS = [
     ['Клієнти', ['client']],
     ['Сервер', ['uvicorn']],
-    ['HTTP-шар', ['app', 'routes', 'deps', 'schemas']],
+    ['HTTP-шар', ['app', 'routes', 'deps', 'schemas', 'docs']],
     ['Дані й логіка', ['models', 'store']],
     ['Джерела', ['scraper', 'parser', 'snapshot', 'rbc']],
   ];
-  const COL = { client: 'c-g', uvicorn: 'c-g', app: 'c-m', routes: 'c-m', deps: 'c-m', schemas: 'c-m', models: 'c-s', store: 'c-s', scraper: 'c-e', parser: 'c-e', snapshot: 'c-e', rbc: 'c-e' };
+  const COL = { client: 'c-g', uvicorn: 'c-g', app: 'c-m', routes: 'c-m', deps: 'c-m', schemas: 'c-m', docs: 'c-m', models: 'c-s', store: 'c-s', scraper: 'c-e', parser: 'c-e', snapshot: 'c-e', rbc: 'c-e' };
   el.classList.add('wide');
   el.innerHTML = `
   <div class="text">
@@ -998,7 +1349,7 @@ add('arch', 'Як течуть дані', (el) => {
     <div class="widget">
       <span class="wlabel">Карта компонентів (зверху вниз — шлях запиту)</span>
       <div class="arch">${ROWS.map(r => `<div class="arow"><span class="al">${r[0]}</span><div class="ac">${r[1].map(k => `<button type="button" class="fn ${COL[k]}" data-k="${k}"><span class="ic">${A[k][0]}</span><span><b>${esc(A[k][1])}</b><br><span class="nd">${esc(A[k][2])}</span></span></button>`).join('')}</div></div>`).join('')}</div>
-      <p class="note">Правило шарів: <code>api.py</code> знає HTTP, <code>scraper.py</code> — мережу, <code>parser.py</code> — HTML, <code>models.py</code> — правила даних, <code>store.py</code> — зберігання. Урок 39 змінить лише <code>store.py</code>.</p>
+      <p class="note">Правило шарів: <code>api.py</code>, <code>schemas.py</code> і <code>DOCS/</code> знають HTTP, <code>scraper.py</code> — мережу, <code>parser.py</code> — HTML, <code>models.py</code> — правила даних, <code>store.py</code> — зберігання. Урок 39 змінить лише <code>store.py</code>.</p>
     </div>
     <div class="widget">
       <span class="wlabel" id="wl"></span>
@@ -1021,6 +1372,127 @@ add('arch', 'Як течуть дані', (el) => {
   };
   $$('.fn', el).forEach(b => b.onclick = () => show(b.dataset.k));
   show('routes');
+});
+
+/* A2. Повна структура модулів: дерево, вміст кожного модуля і хто кого імпортує */
+add('modules', 'Як течуть дані', (el) => {
+  /* k: [файл, шар, роль, вміст [[вид, ім’я, опис]], імпортує (свої модулі), бібліотеки] */
+  const M = {
+    api: ['news_hub/api.py', 'HTTP', 'Єдиний модуль, що знає про HTTP. Створює <code>app</code>, підключає <code>lifespan</code> і залежності, оголошує 6 ендпоінтів. Ендпоінти тонкі: беруть перевірені моделі й кличуть сховище чи скрапер.',
+      [['змінна', 'app', 'FastAPI(title, description, lifespan, openapi_tags)'], ['async fn', 'lifespan', 'старт: створює NewsStore; зупинка: очищає'], ['fn', 'get_store', 'залежність: сховище з app.state'], ['fn', 'get_scrapers', 'залежність: {"async": …, "sequential": …}'], ['тип', 'StoreDep · ScrapersDep', 'Annotated[…, Depends(…)]'], ['GET', '/health → health', 'HealthStatus'], ['GET', '/api/news → list_news', 'NewsQuery → list[NewsItem]'], ['GET', '/api/news/count → news_count', 'NewsCount'], ['GET', '/api/news/stats → news_stats', 'Stats'], ['POST', '/api/scrape → scrape', 'ScrapeRequest → ScrapeReport'], ['DELETE', '/api/news → delete_all_news', 'DeleteResult']],
+      ['docs', 'schemas', 'models', 'store', 'scraper', 'snapshot'], 'fastapi'],
+    docs: ['news_hub/DOCS/api_docs.py', 'HTTP · документація', 'Лише тексти, які бачить користувач <code>/docs</code>: опис API, теги і опис кожного ендпоінта. Коду немає — тексти можна правити, не чіпаючи логіки.',
+      [['str', 'API_DESCRIPTION', 'опис API вгорі /docs'], ['list', 'OPENAPI_TAGS', 'теги news · scrape · system'], ['str', 'HEALTH_DOC · LIST_NEWS_DOC · NEWS_COUNT_DOC', 'description= для ендпоінтів'], ['str', 'NEWS_STATS_DOC · SCRAPE_DOC · DELETE_ALL_NEWS_DOC', '']],
+      [], '—'],
+    schemas: ['news_hub/schemas.py', 'HTTP · контракт', 'Моделі запитів і відповідей: що клієнт може надіслати і що отримає. У кожного ендпоінта — модель на вході й на виході. З них FastAPI будує JSON Schema для <code>/docs</code>.',
+      [['class', 'HealthStatus', 'вихід GET /health'], ['class', 'NewsQuery', 'вхід GET /api/news: skip, limit, category, source, lang'], ['class', 'NewsCount', 'вихід GET /api/news/count'], ['class', 'Stats', 'вихід GET /api/news/stats'], ['class', 'ScrapeRequest', 'вхід POST /api/scrape + валідатор only_rbc'], ['class', 'ScrapeReport', 'вихід POST /api/scrape'], ['class', 'DeleteResult', 'вихід DELETE /api/news']],
+      ['scraper'], 'pydantic'],
+    models: ['news_hub/models.py', 'Дані · правила', 'Модель новини з уроку 37 — межа між сирим HTML і рештою застосунку. Усе в сховищі й у відповідях API — це <code>NewsItem</code>.',
+      [['class', 'NewsItem', 'title, url, source, lang, category, published_time'], ['validator', 'NewsItem.derive_from_url', 'before: source, lang, category з URL'], ['validator', 'NewsItem.only_rbc', 'after: url лише з rbc.ua'], ['classmethod', 'NewsItem.from_raw', 'RawNews → NewsItem'], ['class', 'Rejected', 'сира новина + причини відмови'], ['fn', 'validate_news', 'list[RawNews] → (valid, rejected)'], ['dict', 'CATEGORIES · LANGS', 'розділ URL → категорія; /ukr/ → uk']],
+      ['parser'], 'pydantic, urllib.parse'],
+    store: ['news_hub/store.py', 'Дані · зберігання', 'Сховище в пам’яті процесу: словник <code>url → NewsItem</code>. Про HTTP нічого не знає. Урок 39 замінить його на SQLAlchemy з тими самими методами — і зміниться лише цей модуль.',
+      [['class', 'NewsStore', 'dict url → NewsItem'], ['method', 'add_many', 'додає лише нові; повертає скільки'], ['method', 'find', 'фільтри + skip/limit'], ['method', 'count · stats', 'кількість; розподіл за category/lang/source'], ['method', 'clear', 'видаляє все; повертає скільки було']],
+      ['models'], 'collections'],
+    scraper: ['news_hub/scraper.py', 'Джерела · мережа', 'Завантажує сторінки rbc.ua через aiohttp: одночасно або по черзі. Не перевіряє й не зберігає — повертає звіт <code>ScrapeOutcome</code>.',
+      [['class', 'PageResult', 'url, start, end, count, error'], ['class', 'ScrapeOutcome', 'pages, news, total_time'], ['async fn', 'fetch_one', 'одна сторінка → (PageResult, новини)'], ['fn', '_outcome', 'об’єднати сторінки без дублікатів'], ['async fn', 'scrape_all_async', 'asyncio.gather: усі разом'], ['async fn', 'scrape_sequential', 'по черзі, для порівняння'], ['const', 'HEADERS · PAGES · PAGE_TIMEOUT', 'заголовки, 7 сторінок, 15 с']],
+      ['parser'], 'aiohttp, asyncio, pydantic'],
+    snapshot: ['news_hub/snapshot.py', 'Джерела · файл', 'Читає збережений знімок стрічки — щоб API працював без мережі (<code>"source": "snapshot"</code>).',
+      [['fn', 'load_snapshot', 'data/rbc_news_snapshot.json → list[RawNews] (168)'], ['const', 'SNAPSHOT', 'шлях до файлу'], ['TypeAdapter', '_RAW_LIST', 'перевірка структури файлу']],
+      ['parser'], 'json, pydantic'],
+    parser: ['news_hub/parser.py', 'Джерела · HTML', 'HTML-сторінка → сирі новини. Нічого не перевіряє і не перетворює — лише дістає рядки. Нижній шар: не імпортує жодного модуля проєкту.',
+      [['TypedDict', 'RawNews', 'title, url, category, description, datetime — рядки'], ['fn', 'parse_rbc_news', 'HTML → list[RawNews]'], ['fn', '_parse_containers', 'стратегія 1: блоки за CSS-класами'], ['fn', '_parse_links', 'стратегія 2: посилання /news/'], ['fn', '_classes · _find_tag · _absolute', 'дрібні помічники'], ['const', 'BASE_URL · ITEM_SELECTORS · MIN_TITLE_LENGTH', '']],
+      [], 'bs4, typing_extensions'],
+  };
+  const ROWS = [['HTTP', ['api']], ['Контракт · сховище', ['docs', 'schemas', 'store']], ['Дані й джерела', ['models', 'snapshot', 'scraper']], ['Сирі дані', ['parser']]];
+  const SHORT = { api: 'api.py', docs: 'DOCS/api_docs.py', schemas: 'schemas.py', models: 'models.py', store: 'store.py', scraper: 'scraper.py', snapshot: 'snapshot.py', parser: 'parser.py' };
+  const IMPORTED_BY = k => Object.keys(M).filter(x => M[x][4].includes(k));
+  const TREE = [
+    ['', 'news_hub/            ← корінь: тут uvicorn і pytest', null],
+    ['├── ', 'README.md', null],
+    ['├── ', 'requirements.txt', null],
+    ['├── ', 'pytest.ini', null],
+    ['├── ', 'data/rbc_news_snapshot.json   168 новин', null],
+    ['├── ', 'news_hub/            ← пакет: news_hub.api', null],
+    ['│   ├── ', '__init__.py', null],
+    ['│   ├── ', 'api.py', 'api'],
+    ['│   ├── ', 'schemas.py', 'schemas'],
+    ['│   ├── ', 'DOCS/', null],
+    ['│   │   ├── ', '__init__.py', null],
+    ['│   │   └── ', 'api_docs.py', 'docs'],
+    ['│   ├── ', 'models.py', 'models'],
+    ['│   ├── ', 'store.py', 'store'],
+    ['│   ├── ', 'scraper.py', 'scraper'],
+    ['│   ├── ', 'snapshot.py', 'snapshot'],
+    ['│   └── ', 'parser.py', 'parser'],
+    ['├── ', 'tests/               23 тести', null],
+    ['│   ├── ', 'test_api.py      11 · api, scraper, parser', null],
+    ['│   ├── ', 'test_models.py   10 · models, parser, snapshot', null],
+    ['│   └── ', 'test_parser.py    2 · parser', null],
+    ['├── ', 'postman/             7 запитів', null],
+    ['└── ', 'examples/            урок 37: mypy', null],
+  ];
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Повна структура модулів</p>
+    <h2>Кожен файл проєкту: що в ньому і з ким він пов’язаний</h2>
+    <p class="lead">Ліворуч — дерево проєкту, праворуч — граф імпортів пакета <code>news_hub</code>. Стрілка <b>A → B</b> означає «A імпортує B». Усі стрілки йдуть <b>вниз</b>: нижній модуль ніколи не імпортує верхній. <b>Натисни модуль.</b></p>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start">
+    <div class="widget">
+      <span class="wlabel">Дерево проєкту · урок 38</span>
+      <div class="tree mtree">${TREE.map(t => t[2] ? `<button type="button" data-k="${t[2]}">${esc(t[0] + t[1])}</button>` : `<span class="dirn">${esc(t[0] + t[1])}</span>`).join('')}</div>
+      <pre class="log" style="min-height:0"><span class="dim">$ uvicorn news_hub.api:app --reload</span>
+<span class="dim">#        пакет   модуль змінна</span>
+<span class="dim">$ pytest -q</span>
+<span class="ok">23 passed</span>
+<span class="dim">$ mypy --strict news_hub</span>
+<span class="ok">Success: no issues found in 10 source files</span></pre>
+    </div>
+    <div class="widget">
+      <span class="wlabel">Граф імпортів (A → B: A імпортує B)</span>
+      <div class="mgraph" id="mg">
+        <svg class="mlines" id="ml" aria-hidden="true"></svg>
+        ${ROWS.map(r => `<div class="mrow"><span class="al">${r[0]}</span><div class="mcells">${r[1].map(k => `<button type="button" class="mnode" data-k="${k}">${SHORT[k]}</button>`).join('')}</div></div>`).join('')}
+      </div>
+      <div class="controls" style="font-size:14px"><span class="pill hot">обраний</span><span class="pill info">він імпортує</span><span class="pill ok">його імпортують</span></div>
+      <div id="card"></div>
+    </div>
+  </div>`;
+  const draw = sel => {
+    const g = $('#mg', el), svg = $('#ml', el), gb = g.getBoundingClientRect();
+    svg.setAttribute('width', gb.width); svg.setAttribute('height', gb.height);
+    const pos = k => { const b = $(`.mnode[data-k="${k}"]`, el).getBoundingClientRect(); return { x: b.left - gb.left + b.width / 2, top: b.top - gb.top, bot: b.bottom - gb.top }; };
+    let out = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>';
+    Object.keys(M).forEach(a => M[a][4].forEach(b => {
+      const p = pos(a), q = pos(b);
+      const on = sel && (a === sel || b === sel);
+      const col = !on ? '#CFC7B2' : a === sel ? 'var(--signal)' : 'var(--ok)';
+      out += `<path d="M${p.x},${p.bot} C${p.x},${(p.bot + q.top) / 2} ${q.x},${(p.bot + q.top) / 2} ${q.x},${q.top - 2}" fill="none" stroke="${col}" stroke-width="${on ? 2.6 : 1.4}" marker-end="url(#ah)" opacity="${sel && !on ? .45 : 1}"/>`;
+    }));
+    svg.innerHTML = out;
+  };
+  const show = k => {
+    const m = M[k], by = IMPORTED_BY(k);
+    $$('.mnode', el).forEach(b => { const x = b.dataset.k; b.className = 'mnode' + (x === k ? ' sel' : m[4].includes(x) ? ' imp' : by.includes(x) ? ' by' : ''); });
+    $$('.mtree button', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k));
+    draw(k);
+    $('#card', el).innerHTML = `
+      <h3>${esc(m[0])} <span class="pill info" style="font-size:12px">${esc(m[1])}</span></h3>
+      <p style="margin:6px 0 10px">${m[2]}</p>
+      <table class="tbl"><thead><tr><th>Що</th><th>Ім’я</th><th>Для чого</th></tr></thead><tbody>
+        ${m[3].map(r => `<tr><td><span class="note">${esc(r[0])}</span></td><td class="mono"><b>${esc(r[1])}</b></td><td class="note">${esc(r[2])}</td></tr>`).join('')}
+      </tbody></table>
+      <table class="tbl" style="margin-top:10px"><tbody>
+        <tr><td style="width:150px"><span class="pill info">імпортує</span></td><td class="mono">${m[4].length ? m[4].map(x => SHORT[x]).join(', ') : '<span class="note">жодного модуля проєкту</span>'}</td></tr>
+        <tr><td><span class="pill ok">його імпортують</span></td><td class="mono">${by.length ? by.map(x => SHORT[x]).join(', ') : '<span class="note">ніхто — це вершина: uvicorn запускає news_hub.api:app</span>'}</td></tr>
+        <tr><td><span class="pill wait">бібліотеки</span></td><td class="mono">${esc(m[5])}</td></tr>
+      </tbody></table>`;
+  };
+  $$('.mnode, .mtree button', el).forEach(b => b.onclick = () => show(b.dataset.k));
+  requestAnimationFrame(() => show('api'));
+  const ro = new ResizeObserver(() => { const s = $('.mnode.sel', el); if (s) draw(s.dataset.k); });
+  ro.observe($('#mg', el));
 });
 
 /* B. ФЛОВ — серце уроку */
@@ -1731,14 +2203,19 @@ add('structure', 'Поглиблення', (el) => {
     ['├── ', 'pytest.ini', ['Тести', 'Налаштування pytest для папки <code>tests/</code>.']],
     ['├── ', 'data/rbc_news_snapshot.json', ['Дані', 'Знімок стрічки rbc.ua — 168 новин. Щоб API працював без мережі.']],
     ['├── ', 'news_hub/', null],
-    ['│   ├── ', 'api.py', ['HTTP', '<code>app</code>, <code>lifespan</code>, залежності, <code>ScrapeRequest</code>/<code>ScrapeReport</code>/<code>Stats</code>, 6 ендпоінтів. Єдиний файл, що знає про HTTP.']],
+    ['│   ├── ', '__init__.py', ['Пакет', 'Порожній файл: робить папку пакетом, тому працює <code>news_hub.api:app</code>.']],
+    ['│   ├── ', 'api.py', ['HTTP', '<code>app</code>, <code>lifespan</code>, залежності <code>get_store</code>/<code>get_scrapers</code>, 6 ендпоінтів.']],
+    ['│   ├── ', 'schemas.py', ['HTTP', 'Моделі запитів і відповідей: <code>NewsQuery</code>, <code>ScrapeRequest</code>, <code>HealthStatus</code>, <code>NewsCount</code>, <code>Stats</code>, <code>ScrapeReport</code>, <code>DeleteResult</code>.']],
+    ['│   ├── ', 'DOCS/api_docs.py', ['HTTP', 'Тексти для <code>/docs</code>: <code>API_DESCRIPTION</code>, <code>OPENAPI_TAGS</code>, <code>*_DOC</code> для кожного ендпоінта.']],
     ['│   ├── ', 'models.py', ['Дані', '<code>NewsItem</code>, <code>Rejected</code>, <code>validate_news</code> — правила новини (урок 37).']],
     ['│   ├── ', 'store.py', ['Дані', '<code>NewsStore</code> у пам’яті. Урок 39 — SQLAlchemy з тими самими методами.']],
     ['│   ├── ', 'scraper.py', ['Мережа', '<code>scrape_all_async</code>, <code>scrape_sequential</code>, <code>PageResult</code>, <code>ScrapeOutcome</code>.']],
     ['│   ├── ', 'parser.py', ['HTML', '<code>parse_rbc_news</code> → <code>RawNews</code>.']],
     ['│   └── ', 'snapshot.py', ['Дані', '<code>load_snapshot()</code> — JSON-файл → <code>list[RawNews]</code>.']],
     ['├── ', 'postman/news_hub.postman_collection.json', ['Тести', '7 запитів з перевірками для Postman і newman.']],
-    ['└── ', 'tests/', ['Тести', '<code>test_api.py</code>, <code>test_models.py</code>, <code>test_parser.py</code> — 23 тести, без мережі й uvicorn.']],
+    ['├── ', 'tests/', ['Тести', '<code>test_api.py</code> (11), <code>test_models.py</code> (10), <code>test_parser.py</code> (2) — 23 тести, без мережі й uvicorn.']],
+    ['├── ', 'examples/', ['Урок 37', '<code>before_dict.py</code> / <code>after_typed.py</code> — що бачить mypy.']],
+    ['└── ', 'README.md', ['Документація', 'Опис версії, архітектура з Mermaid-схемами, запуск крок за кроком.']],
   ];
   el.innerHTML = `
   <div class="text">
@@ -1763,7 +2240,7 @@ app.include_router(news.router)</pre>
     <pre class="log">$ pytest -q -p no:cacheprovider
 <span class="ok">23 passed in 0.64s</span>
 $ mypy --strict news_hub
-<span class="ok">Success: no issues found in 7 source files</span></pre>
+<span class="ok">Success: no issues found in 10 source files</span></pre>
   </div>`;
   $$('.tree button', el).forEach(b => b.onclick = () => {
     $$('.tree button', el).forEach(x => x.classList.toggle('sel', x === b));
