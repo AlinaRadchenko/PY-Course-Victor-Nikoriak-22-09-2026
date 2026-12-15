@@ -215,6 +215,7 @@ footer.nav { display: flex; align-items: center; gap: 14px; padding: 12px 28px; 
 .code .ln { display: block; padding: 0 4px; border-radius: 4px; cursor: pointer; }
 .code .ln:hover { background: rgba(255,255,255,.07); }
 .code .ln.pick { background: rgba(244,177,131,.28); }
+.code .ln:empty { min-height: 1.45em; }
 .code .dim { color: #9AA6BF; } .code .ok { color: #8FD3A7; } .code .warn { color: #F4B183; } .code .bad { color: #FF9C94; }
 .queries { display: flex; flex-wrap: wrap; gap: 3px; min-height: 30px; }
 .queries i { width: 12px; height: 18px; border-radius: 3px; background: var(--bad); display: inline-block; }
@@ -325,7 +326,7 @@ add('start', 'Навіщо база', (el, ctx) => {
     ['🧭', 'create_news()', 'NewsItem.from_raw → repo.create'],
     ['📚', 'NewsRepository', 'session.add + flush'],
     ['🗄️', 'SQLAlchemy → SQL', 'INSERT INTO news … RETURNING id'],
-    ['🐘', 'База', 'SQLite-файл або PostgreSQL'],
+    ['🐘', 'База', 'спершу SQLite-файл, потім PostgreSQL'],
     ['✅', 'COMMIT → 201', 'get_db фіксує, клієнт отримує id'],
   ];
   const C = [
@@ -549,6 +550,162 @@ add('files', 'Наш проєкт', (el) => {
     const f = F[+b.dataset.i];
     $('#cap', el).innerHTML = `<span class="pill info">${f[2][0]}</span> <b>${esc(f[1])}</b> — ${f[2][1]}`;
   });
+});
+
+const DI_SEC = 'Що таке Depends';
+/* Б1. Яку проблему вирішує Depends — звичайний Python */
+add('di-python', DI_SEC, (el) => {
+  const V = {
+    self: [[['def get_message():', ''], ['    return "Hello World"', ''], ['', ''], ['def hello():', ''], ['    message = get_message()      # сама вирішує, звідки взяти', 'warn'], ['    return message', ''], ['', ''], ['hello()', 'dim']],
+      '<code>hello()</code> <b>сама</b> викликає іншу функцію, щоб отримати потрібні їй дані. Вона знає і що їй потрібно, і <b>звідки</b> це взяти.'],
+    inject: [[['def get_message():', ''], ['    return "Hello World"', ''], ['', ''], ['def hello(message):             # просто приймає аргумент', 'ok'], ['    return message', ''], ['', ''], ['hello(get_message())           # хтось ЗЗОВНІ дає їй message', 'ok']],
+      '<code>hello()</code> більше <b>не вирішує</b>, звідки взяти повідомлення. Вона просто приймає його аргументом, а дає його той, хто викликає. Це вже <b>Dependency Injection</b> — впровадження залежностей.'],
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Крок 1 · поки без FastAPI і без бази</p>
+    <h2>Яку проблему вирішує Depends?</h2>
+    <p class="lead">Почнемо зі звичайного Python. Функції <code>hello</code> для роботи потрібне повідомлення. Питання одне: <b>хто його дістає?</b></p>
+    <table class="tbl"><tr><th>Слово</th><th>Що означає</th></tr>
+      <tr><td><b>Залежність</b> (dependency)</td><td>те, що потрібно функції для роботи: тут — <code>message</code></td></tr>
+      <tr><td><b>Впровадження залежності</b> (injection)</td><td>функція не дістає залежність сама — її <b>передають ззовні</b></td></tr></table>
+  </div>
+  <div class="widget">
+    <div class="tabs"><button class="btn ghost v" data-k="self" type="button">1. Функція дістає сама</button><button class="btn ghost v" data-k="inject" type="button">2. Функції передають ззовні</button></div>
+    <div id="c"></div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = k => { $$('.v', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('#c', el).innerHTML = codeLines(V[k][0]); $('#cap', el).innerHTML = V[k][1]; };
+  $$('.v', el).forEach(b => b.onclick = () => show(b.dataset.k)); show('self');
+});
+
+/* Б2. Depends у FastAPI — найпростіший приклад */
+add('di-fastapi', DI_SEC, (el, ctx) => {
+  const ST = [
+    ['client', 'HTTP-запит', 'GET /'],
+    ['fa', 'FastAPI читає підпис hello', 'message: str = Depends(get_message)  → «спершу виклич get_message»'],
+    ['dep', 'FastAPI викликає get_message()', 'get_message() → "Hello World"'],
+    ['ep', 'FastAPI викликає hello з результатом', 'hello(message="Hello World")'],
+    ['resp', 'HTTP-відповідь', '200 "Hello World"'],
+  ];
+  const N = { client: ['📮', 'HTTP-запит GET /'], fa: ['🚦', 'FastAPI бачить Depends(get_message)'], dep: ['🔧', 'get_message() → "Hello World"'], ep: ['🧭', 'hello(message="Hello World")'], resp: ['📨', 'HTTP-відповідь'] };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Крок 2 · той самий приклад у FastAPI</p>
+    <h2>А що робить <code>Depends</code>?</h2>
+    ${codeLines([['from fastapi import FastAPI, Depends', 'dim'], ['', ''], ['app = FastAPI()', ''], ['', ''], ['def get_message():', ''], ['    return "Hello World"', ''], ['', ''], ['@app.get("/")', ''], ['def hello(message: str = Depends(get_message)):', 'ok'], ['    return message', '']])}
+    <p class="lead">Ми кажемо FastAPI: «Моїй функції потрібен аргумент <code>message</code>. Щоб його отримати, <b>виклич</b> <code>get_message</code>».</p>
+    <p class="tip green">Концептуально FastAPI робить за нас ось це:<br><code>result = get_message()</code><br><code>hello(message=result)</code><br>Ось і вся базова суть <code>Depends</code>.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Що відбувається на GET /</span>
+    <div class="flow">${Object.entries(N).map(([k, n]) => `<div class="node" data-n="${k}"><span class="ic">${n[0]}</span><span class="nt">${esc(n[1])}</span></div>`).join('')}</div>
+    <pre class="log" id="out" style="min-height:0"></pre>
+    <div class="caption" id="cap">Натисни «Пустити запит».</div>
+    <div class="controls"><button class="btn" id="go" type="button">▶ Пустити запит</button></div>
+    <details class="reveal"><summary>Справжній запуск (TestClient)</summary><pre class="log" style="min-height:0">GET /
+  get_message() викликано
+  hello(message='Hello World')
+  200 Hello World</pre></details>
+  </div>`;
+  $('#go', el).onclick = async () => {
+    const my = ++ctx.run, out = $('#out', el); out.innerHTML = '';
+    $$('.node', el).forEach(n => n.classList.remove('on', 'done'));
+    for (const [k, t, d] of ST) {
+      $$('.node.on', el).forEach(x => x.classList.replace('on', 'done'));
+      $(`.node[data-n="${k}"]`, el).classList.add('on');
+      out.innerHTML += (out.innerHTML ? '\n' : '') + `<span class="ok">${esc(t)}</span>\n   ${esc(d)}`;
+      await sleep(900); if (my !== ctx.run) return;
+    }
+    $('#cap', el).innerHTML = 'Функцію <code>get_message</code> написали <b>ми</b>. FastAPI нічого не пише замість нас — він лише <b>вирішує, коли її викликати</b>, і передає результат у <code>hello</code>. Клієнт про <code>message</code> нічого не знає: у <code>/docs</code> такого параметра немає.';
+  };
+});
+
+/* Б3. Навіщо це в реальному проєкті */
+add('di-why', DI_SEC, (el) => {
+  const V = {
+    no: [[['@app.get("/news")', ''], ['def get_news():', ''], ['    db = get_db()                   # сама дістає базу', 'warn'], ['    return db.get_all()', ''], ['', ''], ['@app.get("/news/{id}")', ''], ['def get_one_news(id: int):', ''], ['    db = get_db()                   # і тут', 'warn'], ['    return db.get(id)', ''], ['', ''], ['@app.delete("/news/{id}")', ''], ['def delete_news(id: int):', ''], ['    db = get_db()                   # і тут', 'warn'], ['    db.delete(id)', '']],
+      'Кожна функція <b>сама</b> отримує доступ до бази. Захочеш у тесті іншу базу — доведеться міняти всі три.'],
+    yes: [[['@app.get("/news")', ''], ['def get_news(db = Depends(get_db)):', 'ok'], ['    return db.get_all()', ''], ['', ''], ['@app.get("/news/{id}")', ''], ['def get_one_news(id: int, db = Depends(get_db)):', 'ok'], ['    return db.get(id)', ''], ['', ''], ['@app.delete("/news/{id}")', ''], ['def delete_news(id: int, db = Depends(get_db)):', 'ok'], ['    db.delete(id)', '']],
+      'Ендпоінти більше <b>не відповідають</b> за отримання бази. Вони лише <b>оголошують</b>, що вона їм потрібна. Звідки вона береться — вирішує <code>get_db</code>, в одному місці.'],
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Крок 3 · навіщо це в реальному проєкті</p>
+    <h2>Три ендпоінти новинного порталу</h2>
+    <p class="lead">Усім трьом потрібна база. Порівняй: хто її дістає?</p>
+    <p class="note">Методи бази тут умовні (<code>get_all</code>, <code>get</code>, <code>delete</code>), щоб не ускладнювати приклад SQLAlchemy.</p>
+    <p class="tip blue"><b>Бонус для тестів.</b> Залежність можна підмінити, не чіпаючи ендпоінт:<br><code>app.dependency_overrides[get_db] = lambda: TestDatabase()</code><br>Справжня <code>get_db</code> тоді <b>не викликається</b> зовсім.</p>
+  </div>
+  <div class="widget">
+    <div class="tabs"><button class="btn ghost v" data-k="no" type="button">Без Depends</button><button class="btn ghost v" data-k="yes" type="button">З Depends</button></div>
+    <div id="c"></div>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = k => { $$('.v', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('#c', el).innerHTML = codeLines(V[k][0]); $('#cap', el).innerHTML = V[k][1]; };
+  $$('.v', el).forEach(b => b.onclick = () => show(b.dataset.k)); show('no');
+});
+
+/* Б4. Залежність має свою залежність — граф */
+add('di-graph', DI_SEC, (el, ctx) => {
+  const ST = [
+    ['db', 'get_db()', 'створює сесію бази даних', 'get_db(): Database()'],
+    ['repo', 'get_repo(db)', 'отримує сесію і створює репозиторій', 'get_repo(db): NewsRepository(db)'],
+    ['ep', 'get_news(repo)', 'отримує готовий репозиторій', 'get_news(repo)'],
+    ['res', 'Список новин', 'відповідь клієнту', "200 [{'id': 1, 'title': 'Новина 1'}, {'id': 2, 'title': 'Новина 2'}]"],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Крок 4 · найцікавіше</p>
+    <h2>Залежність може мати власну залежність</h2>
+    ${codeLines([['def get_db():', ''], ['    return Database()', ''], ['', ''], ['def get_repo(db = Depends(get_db)):     # ← get_db', 'ok'], ['    return NewsRepository(db)', ''], ['', ''], ['@app.get("/news")', ''], ['def get_news(repo = Depends(get_repo)): # ← get_repo', 'ok'], ['    return repo.get_all()', '']])}
+    <p class="lead">FastAPI <b>сам визначає</b>, у якій послідовності викликати функції, щоб забезпечити всі залежності. Ланцюжок таких залежностей називають <b>графом залежностей</b> (Dependency Graph).</p>
+    <p class="tip">У <code>news_hub</code> — те саме, лише довше: <code>get_db</code> → <code>get_repo</code> → <code>get_news_or_404</code> → ендпоінт.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">GET /news — у якому порядку</span>
+    <div class="flow">${ST.map(s => `<div class="node" data-n="${s[0]}"><span class="ic">⬇️</span><span><span class="nt">${esc(s[1])}</span><br><span class="nd">${esc(s[2])}</span></span></div>`).join('')}</div>
+    <pre class="log" id="out" style="min-height:0"></pre>
+    <div class="caption" id="cap">FastAPI читає ланцюжок <b>згори</b> (get_news хоче repo, repo хоче db), а викликає <b>знизу</b>: спершу db.</div>
+    <div class="controls"><button class="btn" id="go" type="button">▶ Пустити GET /news</button></div>
+  </div>`;
+  $('#go', el).onclick = async () => {
+    const my = ++ctx.run, out = $('#out', el); out.innerHTML = '';
+    $$('.node', el).forEach(n => n.classList.remove('on', 'done'));
+    for (const s of ST) {
+      $$('.node.on', el).forEach(x => x.classList.replace('on', 'done'));
+      $(`.node[data-n="${s[0]}"]`, el).classList.add('on');
+      out.innerHTML += (out.innerHTML ? '\n' : '') + esc(s[3]);
+      await sleep(900); if (my !== ctx.run) return;
+    }
+    $('#cap', el).innerHTML = 'Справжній вивід запуску. Кожна функція отримала <b>готове</b> від попередньої — жодна не створювала свою залежність сама.';
+  };
+});
+
+/* Б5. Архітектура: інверсія керування + що запам'ятати */
+add('di-ioc', DI_SEC, (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Крок 5 · з погляду архітектури</p>
+    <h2>Depends — спосіб сказати FastAPI, що потрібно моїй функції і як це отримати</h2>
+    <table class="tbl"><thead><tr><th>Без Dependency Injection</th><th>З Dependency Injection</th></tr></thead><tbody>
+      <tr><td>Я сам створюю потрібний об’єкт</td><td>Мені передають готовий об’єкт</td></tr>
+      <tr><td>Я знаю, як його створити</td><td>Я знаю, як його використовувати</td></tr>
+      <tr><td>Я керую залежностями</td><td>Залежностями керує зовнішній механізм</td></tr>
+      <tr><td>Складно підмінити в тестах</td><td>Легко підмінити в тестах</td></tr></tbody></table>
+    <p class="lead">Це принцип <b>Inversion of Control</b> (IoC) — інверсія керування. Раніше функція сама керувала отриманням своїх залежностей. Тепер цим керує FastAPI.</p>
+    <p class="note">FastAPI <b>не пише код</b> замість програміста. Він керує <b>викликами</b> функцій, які програміст уже написав.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Що запам’ятати</span>
+    <div class="sumlist">
+      <div class="sumrow"><span class="sn">1</span><span><b>Dependency</b> — те, що потрібно функції для роботи.</span></div>
+      <div class="sumrow"><span class="sn">2</span><span><b>Dependency Injection</b> — передавання потрібного об’єкта функції ззовні.</span></div>
+      <div class="sumrow"><span class="sn">3</span><span><b>Depends</b> — механізм FastAPI, який сам отримує і передає залежності.</span></div>
+      <div class="sumrow"><span class="sn">4</span><span><b>Dependency Graph</b> — ланцюжок пов’язаних залежностей.</span></div>
+    </div>
+    <p class="tip green">Далі — те саме на справжньому <code>news_hub</code>: як один запит проходить через Pydantic, залежності й базу.</p>
+  </div>`;
 });
 
 /* 8. АРХІТЕКТУРА — карта компонентів */
@@ -819,6 +976,44 @@ add('trust', 'Архітектура і шлях даних', (el) => {
   $$('.t', el).forEach(b => b.onclick = () => show(b.dataset.k)); show('good');
 });
 
+/* Сходи абстракцій: той самий запит на п'яти рівнях */
+add('ladder', 'Engine, модель, сесія', (el) => {
+  const L = [
+    ['1', 'sqlite3 / asyncpg', 'драйвер', [['rows = conn.execute(', ''], ['    "SELECT id, title, lang FROM news WHERE lang = ?", ("uk",)', 'warn'], [').fetchall()', ''], ['news = [{"id": r[0], "title": r[1], "lang": r[2]} for r in rows]', 'dim']],
+      "[(1, 'Курс гривні на сьогодні', 'uk')]", 'Ховає лише мережу і протокол бази. SQL пишеш сам, кортежі перекладаєш сам, f-рядок дає ін’єкцію: «мова» <code>uk\' OR \'1\'=\'1</code> повернула <b>усі</b> рядки.'],
+    ['2', 'SQLAlchemy Core', 'SQL з виразів', [['stmt = select(news).where(news.c.lang == "uk")', 'ok'], ['rows = (await conn.execute(stmt)).all()', '']],
+      'SQLite:     … WHERE news.lang = ?\nPostgreSQL: … WHERE news.lang = %(lang_1)s::VARCHAR', 'Ховає <b>текст SQL</b>: один вираз → SQL під кожну базу. Значення — завжди окремим параметром, ін’єкції немає.'],
+    ['3', 'SQLAlchemy ORM', 'рядок = об’єкт', [['class NewsRow(Base):', ''], ['    __tablename__ = "news"', ''], ['    title: Mapped[str]', ''], ['', ''], ['rows = (await session.scalars(select(NewsRow).where(NewsRow.lang == "uk"))).all()', 'ok'], ['rows[0].title', 'dim']],
+      "Курс гривні на сьогодні | NewsRow", 'Ховає <b>переклад рядків в об’єкти</b> і назад: <code>row.title = …</code> стане UPDATE під час COMMIT. Сесія тримає транзакцію.'],
+    ['4', 'Репозиторій', 'мова предметної області', [['class NewsRepository:', ''], ['    async def find(self, lang: str, …) -> list[NewsRow]: …', ''], ['', ''], ['rows = await repo.find(lang="uk")', 'ok']],
+      '[<NewsRow id=1 …>]', 'Ховає, <b>який саме запит</b> потрібен. Ендпоінт знає лише <code>repo.find</code>; у тестах замість бази — фейк.'],
+    ['5', 'FastAPI Depends', 'хто дає репозиторій', [['@app.get("/api/news", response_model=list[NewsOut])', ''], ['async def list_news(repo: RepoDep, lang: … = Query(None)):', 'ok'], ['    return await repo.find(lang=lang or "")', '']],
+      'GET /api/news?lang=uk → 200 [{"id": 1, "title": "Курс гривні на сьогодні", …}]', 'Ховає, <b>звідки взялися</b> сесія й репозиторій: <code>get_db</code> → <code>get_repo</code> на кожен запит.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Вищий рівень абстракції</p>
+    <h2>Сходи: той самий запит — п’ять рівнів</h2>
+    <p class="lead">Завдання одне: <b>знайти українські новини</b>. Кожна сходинка стоїть на попередній і ховає частину ручної роботи. Під ORM усе одно виконується SQL, під репозиторієм — ORM.</p>
+    <p class="tip blue">Незрозуміло на верхній сходинці — спустись на одну нижче: там видно, що саме вона ховає. <code>echo=True</code> показує SQL на будь-якому рівні.</p>
+    <p class="note">Поглиблено: ${book('05_databases/#ladder', 'Сходи абстракцій')}.</p>
+  </div>
+  <div class="widget">
+    <div class="flow" style="flex-direction:column-reverse">${L.map((l, i) => `<button type="button" class="node rung" data-i="${i}" style="cursor:pointer"><span class="ic" style="font-family:var(--display);font-weight:700">${l[0]}</span><span><span class="nt">${esc(l[1])}</span><br><span class="nd">${esc(l[2])}</span></span></button>`).join('')}</div>
+    <div id="code"></div>
+    <pre class="log" id="out" style="min-height:0;white-space:pre-wrap"></pre>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const show = i => {
+    $$('.rung', el).forEach((b, j) => { b.classList.toggle('on', j === i); b.classList.toggle('done', j < i); });
+    $('#code', el).innerHTML = codeLines(L[i][3]);
+    $('#out', el).textContent = L[i][4];
+    $('#cap', el).innerHTML = L[i][5];
+  };
+  $$('.rung', el).forEach(b => b.onclick = () => show(+b.dataset.i));
+  show(0);
+});
+
 /* 12. Engine і DATABASE_URL */
 add('engine', 'Engine, модель, сесія', (el) => {
   const U = {
@@ -830,14 +1025,16 @@ add('engine', 'Engine, модель, сесія', (el) => {
     <p class="eyebrow">Рефакторинг 1 · db.py</p>
     <h2>Engine: звідки сесії беруть з’єднання</h2>
     <p class="lead"><b>DATABASE_URL</b> — адреса бази одним рядком. Береться зі змінної середовища, тож код однаковий для ноутбука, тестів і сервера.</p>
-    <p><b>engine</b> — пул з’єднань: тримає кілька відкритих з’єднань і видає їх сесіям. Відкривати нове з’єднання на кожен запит — дорого.</p>
-    <p class="tip blue">Для PostgreSQL: <code>pool_size=10</code> постійних, до <code>max_overflow=20</code> тимчасових на піку, <code>pool_pre_ping=True</code> — перевірити з’єднання перед видачею. Для SQLite пулу на 10 немає — це один файл.</p>
+    <p class="tip green"><b>Почнемо з SQLite.</b> Без <code>DATABASE_URL</code> база — один файл <code>news_hub.db</code> поруч із проєктом: нічого встановлювати, Docker не потрібен. PostgreSQL підключимо <b>потім</b> — тим самим кодом, змінивши лише цей рядок.</p>
+    <p><b>engine</b> — об’єкт, через який сесії отримують з’єднання з базою. Для SQLite це просто відкритий файл.</p>
+    <p class="note">Потім, на PostgreSQL, engine стане <b>пулом</b>: <code>pool_size=10</code> постійних з’єднань, до <code>max_overflow=20</code> тимчасових на піку (вкладка праворуч).</p>
     <p class="note">Поглиблено: ${book('05_databases/connection_pool/', 'Пул з’єднань')}, ${book('05_databases/sqlalchemy_async/', 'SQLAlchemy async')}.</p>
   </div>
   <div class="widget">
-    <div class="tabs"><button class="btn ghost u" data-k="pg" type="button">PostgreSQL (docker compose)</button><button class="btn ghost u" data-k="sqlite" type="button">SQLite (без DATABASE_URL)</button></div>
+    <div class="tabs"><button class="btn ghost u" data-k="sqlite" type="button">1. SQLite (без DATABASE_URL)</button><button class="btn ghost u" data-k="pg" type="button">2. Потім: PostgreSQL</button></div>
     <div class="urlparts" id="up"></div>
-    <span class="wlabel">Скільки запитів одночасно? (PostgreSQL)</span>
+    <div id="pool">
+    <span class="wlabel">Пул з’єднань PostgreSQL: скільки запитів одночасно?</span>
     <div class="range"><span>Одночасних запитів</span><input type="range" id="n" min="1" max="45" value="8"><b id="nv">8</b></div>
     <div class="stats">
       <div class="stat"><span class="sl">з пулу (≤10)</span><span class="big" id="p1"></span></div>
@@ -845,8 +1042,10 @@ add('engine', 'Engine, модель, сесія', (el) => {
       <div class="stat"><span class="sl">чекають</span><span class="big" id="p3"></span></div>
     </div>
     <div class="caption" id="cap"></div>
+    </div>
+    <div class="caption" id="lite">SQLite: <code>sqlite+aiosqlite:///news_hub.db</code> — файл у папці проєкту. Пулу на 10 з’єднань тут немає: усе пишеться в один файл, і для навчального проєкту цього досить.</div>
   </div>`;
-  const showU = k => { $$('.u', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('#up', el).innerHTML = U[k].map(p => `<span class="${p[1]}" data-l="${p[2]}">${esc(p[0])}</span>`).join(''); };
+  const showU = k => { $$('.u', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('#up', el).innerHTML = U[k].map(p => `<span class="${p[1]}" data-l="${p[2]}">${esc(p[0])}</span>`).join(''); $('#pool', el).style.display = k === 'pg' ? '' : 'none'; $('#lite', el).style.display = k === 'pg' ? 'none' : ''; };
   const draw = () => {
     const n = +$('#n', el).value, a = Math.min(n, 10), b = Math.min(Math.max(n - 10, 0), 20), w = Math.max(n - 30, 0);
     $('#nv', el).textContent = n; $('#p1', el).textContent = a; $('#p2', el).textContent = b; $('#p3', el).textContent = w;
@@ -854,7 +1053,7 @@ add('engine', 'Engine, модель, сесія', (el) => {
       : b ? `Пул зайнятий — engine відкрив <b>${b}</b> тимчасових з’єднань. Коли пік мине, вони закриються.` : 'Усі запити обслуговують постійні з’єднання пулу.';
   };
   $$('.u', el).forEach(b => b.onclick = () => showU(b.dataset.k)); $('#n', el).oninput = draw;
-  showU('pg'); draw();
+  showU('sqlite'); draw();
 });
 
 /* 13. Модель → таблиця */
@@ -871,37 +1070,41 @@ add('model', 'Engine, модель, сесія', (el) => {
     ['    published_time: Mapped[time | None] = mapped_column(Time)', 7],
     ['    scraped_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())', 8],
   ];
+  const SQL_LITE = ['CREATE TABLE news (', '\tid INTEGER NOT NULL,', '\turl VARCHAR(500) NOT NULL,', '\ttitle VARCHAR(300) NOT NULL,', '\tsource VARCHAR(100) NOT NULL,', '\tlang VARCHAR(2) NOT NULL,', '\tcategory VARCHAR(100) NOT NULL,', '\tpublished_time TIME,', '\tscraped_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,', '\tPRIMARY KEY (id),', '\tUNIQUE (url)', ')', 'CREATE INDEX ix_news_category ON news (category)', 'CREATE INDEX ix_news_lang ON news (lang)', 'CREATE INDEX ix_news_source ON news (source)'];
   const SQL = ['CREATE TABLE news (', '\tid SERIAL NOT NULL,', '\turl VARCHAR(500) NOT NULL,', '\ttitle VARCHAR(300) NOT NULL,', '\tsource VARCHAR(100) NOT NULL,', '\tlang VARCHAR(2) NOT NULL,', '\tcategory VARCHAR(100) NOT NULL,', '\tpublished_time TIME WITHOUT TIME ZONE,', '\tscraped_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,', '\tPRIMARY KEY (id),', '\tUNIQUE (url)', ')', 'CREATE INDEX ix_news_category ON news (category)', 'CREATE INDEX ix_news_lang ON news (lang)', 'CREATE INDEX ix_news_source ON news (source)'];
   const MAP = { '-1': [0, 11], 1: [1, 9], 2: [2, 10], 3: [3], 4: [4, 14], 5: [5, 13], 6: [6, 12], 7: [7], 8: [8] };
   const WHY = {
     '-1': '<b>Клас = таблиця</b> <code>news</code>. Успадкування від <code>Base</code> реєструє її в <code>Base.metadata</code> — звідти таблиці бере Alembic і тести.',
-    1: '<code>primary_key=True</code> → <code>SERIAL</code> + <code>PRIMARY KEY</code>: номер дає база.',
+    1: '<code>primary_key=True</code> → <code>INTEGER PRIMARY KEY</code> (у PostgreSQL — <code>SERIAL</code>): номер дає база.',
     2: '<code>unique=True</code> → <code>UNIQUE (url)</code>. <b>Унікальність гарантує база</b>, а не код — головний рядок уроку.',
     3: '<code>Mapped[str]</code> без <code>None</code> → <code>NOT NULL</code>. Ті самі анотації типів з уроку 37 описують і таблицю.',
     4: '<code>index=True</code> → окремий <code>CREATE INDEX</code>: фільтр <code>?source=</code> не перебирає всю таблицю.',
     5: '<code>String(2)</code> → <code>VARCHAR(2)</code>: «uk» або «ru». Індекс — для фільтра <code>?lang=</code>.',
     6: 'Індекс для фільтра <code>?category=</code> і для <code>GROUP BY</code> у статистиці.',
     7: '<code>Mapped[time | None]</code> → стовпець <b>без</b> <code>NOT NULL</code>: часу публікації може не бути.',
-    8: '<code>server_default=func.now()</code> → <code>DEFAULT now()</code>: час збору ставить сама база.',
+    8: '<code>server_default=func.now()</code> → <code>DEFAULT CURRENT_TIMESTAMP</code> у SQLite, <code>DEFAULT now()</code> у PostgreSQL: час збору ставить сама база. Одна модель — SQL під кожну базу.',
   };
   el.innerHTML = `
   <div class="text">
     <p class="eyebrow">Рефакторинг 1 · tables.py</p>
     <h2>NewsRow: таблиця як Python-клас</h2>
     <p class="lead">SQLAlchemy 2.0 описує стовпці анотаціями: <code>Mapped[тип]</code> каже, який тип у Python, <code>mapped_column(...)</code> — деталі стовпця в базі.</p>
-    <div class="caption" id="cap">Натисни рядок моделі — побачиш, у що він перетвориться в PostgreSQL.</div>
-    <p class="note">SQL отримано з <code>CreateTable(NewsRow.__table__).compile(dialect=postgresql.dialect())</code>. Поглиблено: ${book('tutorials/03_sqlalchemy_alembic/engine_and_table/', 'Engine, сесії й таблиця')}.</p>
+    <div class="caption" id="cap">Натисни рядок моделі — побачиш, у який SQL він перетвориться. Спершу SQLite; вкладка «PostgreSQL» — та сама модель для іншої бази.</div>
+    <p class="note">SQL отримано з <code>CreateTable(NewsRow.__table__).compile(dialect=sqlite.dialect())</code> і <code>…(dialect=postgresql.dialect())</code>. Поглиблено: ${book('tutorials/03_sqlalchemy_alembic/engine_and_table/', 'Engine, сесії й таблиця')}.</p>
   </div>
   <div class="widget">
     <span class="wlabel">news_hub/tables.py</span>
     ${codeLines(PY.map(l => [l[0], '']), 'py')}
-    <span class="wlabel">PostgreSQL</span>
-    ${codeLines(SQL.map(l => [l, '']), 'sql')}
+    <div class="tabs"><button class="btn ghost dl sel" data-k="lite" type="button">SQLite</button><button class="btn ghost dl" data-k="pg" type="button">потім: PostgreSQL</button></div>
+    <div id="sqlbox">${codeLines(SQL_LITE.map(l => [l, '']), 'sql')}</div>
   </div>`;
+  let pickF = null;
+  const markSql = () => { if (pickF !== null) $$('#sql .ln', el).forEach((x, j) => x.classList.toggle('pick', MAP[pickF].includes(j))); };
+  $$('.dl', el).forEach(b => b.onclick = () => { $$('.dl', el).forEach(x => x.classList.toggle('sel', x === b)); $('#sqlbox', el).innerHTML = codeLines((b.dataset.k === 'pg' ? SQL : SQL_LITE).map(l => [l, '']), 'sql'); markSql(); });
   $$('#py .ln', el).forEach(ln => ln.onclick = () => {
-    const f = PY[+ln.dataset.i][1];
+    const f = PY[+ln.dataset.i][1]; pickF = f;
     $$('#py .ln', el).forEach((x, j) => x.classList.toggle('pick', PY[j][1] === f));
-    $$('#sql .ln', el).forEach((x, j) => x.classList.toggle('pick', MAP[f].includes(j)));
+    markSql();
     $('#cap', el).innerHTML = WHY[f];
   });
 });
@@ -1057,6 +1260,329 @@ FastAPI 0.141.1, Depends(dep, scope="function") → 500 Internal Server Error</p
       : (fail ? '<b>Брехня:</b> клієнт отримав 201 «збережено», а даних у базі немає. Тест <code>test_failed_commit_is_500_not_200</code> ловить саме це.' : 'Цього разу пощастило — але відповідь пішла раніше, ніж дані зафіксовано.');
   };
   sync(); $('#out', el).innerHTML = '<span class="dim"># лог запиту з’явиться тут</span>';
+});
+
+/* ===== Що отримує ендпоінт: шлях, Query, тіло, Depends ===== */
+const DP_SEC = 'Що отримує ендпоінт';
+const SRC = {
+  path:  ['ok',   '🛣️ шлях',        'Ім’я є в шаблоні шляху <code>{news_id}</code> → значення береться з адреси.'],
+  query: ['info', '❓ рядок запиту', 'Простий тип (<code>int</code>, <code>str</code>, <code>Literal</code>), якого немає в шляху → після <code>?</code> в адресі.'],
+  body:  ['hot',  '📦 тіло (JSON)', 'Тип — Pydantic-модель (<code>BaseModel</code>) → JSON з тіла запиту.'],
+  dep:   ['warn', '🔌 Depends',     'Не з запиту клієнта: FastAPI <b>викликає функцію</b> і передає її результат. У <code>/docs</code> такого параметра немає.'],
+};
+
+/* А. Шлях запиту: що читає Pydantic, що дає Depends, що віддає Pydantic */
+add('reqflow', DP_SEC, (el, ctx) => {
+  const N = {
+    client: ['📮', 'Клієнт', 'HTTP-запит — це текст'],
+    split: ['🚦', 'FastAPI: маршрут', 'метод + шлях → функція'],
+    getdb: ['🔁', 'Depends: get_db', 'відкрити сесію бази'],
+    getrepo: ['📚', 'Depends: get_repo', 'репозиторій з цією сесією'],
+    row: ['🔎', 'Depends: get_news_or_404', 'SELECT рядка за id'],
+    pin: ['🛃', 'Pydantic читає вхід', 'шлях · ?query · тіло → типи'],
+    e422: ['❌', '422', 'Pydantic відмовив'],
+    e404: ['🚫', '404', 'рядка немає'],
+    endpoint: ['🧭', 'Ендпоінт', 'готові аргументи → робота'],
+    pout: ['📤', 'Pydantic віддає', 'NewsRow → NewsOut → JSON'],
+    commit: ['✅', 'get_db після yield', 'COMMIT / ROLLBACK, закрити'],
+    resp: ['📨', 'Відповідь', 'статус + JSON'],
+  };
+  const COL = { client: 'c-m', split: 'c-m', getdb: 'c-s', getrepo: 'c-s', row: 'c-s', pin: 'c-g', e422: 'c-e', e404: 'c-e', endpoint: 'c-m', pout: 'c-g', commit: 'c-s', resp: 'c-m' };
+  const OUT169 = '{"title": "НБУ залишив облікову ставку без змін",\n "url": "https://www.rbc.ua/ukr/news/nbu-rate-778.html",\n "source": "rbc.ua", "lang": "uk", "category": "Економіка",\n "published_time": "14:00:00", "id": 169,\n "scraped_at": "2026-12-15T20:06:00"}';
+  const SELECT = 'BEGIN (implicit)\nSELECT news.id, news.url, news.title, … FROM news\nWHERE news.id = ?        -- (169,)';
+  const head = (req) => [
+    ['client', 'Клієнт надсилає запит. Для сервера це <b>просто текст</b>: числа в адресі — теж рядки.', req, 'Нічого ще не перевірено і нічого не перетворено.'],
+  ];
+  const deps = [
+    ['getdb', 'Перш ніж викликати ендпоінт, FastAPI дивиться в його підпис і бачить залежності. Найглибша — <code>get_db</code>: вона відкриває сесію і <b>зупиняється на <code>yield</code></b>.', 'SessionDep = Annotated[AsyncSession, Depends(get_db, scope="function")]\n\nasync with SessionFactory() as session:\n    yield session        # ⏸ чекає, поки ендпоінт відпрацює\n\nsession = <AsyncSession>', '<b>Depends = «перед викликом ендпоінта виклич цю функцію і дай мені результат»</b>. Ендпоінт сам сесію не відкриває.'],
+    ['getrepo', '<code>get_repo</code> просить <code>SessionDep</code> — отримує <b>ту саму</b> сесію і загортає її в репозиторій.', 'def get_repo(session: SessionDep) -> NewsRepository:\n    return NewsRepository(session)\n\nrepo = <NewsRepository session=<AsyncSession>>', 'Залежність може мати свою залежність — виходить ланцюжок.'],
+  ];
+  const SC = {
+    patch: ['① PATCH — змінити → 200', [
+      ...head('PATCH /api/news/169 HTTP/1.1\nContent-Type: application/json\n\n{"category": "Економіка"}'),
+      ['split', 'FastAPI шукає функцію за <b>методом і шляхом</b>. Знайшов — і читає її підпис: які аргументи їй потрібні.', '@app.patch("/api/news/{news_id}", response_model=NewsOut)\nasync def update_news(body: NewsPatch, row: RowDep) -> NewsRow:\n\n# body — Pydantic-модель → з тіла\n# row  — RowDep → з Depends(get_news_or_404)', '<code>response_model=NewsOut</code> — що Pydantic <b>віддасть</b> у кінці. Запам’ятай, повернемось.'],
+      ...deps,
+      ['row', '<code>RowDep</code> → <code>get_news_or_404</code>. Їй потрібен <code>news_id</code>: Pydantic бере <code>"169"</code> зі шляху і робить <code>int 169</code>. Потім — SELECT.', 'async def get_news_or_404(news_id: int, repo: RepoDep) -> NewsRow:\n    row = await repo.get(news_id)    # news_id = 169 (int)\n\n' + SELECT + '\n\nrow = <NewsRow id=169 category="Новини">', 'Рядок знайдено — він піде в ендпоінт як аргумент <code>row</code>.'],
+      ['pin', '<b>Pydantic читає тіло.</b> JSON-текст → об’єкт <code>NewsPatch</code>: перевірка довжини, типів, <code>null</code>. Поля, яких не було в тілі, позначені як «не передані».', 'тіло:  \'{"category": "Економіка"}\'   (текст)\n          ↓  NewsPatch\nbody = NewsPatch(title=None, category=\'Економіка\')\nbody.model_dump(exclude_unset=True) → {\'category\': \'Економіка\'}', '<b>Кордон довіри:</b> далі в код ідуть лише перевірені дані потрібних типів.'],
+      ['endpoint', 'Викликається <b>твоя</b> функція — з готовими <code>body</code> і <code>row</code>. Вона не знає, звідки вони: ні про JSON, ні про сесію.', 'await update_news(body=body, row=row)\n\nfor field, value in body.model_dump(exclude_unset=True).items():\n    setattr(row, field, value)       # row.category = "Економіка"\nreturn row                            # NewsRow — об’єкт бази', 'Ендпоінт повертає <b>об’єкт бази</b> <code>NewsRow</code>, а не JSON.'],
+      ['pout', '<b>Pydantic віддає.</b> <code>response_model=NewsOut</code>: Pydantic читає <b>атрибути</b> <code>NewsRow</code> (<code>from_attributes=True</code>), перевіряє і робить JSON.', 'NewsRow(id=169, …)\n    ↓  NewsOut.model_validate(row)   # from_attributes=True\n    ↓  .model_dump_json()\n' + OUT169, 'У відповідь іде <b>лише</b> те, що описано в <code>NewsOut</code>: жодних зайвих полів бази.'],
+      ['commit', 'Ендпоінт і серіалізація закінчились — <code>get_db</code> продовжує після <code>yield</code>: <b>COMMIT</b>. Саме тут іде UPDATE.', 'UPDATE news SET category=? WHERE news.id = ?\nCOMMIT\n# сесію закрито', '<code>scope="function"</code> — COMMIT <b>до</b> відправлення відповіді: 200 означає «справді збережено».'],
+      ['resp', 'Клієнт отримує статус і JSON.', '200 OK\n' + OUT169, 'Справжній вивід на SQLite.'],
+    ]],
+    bad: ['② PATCH — погане тіло → 422', [
+      ...head('PATCH /api/news/169 HTTP/1.1\nContent-Type: application/json\n\n{"title": "Коротко"}'),
+      ['split', 'Той самий маршрут і той самий підпис.', 'async def update_news(body: NewsPatch, row: RowDep) -> NewsRow:', ''],
+      ...deps,
+      ['row', 'Залежності розв’язуються першими: <code>get_news_or_404</code> вже встигла зробити SELECT.', SELECT + '\nrow = <NewsRow id=169>', 'Тому в лозі буде SELECT, хоча ендпоінт так і не викличеться.'],
+      ['pin', '<b>Pydantic читає тіло — і відмовляє.</b> <code>title</code> має бути від 10 символів.', 'тіло: \'{"title": "Коротко"}\'\n          ↓  NewsPatch\n✘ title: String should have at least 10 characters', 'Ендпоінт <b>не викликається</b>. До UPDATE справа не доходить.'],
+      ['e422', 'FastAPI перетворює помилку Pydantic на відповідь 422. <code>loc</code> каже, де проблема: <code>body</code> → <code>title</code>.', '{"detail": [{"type": "string_too_short", "loc": ["body", "title"],\n  "msg": "String should have at least 10 characters",\n  "input": "Коротко", "ctx": {"min_length": 10}}]}', 'Перший елемент <code>loc</code> — джерело: <code>body</code>, <code>query</code> чи <code>path</code>.'],
+      ['commit', '<code>get_db</code> після <code>yield</code>: змін немає, транзакцію відкочено.', 'ROLLBACK\n# сесію закрито', ''],
+      ['resp', 'Клієнт отримує 422 — і знає, яке поле виправити.', '422 Unprocessable Content\n{"detail": [{"loc": ["body", "title"], …}]}', 'Справжній вивід на SQLite.'],
+    ]],
+    miss: ['③ GET — немає такої → 404', [
+      ...head('GET /api/news/999 HTTP/1.1'),
+      ['split', 'Маршрут <code>GET /api/news/{news_id}</code>. У підписі — лише <code>row: RowDep</code>.', '@app.get("/api/news/{news_id}", response_model=NewsOut)\nasync def get_news(row: RowDep) -> NewsRow:\n    return row', ''],
+      ...deps,
+      ['row', '<code>get_news_or_404(news_id=999)</code>: SELECT повернув нуль рядків → <code>None</code> → <b>raise HTTPException(404)</b>.', 'BEGIN (implicit)\nSELECT … FROM news WHERE news.id = ?   -- (999,)\nrow = None\nraise HTTPException(404, detail="новини 999 немає")', 'Залежність зупинила запит: <code>get_news</code> не викликається.'],
+      ['e404', 'FastAPI перетворює <code>HTTPException</code> на JSON.', '{"detail": "новини 999 немає"}', ''],
+      ['commit', 'Виняток пройшов через <code>get_db</code> → ROLLBACK.', 'ROLLBACK\n# сесію закрито', ''],
+      ['resp', 'Клієнт отримує 404.', '404 Not Found\n{"detail": "новини 999 немає"}', 'Перевірку «є чи немає» написано один раз — у залежності — для GET, PATCH і DELETE.'],
+    ]],
+    search: ['④ GET ?q= — пошук → 200', [
+      ...head('GET /api/news/search?q=гривн&limit=2 HTTP/1.1'),
+      ['split', 'Маршрут <code>/api/news/search</code>. У підписі — залежність і два параметри рядка запиту.', 'async def search_news(\n    repo: RepoDep,\n    q: str = Query(min_length=2, max_length=60),\n    limit: int = Query(20, ge=1, le=100),\n) -> list[NewsRow]:', 'Тут немає <code>RowDep</code> — ланцюжок коротший: сесія → репозиторій.'],
+      ...deps,
+      ['pin', '<b>Pydantic читає рядок запиту.</b> Усе після <code>?</code> — текст. <code>Query</code> каже, як його перевірити.', '?q=гривн&limit=2\n  q     = "гривн"  → str, довжина 5 (2…60) ✔\n  limit = "2"      → int 2 (1…100)       ✔', '<code>?limit=abc</code> або <code>?q=а</code> → 422, і ендпоінт не викликається.'],
+      ['endpoint', 'Ендпоінт отримав <code>repo</code>, <code>q="гривн"</code>, <code>limit=2</code> і йде в базу.', "await repo.search(q, limit)\n\nSELECT … FROM news\nWHERE (lower(news.title) LIKE '%' || lower(?) || '%' ESCAPE '/')\nORDER BY news.id LIMIT ? OFFSET ?      -- ('гривн', 2, 0)", 'Значення йдуть у SQL <b>параметрами</b> <code>?</code>, не склеюванням рядків.'],
+      ['pout', '<b>Pydantic віддає</b> список: <code>response_model=list[NewsOut]</code> — кожен <code>NewsRow</code> → <code>NewsOut</code>.', '[NewsRow(id=113, …)]\n    ↓  list[NewsOut]\n[{"title": "Росія скидає з дронів листівки-гривні з небезпечними QR-кодами в прикордонні",\n  "source": "rbc.ua", "lang": "ru", "category": "Новини", "id": 113, …}]', ''],
+      ['commit', '<code>get_db</code> після <code>yield</code>.', 'COMMIT\n# сесію закрито', 'Навіть для читання — одна транзакція на запит.'],
+      ['resp', 'Клієнт отримує список.', '200 OK\n[{"id": 113, "title": "Росія скидає з дронів листівки-гривні…", …}]', 'Справжній вивід на SQLite (знімок із 168 новин).'],
+    ]],
+  };
+  let sc = 'patch', i = 0;
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Серце розділу</p>
+    <h2>Шлях запиту: Pydantic читає → Depends дає базу → Pydantic віддає</h2>
+    <p class="lead">Обери запит і йди кроками. На кожному кроці — які дані є <b>саме зараз</b>.</p>
+    <div class="tabs">${Object.entries(SC).map(([k, v]) => `<button class="btn ghost sc" data-k="${k}" type="button">${v[0]}</button>`).join('')}</div>
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start">
+    <div class="widget">
+      <span class="wlabel">Схема (натисни вузол)</span>
+      <div class="fgrid" id="g"></div>
+      <p class="note" style="margin:0"><span style="color:var(--ok)">■</span> Depends і база · <span style="color:#2693ad">■</span> Pydantic · <span style="color:var(--bad)">■</span> помилка</p>
+    </div>
+    <div class="widget">
+      <span class="wlabel" id="wl"></span>
+      <div class="steps" id="st"></div>
+      <h3 id="nt"></h3>
+      <p id="nl" style="margin:0"></p>
+      <pre class="log" id="nc" style="min-height:0"></pre>
+      <p class="tip blue" id="nn"></p>
+      <div class="controls"><button class="btn ghost" id="b" type="button">← Крок</button><button class="btn" id="f" type="button">Крок →</button><button class="btn ghost" id="auto" type="button">Програти</button></div>
+    </div>
+  </div>`;
+  const ORDER = ['client', 'split', 'getdb', 'getrepo', 'row', 'pin', 'e422', 'e404', 'endpoint', 'pout', 'commit', 'resp'];
+  $('#g', el).innerHTML = ORDER.map(k => `<button type="button" class="fn ${COL[k]}" data-k="${k}"><span class="ic">${N[k][0]}</span><span><b>${esc(N[k][1])}</b><br><span class="nd">${esc(N[k][2])}</span></span></button>`).join('');
+  const show = () => {
+    const path = SC[sc][1], st = path[i], k = st[0];
+    $$('.sc', el).forEach(b => b.classList.toggle('sel', b.dataset.k === sc));
+    const keys = path.map(p => p[0]);
+    $$('.fn', el).forEach(b => { const j = keys.indexOf(b.dataset.k); b.classList.toggle('off', j < 0); b.classList.toggle('on', b.dataset.k === k); b.classList.toggle('done', j >= 0 && j < i); });
+    $('#st', el).innerHTML = path.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('');
+    $('#wl', el).textContent = `${SC[sc][0]} · крок ${i + 1} / ${path.length}`;
+    $('#nt', el).textContent = `${N[k][0]} ${N[k][1]}`;
+    $('#nl', el).innerHTML = st[1];
+    $('#nc', el).textContent = st[2];
+    $('#nn', el).innerHTML = st[3]; $('#nn', el).style.display = st[3] ? '' : 'none';
+    $('#b', el).disabled = i === 0; $('#f', el).disabled = i === path.length - 1;
+  };
+  $$('.sc', el).forEach(b => b.onclick = () => { ctx.run++; sc = b.dataset.k; i = 0; show(); });
+  $$('.fn', el).forEach(b => b.onclick = () => {
+    ctx.run++;
+    let j = SC[sc][1].findIndex(p => p[0] === b.dataset.k);
+    if (j < 0) { sc = Object.keys(SC).find(s => SC[s][1].some(p => p[0] === b.dataset.k)); j = SC[sc][1].findIndex(p => p[0] === b.dataset.k); }
+    i = j; show();
+  });
+  $('#b', el).onclick = () => { ctx.run++; i--; show(); };
+  $('#f', el).onclick = () => { ctx.run++; i++; show(); };
+  $('#auto', el).onclick = async () => { const my = ++ctx.run; for (i = 0; i < SC[sc][1].length; i++) { show(); await sleep(1800); if (my !== ctx.run) return; } i = SC[sc][1].length - 1; };
+  show();
+});
+
+/* В. Annotated по частинах */
+add('annotated', DP_SEC, (el) => {
+  const P = {
+    name: ['RowDep', 'Звичайна змінна Python — <b>псевдонім типу</b>. Пишемо <code>row: RowDep</code> замість довгого запису в трьох ендпоінтах (<code>GET</code>, <code>PATCH</code>, <code>DELETE</code>).'],
+    ann:  ['Annotated[ … , … ]', '<code>typing.Annotated</code> — «тип + примітка». Перший аргумент — <b>тип</b>, решта — примітки, які Python ігнорує, а бібліотеки можуть прочитати.'],
+    type: ['NewsRow', '<b>Тип</b> для тебе, редактора і mypy: <code>row.title</code> підказується, помилки видно до запуску. Для Python <code>row</code> — просто <code>NewsRow</code>.'],
+    dep:  ['Depends(get_news_or_404)', '<b>Примітка для FastAPI</b>: «значення не з запиту — виклич <code>get_news_or_404</code> і передай результат». Функцію передаємо <b>без дужок</b>: викличе її FastAPI, на кожен запит.'],
+  };
+  const X = {
+    row: ['RowDep = Annotated[NewsRow, Depends(get_news_or_404)]', 'Рядок новини за <code>news_id</code> або 404. Використовують 3 ендпоінти.'],
+    session: ['SessionDep = Annotated[AsyncSession, Depends(get_db, scope="function")]', 'Сесія бази на один запит. <code>scope="function"</code> — COMMIT до відповіді.'],
+    scrapers: ['scrapers: Annotated[dict[str, Scraper], Depends(get_scrapers)]', 'Той самий запис, але <b>без псевдоніма</b>: потрібен лише в одному ендпоінті, тож писати <code>ScrapersDep</code> немає сенсу.'],
+    path: ['news_id: Annotated[int, Path(description="id новини в базі")]', 'Не тільки <code>Depends</code>: в <code>Annotated</code> так само кладуть <code>Path(…)</code> і <code>Query(…)</code>. Тип — <code>int</code>, примітка — «з шляху, ось опис».'],
+  };
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Annotated = тип + примітка для FastAPI</p>
+    <h2>Читаємо <code>RowDep</code> по частинах</h2>
+    <p class="lead">Один рядок відповідає двом читачам: <b>редактору</b> (який тип у змінної) і <b>FastAPI</b> (звідки значення взяти).</p>
+    <table class="tbl"><tr><th>Хто читає</th><th>Що бачить у <code>Annotated[NewsRow, Depends(…)]</code></th></tr>
+      <tr><td>Python під час роботи</td><td><code>NewsRow</code> — примітку пропускає</td></tr>
+      <tr><td>редактор, mypy</td><td><code>NewsRow</code> — підказки <code>row.title</code>, <code>row.url</code></td></tr>
+      <tr><td>FastAPI</td><td><code>Depends(get_news_or_404)</code> — що викликати перед ендпоінтом</td></tr></table>
+    <p class="note">Три записи роблять одне й те саме:</p>
+    ${codeLines([['row: RowDep                                  # так у news_hub', 'ok'], ['row: Annotated[NewsRow, Depends(get_news_or_404)]', ''], ['row: NewsRow = Depends(get_news_or_404)      # старий запис', 'dim']])}
+    <p class="note">Старий запис теж працює, але <code>Depends</code> там стоїть на місці «значення за замовчуванням», і його не винесеш в одне ім’я. <code>Annotated</code> — сучасний спосіб, який радить документація FastAPI: тип і примітку записано разом, а псевдонім <code>RowDep</code> повторно використовують три ендпоінти.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Клацни частину рядка</span>
+    <div class="urlparts" style="font-size:17px">
+      <span class="u-host ap" data-k="name" data-l="ім’я">RowDep</span><span>&nbsp;=&nbsp;</span><span class="u-scheme ap" data-k="ann" data-l="тип+примітка">Annotated[</span><span class="u-path ap" data-k="type" data-l="тип">NewsRow</span><span>,&nbsp;</span><span class="u-query ap" data-k="dep" data-l="для FastAPI">Depends(get_news_or_404)</span><span class="u-scheme ap" data-k="ann" data-l="">]</span>
+    </div>
+    <div class="caption" id="cap"></div>
+    <span class="wlabel">Той самий шаблон у news_hub</span>
+    <div class="tabs">${Object.keys(X).map(k => `<button class="btn ghost ex" data-k="${k}" type="button">${k}</button>`).join('')}</div>
+    <pre class="log" id="ex" style="min-height:0"></pre>
+    <div class="caption" id="excap"></div>
+  </div>`;
+  const pk = k => { $$('.ap', el).forEach(s => s.style.outline = s.dataset.k === k ? '3px solid var(--hot)' : ''); $('#cap', el).innerHTML = `<b>${esc(P[k][0])}</b> — ${P[k][1]}`; };
+  const ex = k => { $$('.ex', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k)); $('#ex', el).textContent = X[k][0]; $('#excap', el).innerHTML = X[k][1]; };
+  $$('.ap', el).forEach(s => { s.style.cursor = 'pointer'; s.onclick = () => pk(s.dataset.k); });
+  $$('.ex', el).forEach(b => b.onclick = () => ex(b.dataset.k));
+  pk('dep'); ex('row');
+});
+
+/* В. Ланцюг залежностей до бази */
+add('chain', DP_SEC, (el, ctx) => {
+  const N = { db: ['🔁', 'get_db', 'відкрити сесію → yield → COMMIT/ROLLBACK'], repo: ['🗄️', 'get_repo', 'NewsRepository(session)'],
+              row: ['🔎', 'get_news_or_404', 'news_id зі шляху + repo → рядок або 404'], scr: ['🕷️', 'get_scrapers', '{"async": …, "sequential": …}'],
+              ep: ['🧭', 'ендпоінт', 'отримує готові аргументи'] };
+  /* Справжні трасування news_hub (SQLite, echo): [вузол, рядок логу, клас] */
+  const R = {
+    get: ['GET /api/news/113', [['db', 'get_db: сесія відкрита → yield'], ['repo', 'get_repo → NewsRepository(session)'], ['row', 'get_news_or_404 → repo.get(113)'], ['row', 'SQL BEGIN (implicit)', 'dim'], ['row', 'SQL SELECT … FROM news WHERE news.id = ?', 'dim'], ['ep', 'ендпоінт get_news(row) → return row'], ['db', 'SQL COMMIT', 'ok'], ['db', 'get_db: сесія закрита'], ['ep', '200 {"id": 113, …}', 'ok']],
+           'Ланцюг: <code>get_news</code> ← <code>RowDep</code> ← <code>get_news_or_404</code> ← <code>RepoDep</code> ← <code>get_repo</code> ← <code>SessionDep</code> ← <code>get_db</code>. FastAPI читає його <b>згори</b>, а викликає <b>знизу</b>: спершу сесія, потім репозиторій, потім рядок.'],
+    miss: ['GET /api/news/999', [['db', 'get_db: сесія відкрита → yield'], ['repo', 'get_repo → NewsRepository(session)'], ['row', 'get_news_or_404 → repo.get(999)'], ['row', 'SQL SELECT … WHERE news.id = ?  → None', 'dim'], ['row', 'raise HTTPException(404)', 'bad'], ['db', 'SQL ROLLBACK', 'warn'], ['ep', '404 {"detail": "новини 999 немає"}', 'bad']],
+           'Залежність кинула 404 — <b>ендпоінт не викликався</b>. Виняток пройшов через <code>get_db</code>, і той зробив ROLLBACK.'],
+    del: ['DELETE /api/news/113', [['db', 'get_db: сесія відкрита → yield'], ['repo', 'get_repo → NewsRepository(session)'], ['row', 'get_news_or_404 → repo.get(113)'], ['row', 'SQL SELECT … WHERE news.id = ?', 'dim'], ['ep', 'ендпоінт delete_news(row, repo) → repo.delete(row)'], ['ep', 'SQL DELETE FROM news WHERE news.id = ?', 'dim'], ['db', 'SQL COMMIT', 'ok'], ['ep', '204 No Content', 'ok']],
+           '<code>delete_news(row: RowDep, repo: RepoDep)</code> просить репозиторій <b>двічі</b> (напряму і через <code>RowDep</code>). А <code>get_repo</code> у лозі — <b>один раз</b>: FastAPI кешує залежність у межах запиту. Тому знайти й видалити — одна сесія, одна транзакція.'],
+    search: ['GET /api/news/search?q=гривн&limit=2', [['db', 'get_db: сесія відкрита → yield'], ['repo', 'get_repo → NewsRepository(session)'], ['ep', 'ендпоінт search_news(repo, q="гривн", limit=2)'], ['ep', "SQL SELECT … WHERE lower(news.title) LIKE '%' || lower(?) || '%' … LIMIT ? OFFSET ?", 'dim'], ['db', 'SQL COMMIT', 'ok'], ['ep', '200 [ … ]', 'ok']],
+           '<code>q</code> і <code>limit</code> прийшли з рядка запиту, <code>repo</code> — з ланцюга. У SQL значення йдуть параметрами <code>?</code>, а не вклеюються в текст запиту.'],
+    bad: ['GET /api/news/search?q=а', [['db', 'get_db: сесія відкрита → yield'], ['repo', 'get_repo → NewsRepository(session)'], ['ep', 'q="а" → string_too_short', 'bad'], ['db', 'get_db: сесія закрита (SQL не було)'], ['ep', '422 {"detail": [{"loc": ["query", "q"], …}]}', 'bad']],
+           'Цікаво: сесію FastAPI відкрив (залежності розв’язуються разом з параметрами), але <code>q</code> не пройшов перевірку — <b>ендпоінт не викликався і жодного SQL не було</b>.'],
+    scrape: ['POST /api/scrape {"source": "snapshot"}', [['db', 'get_db: сесія відкрита → yield'], ['repo', 'get_repo → NewsRepository(session)'], ['scr', 'get_scrapers → {"async": …, "sequential": …}'], ['ep', 'тіло JSON → request: ScrapeRequest(source="snapshot")'], ['ep', 'ендпоінт scrape: validate_news → repo.add_many(valid)'], ['db', 'SQL COMMIT', 'ok'], ['ep', '200 {"news_saved": 168, "news_total": 168, …}', 'ok']],
+           'Три джерела в одному ендпоінті: тіло (<code>request</code>), ланцюг до бази (<code>repo</code>) і окрема залежність без бази (<code>scrapers</code>).'],
+  };
+  let k = 'get';
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Ланцюг залежностей</p>
+    <h2>Хто кого викликає, коли ендпоінт працює з базою</h2>
+    <p class="lead">Залежність може мати свої залежності. FastAPI будує з них дерево і викликає від найглибшої до ендпоінта.</p>
+    ${codeLines([['SessionDep = Annotated[AsyncSession, Depends(get_db, …)]', 'ok'], ['', ''], ['def get_repo(session: SessionDep):          # ← сесія', ''], ['    return NewsRepository(session)', ''], ['RepoDep = Annotated[NewsRepository, Depends(get_repo)]', 'ok'], ['', ''], ['async def get_news_or_404(news_id, repo: RepoDep):  # ← repo', ''], ['    …', ''], ['RowDep = Annotated[NewsRow, Depends(get_news_or_404)]', 'ok']])}
+    <pre class="log" style="min-height:0">get_news(row)
+└── row ← get_news_or_404
+    ├── news_id ← шлях /api/news/{news_id}
+    └── repo ← get_repo
+        └── session ← get_db (yield)</pre>
+    <p class="note">Поглиблено: ${book('03_fastapi_core/dependencies/', 'Залежності і lifespan')}, ${book('tutorials/03_sqlalchemy_alembic/endpoint_inputs/', 'Що отримує ендпоінт')}.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Запит (справжній лог news_hub, SQLite)</span>
+    <div class="tabs">${Object.keys(R).map(x => `<button class="btn ghost rq" data-k="${x}" type="button">${esc(R[x][0].split(' ').slice(0, 2).join(' ').replace('/api/news', '…'))}</button>`).join('')}</div>
+    <div class="flow">${Object.entries(N).map(([id, n]) => `<div class="node" data-n="${id}"><span class="ic">${n[0]}</span><div><div class="nt">${n[1]}</div><div class="nd">${n[2]}</div></div></div>`).join('')}</div>
+    <pre class="log" id="out"></pre>
+    <div class="caption" id="cap"></div>
+    <div class="controls"><button class="btn" id="go" type="button">▶ Пустити запит</button></div>
+  </div>`;
+  const play = async () => {
+    const my = ++ctx.run, out = $('#out', el), [title, L, cap] = R[k];
+    $$('.rq', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k));
+    $$('.node', el).forEach(n => n.classList.remove('on', 'done'));
+    out.innerHTML = `<span class="warn">${esc(title)}</span>`; $('#cap', el).innerHTML = '…';
+    for (const [n, line, cls] of L) {
+      $$('.node.on', el).forEach(x => x.classList.replace('on', 'done'));
+      $(`.node[data-n="${n}"]`, el).classList.add('on');
+      out.innerHTML += '\n' + (cls ? `<span class="${cls}">${esc(line)}</span>` : esc(line));
+      await sleep(520); if (my !== ctx.run) return;
+    }
+    $('#cap', el).innerHTML = cap;
+  };
+  $$('.rq', el).forEach(b => b.onclick = () => { k = b.dataset.k; play(); });
+  $('#go', el).onclick = play;
+  $$('.rq', el).forEach(b => b.classList.toggle('sel', b.dataset.k === k));
+  $('#out', el).innerHTML = '<span class="dim"># обери запит або натисни «Пустити запит»</span>';
+  $('#cap', el).innerHTML = R[k][2];
+});
+
+/* Г. Query */
+add('query', DP_SEC, (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Query: параметри після «?»</p>
+    <h2><code>Query(…)</code> — правила для рядка запиту</h2>
+    <p class="lead">У адресі все — текст: <code>?q=гривн&amp;limit=5</code>. FastAPI бере рядки, перетворює на тип з анотації і перевіряє правила з <code>Query</code>. Порушення → <b>422</b>, і ендпоінт не викликається.</p>
+    ${codeLines([['q: str = Query(min_length=2, max_length=60),', 'ok'], ['limit: int = Query(20, ge=1, le=100),', 'ok'], ['# + description="…" у кожного — текст для /docs', 'dim']])}
+    <table class="tbl"><tr><th>Частина</th><th>Що означає</th></tr>
+      <tr><td><code>q: str</code></td><td>тип: у що перетворити текст з адреси</td></tr>
+      <tr><td><code>Query(20, …)</code></td><td>перший аргумент — значення за замовчуванням → параметр <b>необов’язковий</b></td></tr>
+      <tr><td><code>Query(min_length=…)</code> без значення</td><td>за замовчуванням нічого → параметр <b>обов’язковий</b></td></tr>
+      <tr><td><code>min_length</code>, <code>max_length</code></td><td>довжина рядка</td></tr>
+      <tr><td><code>ge</code>, <code>le</code></td><td>число ≥ (greater or equal) і ≤ (less or equal)</td></tr>
+      <tr><td><code>description</code></td><td>лише текст у <code>/docs</code>, нічого не перевіряє</td></tr></table>
+    <p class="tip blue"><b>Чому не просто <code>limit: int = 20</code>?</b> Так теж працює (параметр з рядка запиту), але без правил: <code>?limit=1000000</code> змусить базу віддати все. <code>Query</code> додає межі. Сучасний запис — у <code>Annotated</code>: <code>limit: Annotated[int, Query(ge=1, le=100)] = 20</code>.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Збери адресу і надішли</span>
+    <div class="field"><span class="mono">GET /api/news/search?q=</span><input id="q" value="гривн" spellcheck="false" autocomplete="off" style="width:150px"><span class="mono">&amp;limit=</span><input id="lim" value="5" spellcheck="false" autocomplete="off" style="width:80px"></div>
+    <div class="controls"><button class="btn" id="go" type="button">Надіслати</button>
+      ${[['гривн', '5'], ['', ''], ['а', ''], ['гривн', '0'], ['гривн', 'abc'], ['гривн', '500'], ['x'.repeat(61), '']].map(([q, l]) => `<button class="btn ghost ex" data-q="${q}" data-l="${l}" type="button">${q === '' ? 'без q' : q.length > 10 ? '61 символ' : q}${l ? '&amp;' + l : ''}</button>`).join('')}</div>
+    <pre class="log" id="out" style="white-space:pre-wrap;word-break:break-all"></pre>
+    <div class="caption" id="cap"></div>
+  </div>`;
+  const run = () => {
+    const q = $('#q', el).value, l = $('#lim', el).value.trim();
+    const qs = [q !== '' && `q=${q}`, l !== '' && `limit=${l}`].filter(Boolean).join('&');
+    const errs = [];
+    if (q === '') errs.push(`{"type": "missing", "loc": ["query", "q"], "msg": "Field required", "input": null}`);
+    else if ([...q].length < 2) errs.push(`{"type": "string_too_short", "loc": ["query", "q"], "msg": "String should have at least 2 characters", "input": "${q}"}`);
+    else if ([...q].length > 60) errs.push(`{"type": "string_too_long", "loc": ["query", "q"], "msg": "String should have at most 60 characters", …}`);
+    let lim = 20;
+    if (l !== '') {
+      if (!/^-?\d+$/.test(l)) errs.push(`{"type": "int_parsing", "loc": ["query", "limit"], "msg": "Input should be a valid integer, unable to parse string as an integer", "input": "${l}"}`);
+      else if (+l < 1) errs.push(`{"type": "greater_than_equal", "loc": ["query", "limit"], "msg": "Input should be greater than or equal to 1", "input": "${l}"}`);
+      else if (+l > 100) errs.push(`{"type": "less_than_equal", "loc": ["query", "limit"], "msg": "Input should be less than or equal to 100", "input": "${l}"}`);
+      else lim = +l;
+    }
+    const head = `<span class="warn">GET /api/news/search${qs ? '?' + esc(qs) : ''}</span>\n`;
+    const conv = `<span class="dim">рядок запиту:  q=${esc(JSON.stringify(q === '' ? null : q))}  limit=${esc(JSON.stringify(l === '' ? null : l))}  (усе — текст)</span>\n`;
+    if (errs.length) {
+      $('#out', el).innerHTML = head + conv + `\n<span class="bad">422</span> {"detail": [\n  ${esc(errs.join(',\n  '))}\n]}\n<span class="dim">-- ендпоінт не викликався, SQL не було</span>`;
+      $('#cap', el).innerHTML = `Помилок: <b>${errs.length}</b>. FastAPI перевіряє <b>усі</b> параметри і повертає всі помилки разом. <code>loc: ["query", …]</code> — проблема в рядку запиту.`;
+      return;
+    }
+    $('#out', el).innerHTML = head + conv + `<span class="ok">після Query:  q="${esc(q)}" (str)  limit=${lim} (int)${l === '' ? '  ← значення за замовчуванням' : ''}</span>\n\nawait repo.search(q, limit)\n<span class="dim">-- SQL</span>\nSELECT … FROM news\nWHERE (lower(news.title) LIKE '%' || lower(?) || '%' ESCAPE '/')\nORDER BY news.id LIMIT ? OFFSET ?\n<span class="dim">(${esc(JSON.stringify(q))}, ${lim}, 0)</span>\n\n<span class="ok">200</span> [ … ]`;
+    $('#cap', el).innerHTML = `Рядок <code>"${esc(l || '20')}"</code> став числом <code>${lim}</code>, правила пройдено — тепер ендпоінт викликано, і значення пішли в SQL <b>параметрами</b>.`;
+  };
+  $('#go', el).onclick = run;
+  $$('#q, #lim', el).forEach(i => i.onkeydown = e => { if (e.key === 'Enter') run(); });
+  $$('.ex', el).forEach(b => b.onclick = () => { $('#q', el).value = b.dataset.q; $('#lim', el).value = b.dataset.l; run(); });
+  run();
+});
+
+/* 0. Словник FastAPI простими словами */
+add('words', DP_SEC, (el) => {
+  const W = [
+    ['📮', 'Запит', 'Те, що клієнт надсилає серверу: метод, адреса, інколи тіло. Для сервера це просто текст.', 'Лист у конверті: на конверті адреса, всередині — вміст.', 'PATCH /api/news/169\n{"category": "Економіка"}'],
+    ['🚦', 'Маршрут', 'Пара «метод + шлях», до якої прив’язана функція.', 'Табличка на дверях кабінету: «PATCH /api/news/{news_id} — сюди».', '@app.patch("/api/news/{news_id}")'],
+    ['🧭', 'Ендпоінт', 'Твоя функція під декоратором. Її викликає FastAPI, не ти.', 'Працівник у кабінеті: отримує готові папери і робить свою роботу.', 'async def update_news(body: NewsPatch, row: RowDep):'],
+    ['🛣️', 'Параметр шляху', 'Частина адреси в фігурних дужках.', 'Номер квартири в адресі.', '/api/news/{news_id}  →  news_id = 169'],
+    ['❓', 'Параметр запиту (Query)', 'Усе після «?» в адресі. Query(...) додає правила.', 'Побажання до замовлення: «без цибулі, 2 порції».', '?q=гривн&limit=2\nq: str = Query(min_length=2)'],
+    ['📦', 'Тіло запиту', 'JSON, який клієнт надсилає в POST / PATCH. Описується Pydantic-моделлю.', 'Вміст конверта.', 'body: NewsPatch  ←  {"category": "Економіка"}'],
+    ['🛃', 'Pydantic-модель', 'Клас з полями і правилами. Читає текст → перевіряє → дає об’єкт. Не підходить — 422.', 'Митниця: пропускає лише те, що відповідає правилам.', 'class NewsPatch(BaseModel):\n    category: str | None = Field(None, min_length=2)'],
+    ['📤', 'response_model', 'Модель, через яку Pydantic пропускає відповідь: лише описані поля, у JSON.', 'Бланк відповіді: що в ньому є, те й отримає клієнт.', '@app.get(..., response_model=NewsOut)'],
+    ['🔌', 'Depends', '«Перед тим як викликати ендпоінт, виклич цю функцію і дай мені її результат».', 'Помічник, який перед роботою приносить працівнику потрібні інструменти.', 'repo: RepoDep        # FastAPI викличе get_repo()'],
+    ['🏷️', 'Annotated', 'Тип + примітка. Тип — для тебе і редактора, примітка (Depends, Query, Path) — для FastAPI.', 'Ярлик на коробці: що всередині і звідки взяти.', 'Annotated[NewsRow, Depends(get_news_or_404)]'],
+    ['⏸️', 'yield у залежності', 'До yield — «відкрити», після — «закрити». Ендпоінт працює посередині.', 'Відчинив двері → гість зайшов і вийшов → зачинив.', 'session = …; yield session; commit()'],
+    ['🗄️', 'Сесія', 'Робочий стіл одного запиту в базі: накопичує зміни, COMMIT зберігає, ROLLBACK скасовує.', 'Чернетка: поки не підписав — нічого не відправлено.', 'SessionDep = Annotated[AsyncSession, Depends(get_db)]'],
+    ['🚫', '404 / 422', '404 — такого немає. 422 — дані не пройшли перевірку Pydantic.', '404: «такої квартири немає». 422: «заповнено неправильно».', '404 {"detail": "новини 999 немає"}\n422 {"detail": [{"loc": ["body", "title"], …}]}'],
+  ];
+  el.classList.add('wide');
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Підсумок розділу</p>
+    <h2>Словник FastAPI простими словами</h2>
+    <p class="lead">Тринадцять слів, на яких тримається розділ. Натисни картку — побачиш аналогію і рядок з <code>news_hub</code>.</p>
+  </div>
+  <div class="cards">${W.map((w, i) => `<button type="button" class="card pickable" data-i="${i}"><h3>${w[0]} ${esc(w[1])}</h3><span>${esc(w[2])}</span><span class="fx"></span></button>`).join('')}</div>`;
+  $$('.card', el).forEach(c => c.onclick = () => {
+    const w = W[+c.dataset.i], open = c.classList.toggle('sel');
+    $('.fx', c).innerHTML = open ? `<span class="note">💡 ${esc(w[3])}</span><pre class="log" style="min-height:0;font-size:12px">${esc(w[4])}</pre>` : '';
+  });
 });
 
 /* 18. CREATE */
@@ -1238,18 +1764,18 @@ add('delete', 'CRUD крок за кроком', (el) => {
 /* 23. Увесь CRUD одним прогоном */
 add('crudall', 'CRUD крок за кроком', (el, ctx) => {
   const R = [
-    ['POST', '/api/news', '201 + новина з id', '422 — не пройшла NewsItem; 409 — такий url уже є', 'POST   201 {\'id\': 338, \'lang\': \'uk\', \'category\': \'Новини\', \'published_time\': \'14:00:00\'}'],
+    ['POST', '/api/news', '201 + новина з id', '422 — не пройшла NewsItem; 409 — такий url уже є', 'POST   201 {\'id\': 169, \'lang\': \'uk\', \'category\': \'Новини\', \'published_time\': \'14:00:00\'}'],
     ['POST', '/api/news (той самий url)', '—', '409', 'POST   409 {\'detail\': \'новина з url https://www.rbc.ua/ukr/news/nbu-rate-778.html уже є\'}'],
     ['PATCH', '/api/news/{news_id}', '200', '404, 422', 'PATCH  200 Економіка | НБУ залишив облікову ставку без змін'],
     ['GET', '/api/news/{news_id}', '200', '404', 'GET    Економіка'],
     ['DELETE', '/api/news/{news_id}', '204, без тіла', '404', "DELETE 204 ''"],
-    ['GET', '/api/news/{news_id} (після DELETE)', '—', '404', "GET    404 {'detail': 'новини 338 немає'}"],
+    ['GET', '/api/news/{news_id} (після DELETE)', '—', '404', "GET    404 {'detail': 'новини 169 немає'}"],
   ];
   el.innerHTML = `
   <div class="text">
     <p class="eyebrow">Повний CRUD</p>
     <h2>П’ять дій — п’ять правильних кодів</h2>
-    <p class="lead">Це справжній вивід уроку на PostgreSQL: створили, спробували дубль, змінили категорію, прочитали, видалили, перевірили. (id тут 338 — на PostgreSQL id «перескакують», дивись екран «Дірки в id».)</p>
+    <p class="lead">Це справжній вивід на SQLite (після збору знімка в базі 168 новин): створили, спробували дубль, змінили категорію, прочитали, видалили, перевірили.</p>
     <table class="tbl"><thead><tr><th>Код</th><th>Значення</th></tr></thead><tbody>
       <tr><td><span class="pill ok">201</span></td><td>створено, у тілі — новий ресурс</td></tr>
       <tr><td><span class="pill ok">204</span></td><td>виконано, тіла немає</td></tr>
@@ -1275,7 +1801,7 @@ add('crudall', 'CRUD крок за кроком', (el, ctx) => {
 /* 24. Alembic */
 add('alembic', 'Міграції і помилки', (el) => {
   const C = {
-    up: ['alembic upgrade head', 'INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.\nINFO  [alembic.runtime.migration] Will assume transactional DDL.\nINFO  [alembic.runtime.migration] Running upgrade  -> 0001, news table — таблиця новин агрегатора (урок 39)', 'Застосувати всі нові міграції. Alembic пише номер версії в таблицю <code>alembic_version</code> — та сама міграція двічі не застосується.'],
+    up: ['alembic upgrade head', 'INFO  [alembic.runtime.migration] Context impl SQLiteImpl.\nINFO  [alembic.runtime.migration] Will assume non-transactional DDL.\nINFO  [alembic.runtime.migration] Running upgrade  -> 0001, news table — таблиця новин агрегатора (крок 3)\n\n# потім, з DATABASE_URL=postgresql+asyncpg://…:\nINFO  [alembic.runtime.migration] Context impl PostgresqlImpl.', 'Застосувати всі нові міграції. Alembic пише номер версії в таблицю <code>alembic_version</code> — та сама міграція двічі не застосується.'],
     hist: ['alembic history', '<base> -> 0001 (head), news table — таблиця новин агрегатора (урок 39)', 'Ланцюг версій: від порожньої бази (<code>&lt;base&gt;</code>) до останньої (<code>head</code>).'],
     cur: ['alembic current', '0001 (head)', 'На якій версії зараз база. <code>(head)</code> — остання, міграцій попереду немає.'],
     sql: ['alembic upgrade head --sql', 'BEGIN;\n\nCREATE TABLE alembic_version (\n    version_num VARCHAR(32) NOT NULL,\n    CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)\n);\n\n-- Running upgrade  -> 0001\n\nCREATE TABLE news ( … UNIQUE (url) );\nCREATE INDEX ix_news_category ON news (category);\nCREATE INDEX ix_news_lang ON news (lang);\nCREATE INDEX ix_news_source ON news (source);\n\nINSERT INTO alembic_version (version_num) VALUES (\'0001\') …;\n\nCOMMIT;', '«Офлайн»-режим: показати SQL міграції, не чіпаючи бази. Зручно перевірити, що зробить міграція на продакшні.'],
@@ -1308,8 +1834,72 @@ add('alembic', 'Міграції і помилки', (el) => {
   });
 });
 
+/* 27. Типові помилки */
+add('mistakes', 'Міграції і помилки', (el) => {
+  const M = [
+    ['😴 Забув await', '<code>return repo.find(...)</code> без <code>await</code> повертає корутину, а не список.', 'Помилка серіалізації відповіді + <code>RuntimeWarning: coroutine … was never awaited</code>. Кожен метод репозиторію — <code>await</code>.'],
+    ['🔀 /search після /{news_id}', 'Маршрут <code>/api/news/{news_id}</code> оголошено вище за <code>/api/news/search</code>.', '«search» потрапляє в <code>news_id: int</code> → <b>422</b> int_parsing. Конкретні шляхи — <b>вище</b> за шляхи з параметром.'],
+    ['💥 Без flush у create', 'Лише <code>session.add(row)</code>, без <code>flush()</code>.', 'Дублікат виявиться аж при COMMIT у <code>get_db</code> — поза <code>try/except IntegrityError</code> → <b>500</b> замість 409.'],
+    ['🤥 Depends(get_db) без scope', 'На FastAPI ≥ 0.118 COMMIT іде після відповіді.', 'Клієнт отримує 201, а COMMIT може впасти. <code>Depends(get_db, scope="function")</code>.'],
+    ['🧨 SQL через f-рядок', '<code>text(f"SELECT … WHERE title LIKE \'%{q}%\'")</code>', 'SQL-ін’єкція. Вирази SQLAlchemy (<code>select().where()</code>) або <code>text()</code> з параметрами <code>:q</code>.'],
+    ['🧱 create_all замість міграцій', 'Додав стовпець у <code>NewsRow</code>, а таблиця вже існує.', '<code>create_all</code> її не змінить → «column news.summary does not exist». Нова міграція + <code>alembic upgrade head</code>.'],
+    ['🧽 PATCH без exclude_unset', '<code>body.model_dump()</code> — усі поля, і непередані теж.', 'Непередані поля стають <code>None</code> і затирають дані (або падають на <code>NOT NULL</code>).'],
+    ['🌍 Одна сесія на весь застосунок', 'Глобальна <code>session = SessionFactory()</code> на рівні модуля.', 'Запити ділять одну транзакцію: помилка одного відкочує зміни іншого. Сесія — <b>на запит</b>, через <code>get_db</code>.'],
+  ];
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Дебаг</p>
+    <h2>Вісім помилок, які роблять усі</h2>
+    <p class="lead">Натисни картку — побачиш симптом і виправлення. Більшість з них у тестах з одним користувачем не видно.</p>
+    <p class="tip blue">Як дебажити: увімкни <code>make_engine(echo=True)</code> — у консолі з’явиться кожен SQL з параметрами, <code>BEGIN</code>, <code>COMMIT</code> і <code>ROLLBACK</code>. Саме так отримано SQL у цій презентації.</p>
+  </div>
+  <div class="widget">
+    <div class="cards">${M.map((m, i) => `<button type="button" class="card pickable" data-i="${i}"><h3>${m[0]}</h3><span class="note">${m[1]}</span><span class="fix"></span></button>`).join('')}</div>
+  </div>`;
+  $$('.card.pickable', el).forEach(c => c.onclick = () => {
+    c.classList.toggle('sel');
+    $('.fix', c).innerHTML = c.classList.contains('sel') ? `<span class="note pop">✔ ${M[+c.dataset.i][2]}</span>` : '';
+  });
+});
+
+/* 29. Поглиблення: продакшн */
+add('production', 'Потім: PostgreSQL', (el) => {
+  el.innerHTML = `
+  <div class="text">
+    <p class="eyebrow">Від SQLite до PostgreSQL</p>
+    <h2>Той самий код — інша база</h2>
+    <p class="lead">Код ендпоінтів і репозиторію <b>не змінюється</b>. Змінюється лише <code>DATABASE_URL</code> і те, що навколо.</p>
+    <table class="tbl"><thead><tr><th>Спершу: SQLite</th><th>Потім: PostgreSQL</th></tr></thead><tbody>
+      <tr><td>SQLite <code>news_hub.db</code></td><td>PostgreSQL 16 (<code>docker compose up -d db</code>)</td></tr>
+      <tr><td>без <code>DATABASE_URL</code></td><td><code>DATABASE_URL</code> зі змінної середовища</td></tr>
+      <tr><td>—</td><td>пул: 10 + 20, <code>pool_pre_ping=True</code></td></tr>
+      <tr><td><code>alembic upgrade head</code> руками</td><td>перед кожним запуском нової версії</td></tr>
+      <tr><td>—</td><td><code>engine.dispose()</code> у <code>lifespan</code> при зупинці</td></tr>
+    </tbody></table>
+    <p class="note">Поглиблено: ${book('05_databases/transactions_and_uow/', 'Unit of Work')} — та сама ідея «одна транзакція», але для кількох репозиторіїв.</p>
+  </div>
+  <div class="widget">
+    <span class="wlabel">Тести на двох базах (приклад виводу з уроку)</span>
+    <pre class="log">$ pytest -q -p no:cacheprovider
+................................                  [100%]
+<span class="ok">32 passed in 0.93s</span>
+$ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_test \\
+  pytest -q -p no:cacheprovider
+................................                  [100%]
+<span class="ok">32 passed in 2.46s</span>
+$ mypy --strict news_hub
+<span class="ok">Success: no issues found in 9 source files</span></pre>
+    <p class="tip green"><code>tests/conftest.py</code> створює для кожного тесту окремий engine і порожні таблиці та підміняє <code>get_db</code>. Тести API — урок 42.</p>
+    <pre class="log" style="min-height:0"><span class="dim"># запуск з PostgreSQL</span>
+$ docker compose up -d db
+$ export DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub
+$ alembic upgrade head
+$ uvicorn news_hub.api:app --reload</pre>
+  </div>`;
+});
+
 /* 25. Гонка check-then-act */
-add('race', 'Міграції і помилки', (el, ctx) => {
+add('race', 'Потім: PostgreSQL', (el, ctx) => {
   const NAIVE = [
     ['A', 'SELECT id FROM news WHERE url = …  → немає'], ['B', 'SELECT id FROM news WHERE url = …  → немає'],
     ['A', 'session.add(NewsRow(…))  ×20'], ['B', 'session.add(NewsRow(…))  ×20'],
@@ -1353,7 +1943,7 @@ if exists is None:                 <span class="dim"># «такого url ще �
 });
 
 /* 26. Дірки в id */
-add('ids', 'Міграції і помилки', (el, ctx) => {
+add('ids', 'Потім: PostgreSQL', (el, ctx) => {
   const ST = [
     ['Перший збір', 'nextval → 1 … 168', 'вставлено 168', 'ok', 'PostgreSQL бере номер з лічильника (sequence) для кожного рядка. Усі url нові — вставлено 168.'],
     ['Другий збір, рядок 1', 'nextval → 169', 'url уже є → DO NOTHING', 'bad', 'Номер береться <b>до</b> перевірки <code>UNIQUE</code>. Рядок пропущено — номер 169 «згорів».'],
@@ -1388,34 +1978,6 @@ add('ids', 'Міграції і помилки', (el, ctx) => {
   $('#b', el).onclick = () => { ctx.run++; i--; show(); };
   $('#f', el).onclick = () => { ctx.run++; i++; show(); };
   show();
-});
-
-/* 27. Типові помилки */
-add('mistakes', 'Міграції і помилки', (el) => {
-  const M = [
-    ['😴 Забув await', '<code>return repo.find(...)</code> без <code>await</code> повертає корутину, а не список.', 'Помилка серіалізації відповіді + <code>RuntimeWarning: coroutine … was never awaited</code>. Кожен метод репозиторію — <code>await</code>.'],
-    ['🔀 /search після /{news_id}', 'Маршрут <code>/api/news/{news_id}</code> оголошено вище за <code>/api/news/search</code>.', '«search» потрапляє в <code>news_id: int</code> → <b>422</b> int_parsing. Конкретні шляхи — <b>вище</b> за шляхи з параметром.'],
-    ['💥 Без flush у create', 'Лише <code>session.add(row)</code>, без <code>flush()</code>.', 'Дублікат виявиться аж при COMMIT у <code>get_db</code> — поза <code>try/except IntegrityError</code> → <b>500</b> замість 409.'],
-    ['🤥 Depends(get_db) без scope', 'На FastAPI ≥ 0.118 COMMIT іде після відповіді.', 'Клієнт отримує 201, а COMMIT може впасти. <code>Depends(get_db, scope="function")</code>.'],
-    ['🧨 SQL через f-рядок', '<code>text(f"SELECT … WHERE title LIKE \'%{q}%\'")</code>', 'SQL-ін’єкція. Вирази SQLAlchemy (<code>select().where()</code>) або <code>text()</code> з параметрами <code>:q</code>.'],
-    ['🧱 create_all замість міграцій', 'Додав стовпець у <code>NewsRow</code>, а таблиця вже існує.', '<code>create_all</code> її не змінить → «column news.summary does not exist». Нова міграція + <code>alembic upgrade head</code>.'],
-    ['🧽 PATCH без exclude_unset', '<code>body.model_dump()</code> — усі поля, і непередані теж.', 'Непередані поля стають <code>None</code> і затирають дані (або падають на <code>NOT NULL</code>).'],
-    ['🌍 Одна сесія на весь застосунок', 'Глобальна <code>session = SessionFactory()</code> на рівні модуля.', 'Запити ділять одну транзакцію: помилка одного відкочує зміни іншого. Сесія — <b>на запит</b>, через <code>get_db</code>.'],
-  ];
-  el.innerHTML = `
-  <div class="text">
-    <p class="eyebrow">Дебаг</p>
-    <h2>Вісім помилок, які роблять усі</h2>
-    <p class="lead">Натисни картку — побачиш симптом і виправлення. Більшість з них у тестах з одним користувачем не видно.</p>
-    <p class="tip blue">Як дебажити: увімкни <code>make_engine(echo=True)</code> — у консолі з’явиться кожен SQL з параметрами, <code>BEGIN</code>, <code>COMMIT</code> і <code>ROLLBACK</code>. Саме так отримано SQL у цій презентації.</p>
-  </div>
-  <div class="widget">
-    <div class="cards">${M.map((m, i) => `<button type="button" class="card pickable" data-i="${i}"><h3>${m[0]}</h3><span class="note">${m[1]}</span><span class="fix"></span></button>`).join('')}</div>
-  </div>`;
-  $$('.card.pickable', el).forEach(c => c.onclick = () => {
-    c.classList.toggle('sel');
-    $('.fix', c).innerHTML = c.classList.contains('sel') ? `<span class="note pop">✔ ${M[+c.dataset.i][2]}</span>` : '';
-  });
 });
 
 /* 28. Поглиблення: N+1 в async */
@@ -1453,42 +2015,6 @@ add('nplus1', 'Поглиблення', (el) => {
   };
   $$('.t', el).forEach(b => b.onclick = () => { mode = b.dataset.k; draw(); });
   $('#n', el).oninput = draw; draw();
-});
-
-/* 29. Поглиблення: продакшн */
-add('production', 'Поглиблення', (el) => {
-  el.innerHTML = `
-  <div class="text">
-    <p class="eyebrow">Поглиблення · продакшн</p>
-    <h2>Той самий код — інша база</h2>
-    <p class="lead">Код ендпоінтів і репозиторію <b>не змінюється</b>. Змінюється лише <code>DATABASE_URL</code> і те, що навколо.</p>
-    <table class="tbl"><thead><tr><th>Урок / ноутбук</th><th>Сервер</th></tr></thead><tbody>
-      <tr><td>SQLite <code>news_hub.db</code></td><td>PostgreSQL 16 (<code>docker compose up -d db</code>)</td></tr>
-      <tr><td>без <code>DATABASE_URL</code></td><td><code>DATABASE_URL</code> зі змінної середовища</td></tr>
-      <tr><td>—</td><td>пул: 10 + 20, <code>pool_pre_ping=True</code></td></tr>
-      <tr><td><code>alembic upgrade head</code> руками</td><td>перед кожним запуском нової версії</td></tr>
-      <tr><td>—</td><td><code>engine.dispose()</code> у <code>lifespan</code> при зупинці</td></tr>
-    </tbody></table>
-    <p class="note">Поглиблено: ${book('05_databases/transactions_and_uow/', 'Unit of Work')} — та сама ідея «одна транзакція», але для кількох репозиторіїв.</p>
-  </div>
-  <div class="widget">
-    <span class="wlabel">Тести на двох базах (приклад виводу з уроку)</span>
-    <pre class="log">$ pytest -q -p no:cacheprovider
-................................                  [100%]
-<span class="ok">32 passed in 0.93s</span>
-$ TEST_DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub_test \\
-  pytest -q -p no:cacheprovider
-................................                  [100%]
-<span class="ok">32 passed in 2.46s</span>
-$ mypy --strict news_hub
-<span class="ok">Success: no issues found in 9 source files</span></pre>
-    <p class="tip green"><code>tests/conftest.py</code> створює для кожного тесту окремий engine і порожні таблиці та підміняє <code>get_db</code>. Тести API — урок 42.</p>
-    <pre class="log" style="min-height:0"><span class="dim"># запуск з PostgreSQL</span>
-$ docker compose up -d db
-$ export DATABASE_URL=postgresql+asyncpg://news:news@localhost:5432/news_hub
-$ alembic upgrade head
-$ uvicorn news_hub.api:app --reload</pre>
-  </div>`;
 });
 
 /* 30. Що далі */

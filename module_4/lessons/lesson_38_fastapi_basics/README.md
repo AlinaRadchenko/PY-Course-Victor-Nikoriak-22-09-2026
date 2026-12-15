@@ -1,7 +1,8 @@
 # Урок 38. FastAPI basics + Postman + OpenAPI
 
-У папці три речі:
+У папці чотири речі. **Починай з першої.**
 
+- [`fastapi_start/`](fastapi_start/README.md) — FastAPI з нуля для новачка: 12 кроків від «Привіт, FastAPI» до маленького CRUD-проєкту нотаток з кількох файлів;
 - [`news_hub/`](news_hub/README.md) — крок 2 новинного агрегатора: перший FastAPI-застосунок курсу (інструкція — в його README);
 - [`fastapi_demo/`](fastapi_demo/README.md) — сервер «async чи blocking: що витримає сервер» з бенчмарком;
 - `bridge_drf_vs_fastapi.py` — міст з уроку 36: ті самі HTTP-запити до DRF і до FastAPI. Цей README — про нього.
@@ -20,10 +21,10 @@
 
 | Файл | Роль |
 |---|---|
+| [`fastapi_start/`](fastapi_start/README.md) | **Почни тут.** 12 кроків: hello → кілька ендпоінтів → параметри шляху й запиту → 404 → POST → response_model → CRUD → валідація й /docs → залежності (Depends) і їх ланцюжок → проєкт з файлів |
 | `bridge_drf_vs_fastapi.py` | Скорочені API нотаток на FastAPI (3 ендпоінти) і на DRF (ViewSet без бази й входу); п'ять однакових запитів до обох через тестові клієнти, статуси й тіла — поруч |
 | [`news_hub/`](news_hub/README.md) | Новинний агрегатор, крок 2: FastAPI-застосунок, Postman-колекція, тести |
 | [`fastapi_demo/`](fastapi_demo/README.md) | async vs blocking: 8 ендпоінтів, `load_test.py`, Streamlit-панель |
-| `note_lesson_38_fastapi.ipynb` | Ноутбук уроку (з розв'язками); `…_student.ipynb` — без розв'язків |
 | `Як працює FastAPI.html` | Презентація — відкрий у браузері |
 
 Ендпоінти FastAPI в мості (описані для Swagger, хоча скрипт викликає їх без сервера):
