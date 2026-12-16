@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>map, filter, zip, enumerate, reversed — класи Python модуля 2</title><style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1f2328;--muted:#6a737d;--line:#d0d7de;--mut:#d9480f;--new:#2b8a3e;--info:#1c6ed6;--create:#6741d9;--none:#c92a2a}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:#1c6ed6}code,.mono,pre{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.92em}
+header{padding:16px 28px 6px}.crumbs{font-size:13.5px;color:var(--muted)}.crumbs a{text-decoration:none}
+h1{margin:6px 0 4px;font-size:26px}h2{font-size:18px;margin:22px 0 8px}.wrap{padding:0 28px 40px;max-width:1180px}
+.fam{display:inline-block;color:#fff;border-radius:12px;padding:1px 10px;font-size:12.5px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0}
+.lead{font-size:16px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.box{border-radius:8px;padding:10px 14px;font-size:14.5px}.box.when{background:#ebfbee;border:1px solid #b2f2bb}.box.trap{background:#fff5f5;border:1px solid #ffc9c9}
+.box b.t{display:block;margin-bottom:2px}
+.chain{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.chain .step{padding:2px 9px;border-radius:6px;background:#eef4ff;border:1px solid #bac8ff;text-decoration:none;color:inherit}
+.chain .step.me{background:#4c6ef5;color:#fff;border-color:#4c6ef5;font-weight:700}.chain .arrow{color:var(--muted)}
+.chip{display:inline-block;margin:2px 4px 2px 0;padding:1px 8px;border-radius:6px;background:#f1f3f5;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.tag{display:inline-block;padding:0 7px;border-radius:10px;font-size:12px;color:#fff;font-weight:600;white-space:nowrap}
+.tag.mut{background:var(--mut)}.tag.new{background:var(--new)}.tag.info{background:var(--info)}.tag.create{background:var(--create)}.tag.none{background:var(--none)}
+.m{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden;background:#fff}
+.m-head{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#f8f9fa;border-bottom:1px solid var(--line)}
+.m-head code{font-size:15px;font-weight:700}.m-body{padding:10px 14px}.m-body p{margin:0 0 8px}
+.ex{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:900px){.ex{grid-template-columns:1fr}}
+pre{margin:0;border-radius:8px;padding:9px 12px;white-space:pre-wrap;word-break:break-word;font-size:13.5px}
+pre.code{background:#f6f8fa;border:1px solid #eaecef}pre.out{background:#1e1e1e;color:#e6e6e6}pre.out.err{color:#ff8787}
+.lbl{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.why{margin-top:8px;padding:8px 12px;background:#fff9db;border-left:4px solid #fab005;border-radius:6px;font-size:14.5px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:22px;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);align-items:center}
+.ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ov .famcard{border:1px solid var(--line);border-top:5px solid var(--c);border-radius:10px;background:#fff;padding:10px 12px}
+.ov .famcard h3{margin:0;font-size:15.5px}.ov .famcard .sub{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.ov a.cl{display:inline-block;margin:3px 4px 3px 0;padding:2px 9px;border-radius:7px;border:1px solid var(--c);color:var(--ink);text-decoration:none;font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#fff}
+.ov a.cl:hover{background:var(--c);color:#fff}.ov a.own{font-family:inherit;border-style:dashed}
+</style></head>
+<body><header>
+<div class="crumbs"><a href="../classes_object_map.html">🧠 Карта класів</a> › <a href="../classes_object_map.html#groups">групування</a> › <span class="fam" style="background:#d6336c">Ітерація</span></div>
+<h1><code>map, filter, zip, enumerate, reversed</code></h1>
+</header><div class="wrap">
+<div class="card"><p class="lead">Вбудовані <b>ліниві</b> ітератори: нічого не обчислюють, поки їх не обходять. Усі одноразові.</p>
+<div class="grid2"><div class="box when"><b class="t">Коли брати</b>Перетворити, відфільтрувати, склеїти, пронумерувати — без проміжних списків.</div><div class="box trap"><b class="t">⚠ Пастка</b>Після <code>list(m)</code> об'єкт <code>map</code> порожній. І <code>zip</code> мовчки обрізає до найкоротшого.</div></div></div>
+<h2>Місце в ієрархії</h2>
+<div class="card"><div class="lbl">порядок пошуку методів — <code>__mro__</code></div><div class="chain"><span class="step me">map</span><span class="arrow">→</span><a class="step" href="object.html">object</a></div>
+<div class="lbl" style="margin-top:10px">виконує протоколи <code>collections.abc</code> (перевірено <code>issubclass</code>)</div><span class="chip">Iterable</span><span class="chip">Iterator</span><span class="chip">Hashable</span></div>
+<h2>Методи і приклади</h2>
+<div class="legend">Що метод робить: <span class="tag mut">змінює</span> сам об'єкт <span class="tag new">нове</span> повертає новий <span class="tag info">дані</span> лише читає / відповідає <span class="tag create">створення</span> створює <span class="tag none">помилка / пастка</span> показує помилку або пастку; червоний вивід — виняток</div>
+
+
+<div class="m"><div class="m-head"><code>map(f, it)</code><span class="tag new">нове</span></div>
+<div class="m-body"><p>Застосувати функцію.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">list(map(str.upper, [&#x27;кава&#x27;, &#x27;чай&#x27;]))</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">[&#x27;КАВА&#x27;, &#x27;ЧАЙ&#x27;]</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> <code>map</code> застосував <code>str.upper</code> до кожного елемента. <code>list</code> потрібен, щоб побачити результат: сам <code>map</code> лінивий.</div></div></div>
+<div class="m"><div class="m-head"><code>filter(f, it)</code><span class="tag new">нове</span></div>
+<div class="m-body"><p>Лишити ті, для яких f правдива.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">list(filter(None, [0, 540, &#x27;&#x27;, &#x27;чай&#x27;]))</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">[540, &#x27;чай&#x27;]</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> З <code>None</code> замість функції <code>filter</code> лишає лише правдиві значення: 0 і <code>''</code> відкинуто.</div></div></div>
+<div class="m"><div class="m-head"><code>zip(a, b)</code><span class="tag new">нове</span></div>
+<div class="m-body"><p>Пари; обрізає до коротшого.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">list(zip([1, 2, 3], &#x27;аб&#x27;))</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">[(1, &#x27;а&#x27;), (2, &#x27;б&#x27;)]</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> У другій послідовності лише 2 літери, тому <code>zip</code> мовчки зупинився після двох пар, а 3 загубилося.</div></div></div>
+<div class="m"><div class="m-head"><code>zip(strict=True)</code><span class="tag none">помилка / пастка</span></div>
+<div class="m-body"><p>Помилка, якщо довжини різні.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">list(zip([1, 2], &#x27;а&#x27;, strict=True))</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out err">ValueError: zip() argument 2 is shorter than argument 1</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> З <code>strict=True</code> різна довжина — це помилка. Так дані не губляться тихо.</div></div></div>
+<div class="m"><div class="m-head"><code>enumerate(it, start)</code><span class="tag new">нове</span></div>
+<div class="m-body"><p>Номер + елемент.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">list(enumerate([&#x27;кава&#x27;, &#x27;чай&#x27;], start=1))</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">[(1, &#x27;кава&#x27;), (2, &#x27;чай&#x27;)]</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> <code>enumerate</code> додав номер до кожного елемента, починаючи з 1.</div></div></div>
+<div class="m"><div class="m-head"><code>reversed(seq)</code><span class="tag new">нове</span></div>
+<div class="m-body"><p>Обхід з кінця.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">list(reversed([1, 2, 3]))</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">[3, 2, 1]</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> <code>reversed</code> іде з кінця, не копіюючи список.</div></div></div>
+<div class="m"><div class="m-head"><code>одноразовість</code><span class="tag info">дані</span></div>
+<div class="m-body"><p>Друге використання порожнє.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">m = map(int, &#x27;12&#x27;)
+sum(m), sum(m)</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">(3, 0)</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> Перший <code>sum</code> вичерпав <code>map</code>: 1 + 2 = 3. Другий отримав порожній ітератор, тому 0.</div></div></div>
+<h2>Де в курсі</h2><div class="card"><a href="../../../lessons/lesson_19_functions_first_class/note_lesson_19_functions_first_class.ipynb">урок 19 — функції як об&#x27;єкти</a> · <a href="../../../lessons/lesson_25_iterators_advanced/note_lesson_25_iterators_advanced.ipynb">урок 25 — ітератори і генератори</a></div>
+<h2>Схожі класи</h2><div class="card"><a class="chip" href="Iterator.html">Iterator (collections.abc)</a> <a class="chip" href="itertools.html">itertools</a></div>
+<div class="nav"><a href="list_iterator.html">← list_iterator (iter(list))</a><a href="../classes_object_map.html#groups">усі класи</a><a href="itertools.html">itertools →</a></div>
+<p class="muted" style="font-size:12.5px;margin-top:18px">Вивід згенеровано запуском прикладів на Python 3.12.3 (<code>classes/build_pages.py</code>). Адреси в пам'яті замінено на <code>0x…</code>.</p>
+</div></body></html>

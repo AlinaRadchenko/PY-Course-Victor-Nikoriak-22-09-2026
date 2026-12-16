@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>method (bound method) — класи Python модуля 2</title><style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1f2328;--muted:#6a737d;--line:#d0d7de;--mut:#d9480f;--new:#2b8a3e;--info:#1c6ed6;--create:#6741d9;--none:#c92a2a}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:#1c6ed6}code,.mono,pre{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.92em}
+header{padding:16px 28px 6px}.crumbs{font-size:13.5px;color:var(--muted)}.crumbs a{text-decoration:none}
+h1{margin:6px 0 4px;font-size:26px}h2{font-size:18px;margin:22px 0 8px}.wrap{padding:0 28px 40px;max-width:1180px}
+.fam{display:inline-block;color:#fff;border-radius:12px;padding:1px 10px;font-size:12.5px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0}
+.lead{font-size:16px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.box{border-radius:8px;padding:10px 14px;font-size:14.5px}.box.when{background:#ebfbee;border:1px solid #b2f2bb}.box.trap{background:#fff5f5;border:1px solid #ffc9c9}
+.box b.t{display:block;margin-bottom:2px}
+.chain{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.chain .step{padding:2px 9px;border-radius:6px;background:#eef4ff;border:1px solid #bac8ff;text-decoration:none;color:inherit}
+.chain .step.me{background:#4c6ef5;color:#fff;border-color:#4c6ef5;font-weight:700}.chain .arrow{color:var(--muted)}
+.chip{display:inline-block;margin:2px 4px 2px 0;padding:1px 8px;border-radius:6px;background:#f1f3f5;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.tag{display:inline-block;padding:0 7px;border-radius:10px;font-size:12px;color:#fff;font-weight:600;white-space:nowrap}
+.tag.mut{background:var(--mut)}.tag.new{background:var(--new)}.tag.info{background:var(--info)}.tag.create{background:var(--create)}.tag.none{background:var(--none)}
+.m{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden;background:#fff}
+.m-head{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#f8f9fa;border-bottom:1px solid var(--line)}
+.m-head code{font-size:15px;font-weight:700}.m-body{padding:10px 14px}.m-body p{margin:0 0 8px}
+.ex{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:900px){.ex{grid-template-columns:1fr}}
+pre{margin:0;border-radius:8px;padding:9px 12px;white-space:pre-wrap;word-break:break-word;font-size:13.5px}
+pre.code{background:#f6f8fa;border:1px solid #eaecef}pre.out{background:#1e1e1e;color:#e6e6e6}pre.out.err{color:#ff8787}
+.lbl{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.why{margin-top:8px;padding:8px 12px;background:#fff9db;border-left:4px solid #fab005;border-radius:6px;font-size:14.5px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:22px;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);align-items:center}
+.ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ov .famcard{border:1px solid var(--line);border-top:5px solid var(--c);border-radius:10px;background:#fff;padding:10px 12px}
+.ov .famcard h3{margin:0;font-size:15.5px}.ov .famcard .sub{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.ov a.cl{display:inline-block;margin:3px 4px 3px 0;padding:2px 9px;border-radius:7px;border:1px solid var(--c);color:var(--ink);text-decoration:none;font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#fff}
+.ov a.cl:hover{background:var(--c);color:#fff}.ov a.own{font-family:inherit;border-style:dashed}
+</style></head>
+<body><header>
+<div class="crumbs"><a href="../classes_object_map.html">🧠 Карта класів</a> › <a href="../classes_object_map.html#groups">групування</a> › <span class="fam" style="background:#ae3ec9">Усе, що викликається</span></div>
+<h1><code>method (bound method)</code></h1>
+</header><div class="wrap">
+<div class="card"><p class="lead">Функція, прив'язана до об'єкта. <code>rex.speak</code> — це пара (<code>__func__</code>, <code>__self__</code>); при виклику Python підставляє <code>__self__</code> першим аргументом (<code>self</code>).</p>
+<div class="grid2"><div class="box when"><b class="t">Коли брати</b>Щоразу, коли пишеш <code>obj.method(...)</code>.</div><div class="box trap"><b class="t">⚠ Пастка</b><code>Class.method</code> — ще звичайна функція; без об'єкта <code>self</code> треба передати вручну.</div></div></div>
+<h2>Місце в ієрархії</h2>
+<div class="card"><div class="lbl">порядок пошуку методів — <code>__mro__</code></div><div class="chain"><span class="step">method-wrapper</span><span class="arrow">→</span><a class="step" href="object.html">object</a></div>
+<div class="lbl" style="margin-top:10px">виконує протоколи <code>collections.abc</code> (перевірено <code>issubclass</code>)</div><span class="chip">Hashable</span><span class="chip">Callable</span></div>
+<h2>Методи і приклади</h2>
+<div class="legend">Що метод робить: <span class="tag mut">змінює</span> сам об'єкт <span class="tag new">нове</span> повертає новий <span class="tag info">дані</span> лише читає / відповідає <span class="tag create">створення</span> створює <span class="tag none">помилка / пастка</span> показує помилку або пастку; червоний вивід — виняток</div>
+<div class="card"><div class="lbl">спільний код для прикладів на цій сторінці</div><pre class="code">class Dog:
+    def __init__(self, name): self.name = name
+    def speak(self): return f&#x27;{self.name}: гав&#x27;
+rex = Dog(&#x27;Рекс&#x27;)</pre></div>
+
+<div class="m"><div class="m-head"><code>type</code><span class="tag info">дані</span></div>
+<div class="m-body"><p>Через об'єкт — method, через клас — function.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">type(rex.speak).__name__, type(Dog.speak).__name__</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">(&#x27;method&#x27;, &#x27;function&#x27;)</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> Через об'єкт (<code>rex.speak</code>) виходить прив'язаний метод. Через клас (<code>Dog.speak</code>) — звичайна функція.</div></div></div>
+<div class="m"><div class="m-head"><code>__self__ / __func__</code><span class="tag info">дані</span></div>
+<div class="m-body"><p>З чого складається метод.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">rex.speak.__self__ is rex, rex.speak.__func__ is Dog.speak</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">(True, True)</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> Метод складається з двох частин: об'єкт (<code>__self__</code>) і функція з класу (<code>__func__</code>).</div></div></div>
+<div class="m"><div class="m-head"><code>виклик</code><span class="tag info">дані</span></div>
+<div class="m-body"><p>Два рівнозначні записи.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">rex.speak(), Dog.speak(rex)</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">(&#x27;Рекс: гав&#x27;, &#x27;Рекс: гав&#x27;)</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> Ці записи рівнозначні: <code>rex.speak()</code> сам підставляє <code>rex</code> як <code>self</code>.</div></div></div>
+<div class="m"><div class="m-head"><code>метод як значення</code><span class="tag info">дані</span></div>
+<div class="m-body"><p>Можна передати далі — він пам'ятає об'єкт.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">f = rex.speak
+f()</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">&#x27;Рекс: гав&#x27;</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> Метод можна зберегти в змінну. Він пам'ятає свій об'єкт, тому <code>f()</code> працює без <code>rex</code>.</div></div></div>
+<h2>Де в курсі</h2><div class="card"><a href="../../../lessons/lesson_20_classes_namespace/note_lesson_20_classes.ipynb">урок 20 — класи</a> · <a href="../../../lessons/lesson_20_classes_namespace/classes_mental_model.md">ментальна модель класів</a></div>
+<h2>Схожі класи</h2><div class="card"><a class="chip" href="function.html">function</a> <a class="chip" href="classmethod.html">classmethod</a> <a class="chip" href="staticmethod.html">staticmethod</a></div>
+<div class="nav"><a href="function.html">← function</a><a href="../classes_object_map.html#groups">усі класи</a><a href="builtin_function_or_method.html">builtin_function_or_method →</a></div>
+<p class="muted" style="font-size:12.5px;margin-top:18px">Вивід згенеровано запуском прикладів на Python 3.12.3 (<code>classes/build_pages.py</code>). Адреси в пам'яті замінено на <code>0x…</code>.</p>
+</div></body></html>

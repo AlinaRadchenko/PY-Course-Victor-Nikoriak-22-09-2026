@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>type — класи Python модуля 2</title><style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1f2328;--muted:#6a737d;--line:#d0d7de;--mut:#d9480f;--new:#2b8a3e;--info:#1c6ed6;--create:#6741d9;--none:#c92a2a}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:#1c6ed6}code,.mono,pre{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.92em}
+header{padding:16px 28px 6px}.crumbs{font-size:13.5px;color:var(--muted)}.crumbs a{text-decoration:none}
+h1{margin:6px 0 4px;font-size:26px}h2{font-size:18px;margin:22px 0 8px}.wrap{padding:0 28px 40px;max-width:1180px}
+.fam{display:inline-block;color:#fff;border-radius:12px;padding:1px 10px;font-size:12.5px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:12px 0}
+.lead{font-size:16px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.box{border-radius:8px;padding:10px 14px;font-size:14.5px}.box.when{background:#ebfbee;border:1px solid #b2f2bb}.box.trap{background:#fff5f5;border:1px solid #ffc9c9}
+.box b.t{display:block;margin-bottom:2px}
+.chain{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.chain .step{padding:2px 9px;border-radius:6px;background:#eef4ff;border:1px solid #bac8ff;text-decoration:none;color:inherit}
+.chain .step.me{background:#4c6ef5;color:#fff;border-color:#4c6ef5;font-weight:700}.chain .arrow{color:var(--muted)}
+.chip{display:inline-block;margin:2px 4px 2px 0;padding:1px 8px;border-radius:6px;background:#f1f3f5;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.tag{display:inline-block;padding:0 7px;border-radius:10px;font-size:12px;color:#fff;font-weight:600;white-space:nowrap}
+.tag.mut{background:var(--mut)}.tag.new{background:var(--new)}.tag.info{background:var(--info)}.tag.create{background:var(--create)}.tag.none{background:var(--none)}
+.m{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden;background:#fff}
+.m-head{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#f8f9fa;border-bottom:1px solid var(--line)}
+.m-head code{font-size:15px;font-weight:700}.m-body{padding:10px 14px}.m-body p{margin:0 0 8px}
+.ex{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:900px){.ex{grid-template-columns:1fr}}
+pre{margin:0;border-radius:8px;padding:9px 12px;white-space:pre-wrap;word-break:break-word;font-size:13.5px}
+pre.code{background:#f6f8fa;border:1px solid #eaecef}pre.out{background:#1e1e1e;color:#e6e6e6}pre.out.err{color:#ff8787}
+.lbl{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.why{margin-top:8px;padding:8px 12px;background:#fff9db;border-left:4px solid #fab005;border-radius:6px;font-size:14.5px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:22px;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted);align-items:center}
+.ov{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ov .famcard{border:1px solid var(--line);border-top:5px solid var(--c);border-radius:10px;background:#fff;padding:10px 12px}
+.ov .famcard h3{margin:0;font-size:15.5px}.ov .famcard .sub{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.ov a.cl{display:inline-block;margin:3px 4px 3px 0;padding:2px 9px;border-radius:7px;border:1px solid var(--c);color:var(--ink);text-decoration:none;font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#fff}
+.ov a.cl:hover{background:var(--c);color:#fff}.ov a.own{font-family:inherit;border-style:dashed}
+</style></head>
+<body><header>
+<div class="crumbs"><a href="../classes_object_map.html">🧠 Карта класів</a> › <a href="../classes_object_map.html#groups">групування</a> › <span class="fam" style="background:#0ca678">Основа</span></div>
+<h1><code>type</code></h1>
+</header><div class="wrap">
+<div class="card"><p class="lead">Клас усіх класів (метаклас). <code>int</code>, <code>list</code> і твій <code>Order</code> — це об'єкти класу <code>type</code>. Коли пишеш <code>Order(...)</code>, працює <code>type.__call__</code>: він викликає <code>__new__</code>, потім <code>__init__</code>.</p>
+<div class="grid2"><div class="box when"><b class="t">Коли брати</b>Щоб дізнатися клас об'єкта (<code>type(x)</code>) або порядок пошуку методів (<code>X.__mro__</code>).</div><div class="box trap"><b class="t">⚠ Пастка</b>Для перевірки «чи це число» бери <code>isinstance(x, int)</code>, а не <code>type(x) == int</code>: друге не враховує підкласи (<code>bool</code>).</div></div></div>
+<h2>Місце в ієрархії</h2>
+<div class="card"><div class="lbl">порядок пошуку методів — <code>__mro__</code></div><div class="chain"><span class="step me">type</span><span class="arrow">→</span><a class="step" href="object.html">object</a></div>
+<div class="lbl" style="margin-top:10px">виконує протоколи <code>collections.abc</code> (перевірено <code>issubclass</code>)</div><span class="chip">Hashable</span><span class="chip">Callable</span></div>
+<h2>Методи і приклади</h2>
+<div class="legend">Що метод робить: <span class="tag mut">змінює</span> сам об'єкт <span class="tag new">нове</span> повертає новий <span class="tag info">дані</span> лише читає / відповідає <span class="tag create">створення</span> створює <span class="tag none">помилка / пастка</span> показує помилку або пастку; червоний вивід — виняток</div>
+<div class="card"><div class="lbl">спільний код для прикладів на цій сторінці</div><pre class="code">class Animal: pass
+class Dog(Animal): pass</pre></div>
+
+<div class="m"><div class="m-head"><code>type(obj)</code><span class="tag info">дані</span></div>
+<div class="m-body"><p>Повертає клас об'єкта.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">type(5), type(&#x27;a&#x27;), type(Dog())</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">(&lt;class &#x27;int&#x27;&gt;, &lt;class &#x27;str&#x27;&gt;, &lt;class &#x27;__main__.Dog&#x27;&gt;)</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> <code>type(x)</code> повертає клас об'єкта. Для числа це <code>int</code>, для рядка <code>str</code>, для <code>Dog()</code> — наш клас <code>Dog</code> з модуля <code>__main__</code>.</div></div></div>
+<div class="m"><div class="m-head"><code>type(cls)</code><span class="tag info">дані</span></div>
+<div class="m-body"><p>Клас класу — завжди <code>type</code>.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">type(int), type(Dog), type(type)</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">(&lt;class &#x27;type&#x27;&gt;, &lt;class &#x27;type&#x27;&gt;, &lt;class &#x27;type&#x27;&gt;)</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> Класи теж об'єкти, і клас у них один — <code>type</code>. Навіть <code>type(type)</code> — це <code>type</code>: на ньому ланцюжок замикається.</div></div></div>
+<div class="m"><div class="m-head"><code>__mro__</code><span class="tag info">дані</span></div>
+<div class="m-body"><p>Порядок, у якому Python шукає методи.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">[c.__name__ for c in Dog.__mro__]</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">[&#x27;Dog&#x27;, &#x27;Animal&#x27;, &#x27;object&#x27;]</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> MRO — порядок, у якому Python шукає атрибут: спочатку <code>Dog</code>, потім батько <code>Animal</code>, нарешті <code>object</code>.</div></div></div>
+<div class="m"><div class="m-head"><code>__bases__</code><span class="tag info">дані</span></div>
+<div class="m-body"><p>Безпосередні батьки.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">Dog.__bases__</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">(&lt;class &#x27;__main__.Animal&#x27;&gt;,)</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> <code>__bases__</code> показує лише безпосередніх батьків — тих, що написані в дужках у <code>class Dog(Animal)</code>.</div></div></div>
+<div class="m"><div class="m-head"><code>__call__(cls, …)</code><span class="tag create">створення</span></div>
+<div class="m-body"><p>Те, що відбувається при <code>Клас(...)</code>: <code>__new__</code> + <code>__init__</code>.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">type.__call__(Dog).__class__.__name__</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">&#x27;Dog&#x27;</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> Запис <code>Dog()</code> — це насправді <code>type.__call__(Dog)</code>. Він створив об'єкт (через <code>__new__</code> і <code>__init__</code>), і клас цього об'єкта — <code>Dog</code>.</div></div></div>
+<div class="m"><div class="m-head"><code>type(name, bases, ns)</code><span class="tag create">створення</span></div>
+<div class="m-body"><p>Створює клас «вручну» — так само, як оператор <code>class</code>.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">Cat = type(&#x27;Cat&#x27;, (Animal,), {&#x27;sound&#x27;: &#x27;мяу&#x27;})
+Cat.sound, Cat.__mro__[1].__name__</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">(&#x27;мяу&#x27;, &#x27;Animal&#x27;)</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> Оператор <code>class</code> — це скорочення для <code>type(ім'я, батьки, словник)</code>. Ми створили клас <code>Cat</code> без слова <code>class</code>: атрибут <code>sound</code> узявся зі словника, батько — <code>Animal</code>.</div></div></div>
+<div class="m"><div class="m-head"><code>__subclasses__()</code><span class="tag info">дані</span></div>
+<div class="m-body"><p>Прямі нащадки класу.</p>
+<div class="ex"><div><div class="lbl">код</div><pre class="code">[c.__name__ for c in Animal.__subclasses__()]</pre></div>
+<div><div class="lbl">вивід Python</div><pre class="out">[&#x27;Dog&#x27;]</pre></div></div>
+<div class="why"><b>Що сталося і чому.</b> Клас пам'ятає своїх прямих нащадків. Цим користуються бібліотеки, щоб знайти всі «плагіни» певного типу.</div></div></div>
+<h2>Де в курсі</h2><div class="card"><a href="../../../lessons/lesson_20_classes_namespace/classes_mental_model.md">ментальна модель класів</a> · <a href="../../../lessons/lesson_21_inheritance_polymorphism/note_lesson_21_inheritance.ipynb">урок 21 — успадкування</a></div>
+<h2>Схожі класи</h2><div class="card"><a class="chip" href="object.html">object</a> <a class="chip" href="metaclass.html">метаклас (class X(metaclass=…))</a> <a class="chip" href="ABC.html">abc.ABC, ABCMeta і @abstractmethod</a></div>
+<div class="nav"><a href="object.html">← object</a><a href="../classes_object_map.html#groups">усі класи</a><a href="NoneType.html">NoneType (None) →</a></div>
+<p class="muted" style="font-size:12.5px;margin-top:18px">Вивід згенеровано запуском прикладів на Python 3.12.3 (<code>classes/build_pages.py</code>). Адреси в пам'яті замінено на <code>0x…</code>.</p>
+</div></body></html>
