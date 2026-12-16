@@ -171,13 +171,17 @@ def render_page(c, idx, order):
     setup_html = f'<div class="card"><div class="lbl">спільний код для прикладів на цій сторінці</div><pre class="code">{E(setup.rstrip())}</pre></div>' if setup.strip() else ""
     lessons = " · ".join(f'<a href="{TO_MODULE}{p}">{E(t)}</a>' for p, t in c["lessons"])
     related = " ".join(f'<a class="chip" href="{r}.html">{E(next(x["title"] for x in CLASSES if x["slug"] == r))}</a>' for r in c.get("related", []))
+    import full_methods  # каталоги методів підвантажуються лише під час збирання
+    cls_obj = eval(c["cls"]) if c.get("cls") else None
+    full_html = full_methods.render(cls_obj, c["slug"], c["title"], run_example,
+                                    lambda name: NAME_TO_SLUG.get(name))
     prev_c = order[idx - 1] if idx > 0 else None
     next_c = order[idx + 1] if idx + 1 < len(order) else None
     nav_prev = f'<a href="{prev_c["slug"]}.html">← {E(prev_c["title"])}</a>' if prev_c else "<span></span>"
     nav_next = f'<a href="{next_c["slug"]}.html">{E(next_c["title"])} →</a>' if next_c else "<span></span>"
     return f"""<!DOCTYPE html>
 <html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(c['title'])} — класи Python модуля 2</title><style>{CSS}</style></head>
+<title>{E(c['title'])} — класи Python модуля 2</title><style>{CSS}{full_methods.CSS}</style></head>
 <body><header>
 <div class="crumbs"><a href="../classes_object_map.html">🧠 Карта класів</a> › <a href="../classes_object_map.html#groups">групування</a> › <span class="fam" style="background:{fam[3]}">{E(fam[1])}</span></div>
 <h1><code>{E(c['title'])}</code></h1>
@@ -187,10 +191,12 @@ def render_page(c, idx, order):
 <h2>Місце в ієрархії</h2>
 <div class="card"><div class="lbl">порядок пошуку методів — <code>__mro__</code></div><div class="chain">{chain}</div>
 <div class="lbl" style="margin-top:10px">виконує протоколи <code>collections.abc</code> (перевірено <code>issubclass</code>)</div>{proto_html}</div>
-<h2>Методи і приклади</h2>
+<h2>Головне: з чого почати</h2>
+<p class="muted">Найважливіше про клас з поясненням «що сталося». Повний список усіх методів — <a href="#all">нижче</a>.</p>
 <div class="legend">Що метод робить: {tag('mut')} сам об'єкт {tag('new')} повертає новий {tag('info')} лише читає / відповідає {tag('create')} створює {tag('none')} показує помилку або пастку; червоний вивід — виняток</div>
 {setup_html}
 {''.join(methods_html)}
+{full_html}
 <h2>Де в курсі</h2><div class="card">{lessons}</div>
 {f'<h2>Схожі класи</h2><div class="card">{related}</div>' if related else ''}
 <div class="nav">{nav_prev}<a href="../classes_object_map.html#groups">усі класи</a>{nav_next}</div>
@@ -246,16 +252,25 @@ def arch_tab():
             f'<h2>Патерни в Python</h2>{"".join(card(x, "#ae3ec9") for x in PATTERNS)}</div>')
 
 
+def md_to_html(page, where):
+    """Сторінки відкривають у браузері, тому .md, для яких є HTML-версія (build_uml_html.py), ведуть на .html."""
+    def repl(m):
+        path, anchor = m.group(1), m.group(2) or ""
+        target = (where / path).resolve()
+        return f'href="{path[:-3]}.html{anchor}"' if target.with_suffix(".html").exists() else m.group(0)
+    return re.sub(r'href="([^"#:]+\.md)(#[^"]*)?"', repl, page)
+
+
 def main():
     order = [c for f in FAMILIES for c in CLASSES if c["family"] == f[0]]
     for i, c in enumerate(order):
-        (HERE / f"{c['slug']}.html").write_text(render_page(c, i, order), encoding="utf-8")
+        (HERE / f"{c['slug']}.html").write_text(md_to_html(render_page(c, i, order), HERE), encoding="utf-8")
     index = f"""<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Усі класи Python модуля 2</title><style>{CSS}</style></head><body>
 <header><div class="crumbs"><a href="../classes_object_map.html">🧠 Карта класів</a> › усі класи</div><h1>Усі класи Python, які ми використовуємо в модулі 2</h1>
 <p class="muted">Клікни клас — відкриється сторінка з поясненням, ієрархією, методами і прикладами зі справжнім виводом.</p></header>
 <div class="wrap">{overview('', TO_MODULE)}</div></body></html>"""
-    (HERE / "index.html").write_text(index, encoding="utf-8")
+    (HERE / "index.html").write_text(md_to_html(index, HERE), encoding="utf-8")
     # картина зверху в інтерактивній карті
     mp = HERE.parent / "classes_object_map.html"
     s = mp.read_text(encoding="utf-8")
@@ -273,7 +288,7 @@ def main():
         s = re.sub(r"<!-- CLASS-OVERVIEW:START -->.*?<!-- CLASS-OVERVIEW:END -->", lambda m: block, s, flags=re.S)
     else:
         raise SystemExit('у classes_object_map.html немає міток CLASS-OVERVIEW')
-    mp.write_text(s, encoding="utf-8")
+    mp.write_text(md_to_html(s, mp.parent), encoding="utf-8")
     print(f"сторінок: {len(order)} + index.html; огляд вставлено в {mp.name}")
 
 

@@ -31,6 +31,14 @@ pre.code{background:#f6f8fa;border:1px solid #eaecef}pre.out{background:#1e1e1e;
 .ov .famcard h3{margin:0;font-size:15.5px}.ov .famcard .sub{font-size:12.5px;color:var(--muted);margin-bottom:6px}
 .ov a.cl{display:inline-block;margin:3px 4px 3px 0;padding:2px 9px;border-radius:7px;border:1px solid var(--c);color:var(--ink);text-decoration:none;font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#fff}
 .ov a.cl:hover{background:var(--c);color:#fff}.ov a.own{font-family:inherit;border-style:dashed}
+
+.fm{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff;padding:8px 14px}
+.fm-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fm-h code{font-weight:700;font-size:14.5px}
+.fm p{margin:6px 0}.fm .ex{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:900px){.fm .ex{grid-template-columns:1fr}}
+.inh{font-size:12.5px;color:var(--muted);background:#f1f3f5;border-radius:6px;padding:0 7px}
+.toc a.chip{text-decoration:none;color:inherit;border:1px solid #d0d7de;background:#fff}
+table.dt{border-collapse:collapse;width:100%;font-size:14px;background:#fff}table.dt td,table.dt th{border:1px solid var(--line);padding:5px 8px;vertical-align:top;text-align:left}
+table.dt th{background:#f6f8fa}
 </style></head>
 <body><header>
 <div class="crumbs"><a href="../classes_object_map.html">🧠 Карта класів</a> › <a href="../classes_object_map.html#groups">групування</a> › <span class="fam" style="background:#2b8a3e">Опис даних</span></div>
@@ -41,7 +49,8 @@ pre.code{background:#f6f8fa;border:1px solid #eaecef}pre.out{background:#1e1e1e;
 <h2>Місце в ієрархії</h2>
 <div class="card"><div class="lbl">порядок пошуку методів — <code>__mro__</code></div><div class="chain"><span class="muted">це не клас, а модуль, декоратор чи функція-конструктор. Як це влаштовано, показано в прикладах нижче</span></div>
 <div class="lbl" style="margin-top:10px">виконує протоколи <code>collections.abc</code> (перевірено <code>issubclass</code>)</div><span class="muted">—</span></div>
-<h2>Методи і приклади</h2>
+<h2>Головне: з чого почати</h2>
+<p class="muted">Найважливіше про клас з поясненням «що сталося». Повний список усіх методів — <a href="#all">нижче</a>.</p>
 <div class="legend">Що метод робить: <span class="tag mut">змінює</span> сам об'єкт <span class="tag new">нове</span> повертає новий <span class="tag info">дані</span> лише читає / відповідає <span class="tag create">створення</span> створює <span class="tag none">помилка / пастка</span> показує помилку або пастку; червоний вивід — виняток</div>
 <div class="card"><div class="lbl">спільний код для прикладів на цій сторінці</div><pre class="code">from typing import NamedTuple
 class Delivery(NamedTuple):
@@ -79,6 +88,7 @@ d = Delivery(&#x27;Поділ&#x27;)</pre></div>
 <div class="ex"><div><div class="lbl">код</div><pre class="code">Delivery(&#x27;Поділ&#x27;, fare=&#x27;багато&#x27;)</pre></div>
 <div><div class="lbl">вивід Python</div><pre class="out">Delivery(district=&#x27;Поділ&#x27;, fare=&#x27;багато&#x27;)</pre></div></div>
 <div class="why"><b>Що сталося і чому.</b> Анотація <code>fare: int</code> — лише підказка для редактора. Python її не перевіряє.</div></div></div>
+
 <h2>Де в курсі</h2><div class="card"><a href="../../../lessons/lesson_19_functions_first_class/note_lesson_19_functions_first_class.ipynb">урок 19 — функції як об&#x27;єкти</a> · <a href="../../../lessons/lesson_27_practicum_dp_greedy/note_lesson_27_scheduling.ipynb">урок 27 — практикум</a></div>
 <h2>Схожі класи</h2><div class="card"><a class="chip" href="tuple.html">tuple</a> <a class="chip" href="dataclass.html">@dataclasses.dataclass</a> <a class="chip" href="TypedDict.html">typing.TypedDict</a></div>
 <div class="nav"><a href="NotImplementedError.html">← NotImplementedError</a><a href="../classes_object_map.html#groups">усі класи</a><a href="TypedDict.html">typing.TypedDict →</a></div>
